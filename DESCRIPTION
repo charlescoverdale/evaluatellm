@@ -2,7 +2,8 @@ Package: evaluatellm
 Title: Statistical Inference for Language Model Evaluations
 Version: 0.1.0
 Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
-    role = c("aut", "cre", "cph"))
+    role = c("aut", "cre", "cph"),
+    comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Treats language model evaluations as statistical experiments and
     supplies the inference they require. Provides central limit theorem and
     cluster-robust standard errors for evaluation scores, paired and unpaired
