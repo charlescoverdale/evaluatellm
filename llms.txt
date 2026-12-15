@@ -1,0 +1,35 @@
+# evaluatellm
+
+> Treats language model evaluations as statistical experiments and supplies the inference they require. Install with `install.packages("evaluatellm")`.
+
+Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/evaluatellm/main/llms-full.txt
+
+Version: 0.1.0. License: MIT.
+
+## Functions
+
+- [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.html): Build an Evaluation Object
+- [`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.html): Cluster Bootstrap for an Arbitrary Statistic
+- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.html): Cluster-Robust Standard Error for an Evaluation
+- [`ev_elo()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_elo.html): Bradley-Terry Ratings from Pairwise Preferences
+- [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.html): Intra-Cluster Correlation
+- [`ev_judge_agreement()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_agreement.html): Agreement Between a Model Judge and a Human Gold Standard
+- [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.html): Debias a Model Judge with a Small Human Sample
+- [`ev_judge_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.html): How Many Human Labels a Debiased Evaluation Needs
+- [`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.html): Smallest Difference an Evaluation Can Detect
+- [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.html): Multiplicity Adjustment Across a Benchmark Suite
+- [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.html): Paired Comparison of Two Models
+- [`ev_plot()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_plot.html): Plot Results with Error Bars
+- [`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.html): Number of Questions Needed to Detect a Difference
+- [`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.html): Bootstrap Rank Intervals for a Leaderboard
+- [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.html): Variance Decomposition for Repeated Sampling
+- [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.html): Evaluation Score with a Standard Error
+- [`ev_table()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_table.html): Collect Results into a Table
+- [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.html): Unpaired Comparison of Two Models
+- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.html): Variance Reduction with a Reference Model
+
+## Documentation
+
+- [Full reference](https://charlescoverdale.github.io/evaluatellm/reference/)
+- [GitHub](https://github.com/charlescoverdale/evaluatellm)
+- [CRAN](https://CRAN.R-project.org/package=evaluatellm)
