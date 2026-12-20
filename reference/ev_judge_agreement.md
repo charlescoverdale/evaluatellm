@@ -51,8 +51,18 @@ every evaluation graded by it inherits that error. The fix is
 [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md),
 not a better prompt.
 
+Agreement is not validation. A judge can agree with humans at a
+"substantial" kappa and still be biased, and statistics computed on raw
+judge scores inherit that bias however good the agreement looks. Use
+this function to understand the judge, and
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
+to produce the number you report.
+
 The measurement type is detected from the data: binary when scores take
-two values, categorical when they take a few, continuous otherwise.
+two values, categorical when they take a few, continuous otherwise. For
+continuous scores the limits of agreement are
+`bias +/- q * sd(judge - gold)`, with `q` the normal quantile for
+`level`.
 
 ## See also
 

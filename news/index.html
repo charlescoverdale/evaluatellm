@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,23 @@
       <small>Source: <a href="https://github.com/charlescoverdale/evaluatellm/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.1" id="evaluatellm-011">evaluatellm 0.1.1<a class="anchor" aria-label="anchor" href="#evaluatellm-011"></a></h2>
+<p>A correctness release. Several results change; each change is listed with the reason.</p>
+<ul><li>
+<p>The power-tuned prediction-powered estimator (PPI++) was credited to Angelopoulos, Bates and Jordan in the DESCRIPTION, the help for <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> and the README. Its authors are Angelopoulos, Duchi and Zrnic, and it is now published in <em>The Annals of Applied Statistics</em></p>
+<ol start="2026" style="list-style-type: decimal"><li>
+<a href="doi:10.1214/26-AOAS2215" class="uri">doi:10.1214/26-AOAS2215</a>. All three references are corrected.</li>
+</ol></li>
+<li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> no longer clips the tuned <code>lambda</code> to <code>[0, 1]</code>. PPI++ allows any real value, and the estimator is unbiased for all of them. Clipping threw away most of the gain from a judge that reports probabilities or works on a compressed scale: in one such case the unclipped standard error is 0.013 where the clipped one was 0.024. Results change whenever the tuned value fell outside <code>[0, 1]</code>. <code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> is unclipped to match.</p></li>
+<li><p><code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> now takes <code>sd_gold</code> and <code>sd_judge</code> from <code>pilot</code>, as its documentation always said. It previously took only the correlation and fell back to the defaults for both standard deviations. Explicit arguments still take precedence. <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> results now carry <code>sd_gold</code> and <code>sd_judge</code> to make this possible.</p></li>
+<li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> now use the non-central t distribution, exactly as <code><a href="https://rdrr.io/r/stats/power.t.test.html" class="external-link">stats::power.t.test()</a></code> does, with degrees of freedom of items minus one, or clusters minus one when questions are clustered. The normal approximation used before was optimistic, badly so with few clusters. Required sizes rise slightly; minimum detectable effects rise slightly. Results gain a <code>df</code> element.</p></li>
+<li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> now refuse a cluster-robust <code>pilot</code> together with a positive <code>icc</code>. The pilot’s standard deviation already includes the design effect, so the combination counted clustering twice. The help now says the <code>icc</code> to plan with is that of the per-item differences, which is usually much smaller than the ICC of the scores.</p></li>
+<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> computed limits of agreement with 1.96 whatever <code>level</code> was set to. They now follow <code>level</code>. The help now says plainly that agreement is not validation.</p></li>
+<li><p>The print method for <code><a href="../reference/ev_elo.html">ev_elo()</a></code> flagged the top two models as inside the noise band using the root sum of their squared standard errors and a fixed 1.96. Their strengths are estimated jointly and are correlated, so it now uses the standard error of the gap from the full covariance matrix, at the requested <code>level</code>. Results carry that matrix as <code>vcov</code>.</p></li>
+<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> do not use a cluster column, and now warn when one is present rather than silently reporting an independent-items standard error.</p></li>
+<li><p>Documentation: <code><a href="../reference/ev_rank.html">ev_rank()</a></code> now says its bootstrap rank intervals are not valid confidence sets near ties and that <code>p_best</code> favours the observed leader. The README Limitations section gives simulated coverage for the interval near 0 and 1 and for few, uneven clusters. The README no longer claims vitals results pass straight into <code><a href="../reference/as_eval.html">as_eval()</a></code>: vitals scores are ordered factors and need converting first, and the README shows how.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="evaluatellm-010">evaluatellm 0.1.0<a class="anchor" aria-label="anchor" href="#evaluatellm-010"></a></h2><p class="text-muted">CRAN release: 2026-09-15</p>
 <p>Pre-submission audit fixes, ahead of the first CRAN release.</p>

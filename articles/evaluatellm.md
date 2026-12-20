@@ -143,15 +143,16 @@ ev_mde(n_items = 400, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #> 
 #> Minimum detectable effect
 #> 
-#>   MDE            0.0816
+#>   MDE            0.0833
 #> 
 #>   Questions      400 (effective 145)
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 49 df
 #>   Design effect  2.75
 #> 
-#>   A true difference below 0.0816 will usually be missed.
+#>   A true difference below 0.0833 will usually be missed.
 ```
 
 Four hundred clustered questions cannot resolve a two point gap. A null
@@ -165,20 +166,24 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #> 
 #> Evaluation size required
 #> 
-#>   Questions      6667
-#>   Clusters       834 of 8
+#>   Questions      6682
+#>   Clusters       836 of 8
 #> 
 #>   To detect      0.0200
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 834 df
 #>   Design effect  2.75 (ICC 0.25, 8 per cluster)
 #> 
-#>   Clustering costs 4243 extra questions.
+#>   Clustering costs 4253 extra questions.
 ```
 
 The best source for `sd_diff` is a pilot run passed back through
-`pilot =`.
+`pilot =`. The `icc` to plan with is that of the per-item differences
+between the two models, which is usually well below the ICC of either
+model’s scores, since pairing removes the passage difficulty both models
+face. The 0.25 above is deliberately cautious.
 
 ## Several responses per question
 

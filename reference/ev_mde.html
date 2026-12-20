@@ -9,7 +9,7 @@ the smallest true difference the evaluation has a decent chance of detecting."><
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,9 @@ the smallest true difference the evaluation has a decent chance of detecting.</p
 
 
 <dt id="arg-pilot">pilot<a class="anchor" aria-label="anchor" href="#arg-pilot"></a></dt>
-<dd><p>A result from <code><a href="ev_paired.html">ev_paired()</a></code> to take <code>sd_diff</code> from.</p></dd>
+<dd><p>A result from <code><a href="ev_paired.html">ev_paired()</a></code> to take <code>sd_diff</code> from. A
+cluster-robust pilot already includes the design effect, so it cannot be
+combined with a positive <code>icc</code>.</p></dd>
 
 
 <dt id="arg-p-a-p-b">p_a, p_b<a class="anchor" aria-label="anchor" href="#arg-p-a-p-b"></a></dt>
@@ -91,7 +93,12 @@ Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which i
 
 
 <dt id="arg-icc">icc<a class="anchor" aria-label="anchor" href="#arg-icc"></a></dt>
-<dd><p>Intra-cluster correlation, from <code><a href="ev_icc.html">ev_icc()</a></code>. Default <code>0</code>.</p></dd>
+<dd><p>Intra-cluster correlation of the per-item <em>differences</em> between
+the two models. Default <code>0</code>. This is usually much smaller than the ICC of
+either model's scores, because pairing removes the difficulty both models
+share. Estimate it by passing the differences from a pilot through
+<code><a href="ev_icc.html">ev_icc()</a></code>, as in the examples; using the score ICC overstates the cost of
+clustering.</p></dd>
 
 
 <dt id="arg-cluster-size">cluster_size<a class="anchor" aria-label="anchor" href="#arg-cluster-size"></a></dt>
@@ -100,7 +107,7 @@ Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which i
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An <code>evaluatellm_mde</code> object with elements <code>mde</code>, <code>n_items</code>,
+    <p>An <code>evaluatellm_mde</code> object with elements <code>mde</code>, <code>n_items</code>, <code>df</code>,
 <code>n_effective</code>, <code>sd_diff</code>, <code>power</code>, <code>alpha</code>, <code>design_effect</code>, and <code>icc</code>.</p>
     </div>
     <div class="section level2">
@@ -124,14 +131,15 @@ equivalent" from "this evaluation was too small to tell".</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Minimum detectable effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MDE            0.0440</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   MDE            0.0441</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Questions      500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SD of diff     0.3515 (binary scores)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Power          80%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Alpha          0.05 two-sided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Test           paired t on 499 df</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   A true difference below 0.0440 will usually be missed.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   A true difference below 0.0441 will usually be missed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Same questions, but clustered 8 to a passage: the MDE nearly doubles</span></span></span>
@@ -140,15 +148,16 @@ equivalent" from "this evaluation was too small to tell".</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Minimum detectable effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MDE            0.0730</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   MDE            0.0742</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Questions      500 (effective 182)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SD of diff     0.3515 (binary scores)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Power          80%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Alpha          0.05 two-sided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Test           paired t on 62 df</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Design effect  2.75</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   A true difference below 0.0730 will usually be missed.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   A true difference below 0.0742 will usually be missed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

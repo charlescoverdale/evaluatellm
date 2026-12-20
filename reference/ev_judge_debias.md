@@ -24,10 +24,14 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 
 - lambda:
 
-  Optional fixed tuning coefficient in `[0, 1]`. Default `NULL`, meaning
-  the variance-minimising value is estimated. `lambda = 1` gives the
+  Optional fixed tuning coefficient. Default `NULL`, meaning the
+  variance-minimising value is estimated. `lambda = 1` gives the
   original prediction-powered estimator, `lambda = 0` the human-only
-  mean.
+  mean. Any real value gives an unbiased estimator. The tuned value is
+  not restricted to `[0, 1]`: a judge that reports probabilities or
+  works on a compressed scale needs `lambda` above 1 to use its
+  information fully, and a judge that runs against the human labels
+  needs it below 0.
 
 - level:
 
@@ -38,7 +42,8 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 An `evaluatellm_debias` object with elements `estimate`, `se`,
 `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`,
 `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`,
-`n_labelled`, `n_unlabelled`, `correlation`, and `level`.
+`n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, and
+`level`.
 
 ## Details
 
@@ -51,7 +56,7 @@ and subtracts the judge's measured error on the human-labelled subset:
 
 This is unbiased for any `lambda`, so no assumption about judge quality
 is being smuggled in. The default tunes `lambda` to minimise variance
-(Angelopoulos, Bates and Jordan 2023), which guarantees the result is
+(Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is
 never less precise than ignoring the judge and using the human labels
 alone. When the judge is uninformative `lambda` goes to zero and the
 estimator falls back to the human-only mean; when the judge is good, a
@@ -65,15 +70,21 @@ human. The labelled items must be a random sample of the evaluated
 items. If humans were asked to label the cases the judge found hard,
 this estimator is not valid.
 
+The standard error treats items as independent. If items come in
+clusters, such as several questions about one passage, it will be too
+small, and by a wide margin when clusters are large: treat the interval
+as a lower bound on the uncertainty.
+
 ## References
 
 Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic,
 T. (2023). Prediction-powered inference. *Science*.
 [doi:10.1126/science.adi6000](https://doi.org/10.1126/science.adi6000)
 
-Angelopoulos, A. N., Bates, S., and Jordan, M. I. (2023). PPI++:
-Efficient Prediction-Powered Inference.
-[doi:10.48550/arXiv.2311.01453](https://doi.org/10.48550/arXiv.2311.01453)
+Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++:
+Efficient Prediction-Powered Inference. *The Annals of Applied
+Statistics*, 20(3), 2235-2252.
+[doi:10.1214/26-AOAS2215](https://doi.org/10.1214/26-AOAS2215)
 
 ## See also
 

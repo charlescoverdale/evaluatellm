@@ -36,7 +36,8 @@ ev_mde(
 
   A result from
   [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-  to take `sd_diff` from.
+  to take `sd_diff` from. A cluster-robust pilot already includes the
+  design effect, so it cannot be combined with a positive `icc`.
 
 - p_a, p_b:
 
@@ -57,9 +58,14 @@ ev_mde(
 
 - icc:
 
-  Intra-cluster correlation, from
-  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md).
-  Default `0`.
+  Intra-cluster correlation of the per-item *differences* between the
+  two models. Default `0`. This is usually much smaller than the ICC of
+  either model's scores, because pairing removes the difficulty both
+  models share. Estimate it by passing the differences from a pilot
+  through
+  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
+  as in the examples; using the score ICC overstates the cost of
+  clustering.
 
 - cluster_size:
 
@@ -67,7 +73,7 @@ ev_mde(
 
 ## Value
 
-An `evaluatellm_mde` object with elements `mde`, `n_items`,
+An `evaluatellm_mde` object with elements `mde`, `n_items`, `df`,
 `n_effective`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
 
 ## Details
@@ -92,14 +98,15 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #> 
 #> Minimum detectable effect
 #> 
-#>   MDE            0.0440
+#>   MDE            0.0441
 #> 
 #>   Questions      500
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 499 df
 #> 
-#>   A true difference below 0.0440 will usually be missed.
+#>   A true difference below 0.0441 will usually be missed.
 #> 
 
 # Same questions, but clustered 8 to a passage: the MDE nearly doubles
@@ -108,14 +115,15 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #> 
 #> Minimum detectable effect
 #> 
-#>   MDE            0.0730
+#>   MDE            0.0742
 #> 
 #>   Questions      500 (effective 182)
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 62 df
 #>   Design effect  2.75
 #> 
-#>   A true difference below 0.0730 will usually be missed.
+#>   A true difference below 0.0742 will usually be missed.
 #> 
 ```

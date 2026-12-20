@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -178,15 +178,16 @@ gives a Welch interval, at a real cost in power.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Minimum detectable effect</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   MDE            0.0816</span></span>
+<span><span class="co">#&gt;   MDE            0.0833</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Questions      400 (effective 145)</span></span>
 <span><span class="co">#&gt;   SD of diff     0.3515 (binary scores)</span></span>
 <span><span class="co">#&gt;   Power          80%</span></span>
 <span><span class="co">#&gt;   Alpha          0.05 two-sided</span></span>
+<span><span class="co">#&gt;   Test           paired t on 49 df</span></span>
 <span><span class="co">#&gt;   Design effect  2.75</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   A true difference below 0.0816 will usually be missed.</span></span></code></pre></div>
+<span><span class="co">#&gt;   A true difference below 0.0833 will usually be missed.</span></span></code></pre></div>
 <p>Four hundred clustered questions cannot resolve a two point gap. A
 null result from this evaluation would say nothing about the models. To
 find the size that would work:</p>
@@ -196,18 +197,23 @@ find the size that would work:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Evaluation size required</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Questions      6667</span></span>
-<span><span class="co">#&gt;   Clusters       834 of 8</span></span>
+<span><span class="co">#&gt;   Questions      6682</span></span>
+<span><span class="co">#&gt;   Clusters       836 of 8</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   To detect      0.0200</span></span>
 <span><span class="co">#&gt;   SD of diff     0.3515 (binary scores)</span></span>
 <span><span class="co">#&gt;   Power          80%</span></span>
 <span><span class="co">#&gt;   Alpha          0.05 two-sided</span></span>
+<span><span class="co">#&gt;   Test           paired t on 834 df</span></span>
 <span><span class="co">#&gt;   Design effect  2.75 (ICC 0.25, 8 per cluster)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Clustering costs 4243 extra questions.</span></span></code></pre></div>
+<span><span class="co">#&gt;   Clustering costs 4253 extra questions.</span></span></code></pre></div>
 <p>The best source for <code>sd_diff</code> is a pilot run passed back
-through <code>pilot =</code>.</p>
+through <code>pilot =</code>. The <code>icc</code> to plan with is that
+of the per-item differences between the two models, which is usually
+well below the ICC of either model’s scores, since pairing removes the
+passage difficulty both models face. The 0.25 above is deliberately
+cautious.</p>
 </div>
 <div class="section level2">
 <h2 id="several-responses-per-question">Several responses per question<a class="anchor" aria-label="anchor" href="#several-responses-per-question"></a>

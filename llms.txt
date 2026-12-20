@@ -94,15 +94,16 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
        icc = 0.25, cluster_size = 8)
 #> Minimum detectable effect
 #> 
-#>   MDE            0.0730
+#>   MDE            0.0742
 #> 
 #>   Questions      500 (effective 182)
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 62 df
 #>   Design effect  2.75
 #> 
-#>   A true difference below 0.0730 will usually be missed.
+#>   A true difference below 0.0742 will usually be missed.
 ```
 
 Five hundred clustered questions cannot detect a two point gain.
@@ -174,34 +175,53 @@ or a simulation in the test suite:
   is checked over 300 replications for unbiasedness, standard error
   accuracy and interval coverage.
 - [`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md)
-  agrees with
+  and
+  [`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.md)
+  reproduce
   [`stats::power.t.test()`](https://rdrr.io/r/stats/power.t.test.html)
-  to within the difference between normal and t quantiles.
+  exactly when there is no clustering.
+- The Bradley-Terry gap standard error matches a direct refit with the
+  other model as the reference level.
 
 ## Limitations
 
-**Intervals are the normal approximation.** Following Miller (2024), the
-standard errors and confidence intervals are the CLT-based Wald form,
-computed on the t distribution. That is the right default for a
-benchmark of a few hundred items, and it has two known failure points at
-the edges.
+**The interval for a pass rate fails near 0 and 1.** Following Miller
+(2024), standard errors and intervals use the central limit theorem on
+the t distribution. That holds for mid-range scores but not near the
+boundary, which is where frontier models now score. In simulation, a
+nominal 95 per cent interval for a pass rate of 0.95 on 100 items
+covered the truth 87.9 per cent of the time, and for 0.99 on 500 items
+88.1 per cent. A Wilson interval covered 96.6 per cent in both cases.
+For binary scores near the boundary, report a Wilson interval alongside,
+for example `prop.test(sum(x), length(x), correct = FALSE)$conf.int`. A
+slice where every item passes collapses the interval to a point, and
+very few clusters can push it outside \[0, 1\]: both warn.
 
-The first is a slice where every item passes or every item fails. The
-standard error is then exactly zero and the interval collapses to a
-point, which looks like certainty but is not: 50 out of 50 correct gives
-a Wilson interval of about \[0.93, 1.00\], not \[1.00, 1.00\]. The
-second is a handful of clusters, where the t multiplier is large enough
-to push the interval outside \[0, 1\], which is not a range a pass rate
-can occupy. Both cases now warn. Treat the interval as uninformative
-rather than clipping it, and if you need a bound at the boundary, use an
-exact method such as Wilson or Clopper-Pearson.
+**Cluster-robust inference needs many clusters, and more when they are
+uneven.** The asymptotics are in the number of clusters, not items. With
+clusters of unequal size, the cluster-robust standard error on G - 1
+degrees of freedom covered about 88 per cent with 5 to 12 clusters, 90
+per cent with 20 and 93 per cent with 40, where a wild cluster bootstrap
+held 95 per cent throughout. With fewer than about 40 clusters, or very
+uneven ones, check the interval with a small-sample method such as CR2
+from [clubSandwich](https://CRAN.R-project.org/package=clubSandwich) or
+a wild cluster bootstrap.
+[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
+[`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
+and
+[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+do not use the cluster column and warn when one is present;
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
+takes plain vectors and assumes independent items.
 
-**Cluster-robust inference needs enough clusters.** The asymptotics are
-in the number of clusters, not the number of items. Below roughly 30
-clusters the standard errors are biased downward, and
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-reports the cluster count so you can judge that. Very few clusters
-trigger the interval warning above.
+**Leaderboard ranks are descriptive near ties.** Bootstrap rank
+intervals are not valid confidence sets when models are tied or nearly
+so, and `p_best` flatters whichever model leads in the sample: with
+three models tied for first it averages about 0.66 for the observed
+leader, not one third. Test a specific claim with
+[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
+and adjust for the number of pairs with
+[`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md).
 
 **Prediction-powered inference assumes the labelled subset is random.**
 If the human-labelled items were chosen because they looked hard, or
@@ -223,10 +243,19 @@ configuration is out of scope and upstream of everything here.
 
 `evaluatellm` consumes scores, so it sits downstream of whatever
 produced them. The [vitals](https://vitals.tidyverse.org/) package runs
-evaluations in R and its logs pass straight into
-[`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md);
-scores exported from Inspect, lm-eval-harness or a bespoke pipeline work
-the same way.
+evaluations in R. Its built-in scorers return an ordered factor (`I`,
+`P`, `C` for incorrect, partial and correct), so convert it to a number
+first:
+
+``` r
+
+s <- task$get_samples()
+s$correct <- c(I = 0, P = 0.5, C = 1)[as.character(s$score)]
+e <- as_eval(s, score = correct, item = id)   # add sample = epoch if epochs > 1
+```
+
+Scores exported from Inspect, lm-eval-harness or a bespoke pipeline work
+the same way once they are numeric or logical.
 
 ## Related packages
 
@@ -245,9 +274,9 @@ Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic,
 T. (2023). Prediction-powered inference. *Science*.
 <https://doi.org/10.1126/science.adi6000>
 
-Angelopoulos, A. N., Bates, S., and Jordan, M. I. (2023). PPI++:
-Efficient Prediction-Powered Inference.
-<https://doi.org/10.48550/arXiv.2311.01453>
+Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++:
+Efficient Prediction-Powered Inference. *The Annals of Applied
+Statistics*, 20(3), 2235-2252. <https://doi.org/10.1214/26-AOAS2215>
 
 Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete
 Block Designs: I. The Method of Paired Comparisons. *Biometrika*.

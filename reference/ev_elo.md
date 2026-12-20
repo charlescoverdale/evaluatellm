@@ -52,7 +52,10 @@ ev_elo(
 
 An `evaluatellm_elo` object with element `models`, a data frame ordered
 best first with columns `model`, `strength` (centred), `se`, `elo`,
-`elo_low`, `elo_high`, and `n_games`.
+`elo_low`, `elo_high`, and `n_games`, and element `vcov`, the covariance
+matrix of the centred strengths. Use `vcov` for any comparison between
+two models: their strengths are correlated, so the standard error of a
+gap is not the root sum of the two squared standard errors.
 
 ## Details
 

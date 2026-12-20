@@ -13,7 +13,7 @@ or harsh."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,8 +89,14 @@ while bias does not. For binary scores the McNemar test asks whether the
 judge's disagreements run in one direction; a significant result means the
 judge's mean score is wrong, not merely noisy, and every evaluation graded by
 it inherits that error. The fix is <code><a href="ev_judge_debias.html">ev_judge_debias()</a></code>, not a better prompt.</p>
+<p>Agreement is not validation. A judge can agree with humans at a "substantial"
+kappa and still be biased, and statistics computed on raw judge scores inherit
+that bias however good the agreement looks. Use this function to understand
+the judge, and <code><a href="ev_judge_debias.html">ev_judge_debias()</a></code> to produce the number you report.</p>
 <p>The measurement type is detected from the data: binary when scores take two
-values, categorical when they take a few, continuous otherwise.</p>
+values, categorical when they take a few, continuous otherwise. For
+continuous scores the limits of agreement are <code>bias +/- q * sd(judge - gold)</code>,
+with <code>q</code> the normal quantile for <code>level</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

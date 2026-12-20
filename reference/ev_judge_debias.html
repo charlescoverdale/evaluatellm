@@ -11,7 +11,7 @@ with valid confidence intervals. This is prediction-powered inference."></head><
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,9 +63,13 @@ with valid confidence intervals. This is prediction-powered inference.</p>
 
 
 <dt id="arg-lambda">lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
-<dd><p>Optional fixed tuning coefficient in <code>[0, 1]</code>. Default <code>NULL</code>,
-meaning the variance-minimising value is estimated. <code>lambda = 1</code> gives the
-original prediction-powered estimator, <code>lambda = 0</code> the human-only mean.</p></dd>
+<dd><p>Optional fixed tuning coefficient. Default <code>NULL</code>, meaning the
+variance-minimising value is estimated. <code>lambda = 1</code> gives the original
+prediction-powered estimator, <code>lambda = 0</code> the human-only mean. Any real
+value gives an unbiased estimator. The tuned value is not restricted to
+<code>[0, 1]</code>: a judge that reports probabilities or works on a compressed scale
+needs <code>lambda</code> above 1 to use its information fully, and a judge that runs
+against the human labels needs it below 0.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
@@ -77,7 +81,8 @@ original prediction-powered estimator, <code>lambda = 0</code> the human-only me
     <p>An <code>evaluatellm_debias</code> object with elements <code>estimate</code>, <code>se</code>,
 <code>conf_low</code>, <code>conf_high</code>, <code>lambda</code>, <code>estimate_classical</code>, <code>se_classical</code>,
 <code>estimate_judge</code>, <code>judge_bias</code>, <code>effective_n</code>, <code>precision_gain</code>,
-<code>n_labelled</code>, <code>n_unlabelled</code>, <code>correlation</code>, and <code>level</code>.</p>
+<code>n_labelled</code>, <code>n_unlabelled</code>, <code>correlation</code>, <code>sd_gold</code>, <code>sd_judge</code>, and
+<code>level</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -88,7 +93,7 @@ subtracts the judge's measured error on the human-labelled subset:</p>
 <p><code>estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)</code></p>
 <p>This is unbiased for any <code>lambda</code>, so no assumption about judge quality is
 being smuggled in. The default tunes <code>lambda</code> to minimise variance
-(Angelopoulos, Bates and Jordan 2023), which guarantees the result is never
+(Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is never
 less precise than ignoring the judge and using the human labels alone. When
 the judge is uninformative <code>lambda</code> goes to zero and the estimator falls back
 to the human-only mean; when the judge is good, a few hundred human labels can
@@ -98,14 +103,19 @@ would have been needed to reach this precision without the judge.</p>
 <p><code>gold</code> is expected to be <code>NA</code> for items that were not labelled by a human. The
 labelled items must be a random sample of the evaluated items. If humans were
 asked to label the cases the judge found hard, this estimator is not valid.</p>
+<p>The standard error treats items as independent. If items come in clusters,
+such as several questions about one passage, it will be too small, and by a
+wide margin when clusters are large: treat the interval as a lower bound on
+the uncertainty.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
 (2023). Prediction-powered inference. <em>Science</em>.
 <a href="https://doi.org/10.1126/science.adi6000" class="external-link">doi:10.1126/science.adi6000</a></p>
-<p>Angelopoulos, A. N., Bates, S., and Jordan, M. I. (2023). PPI++: Efficient
-Prediction-Powered Inference. <a href="https://doi.org/10.48550/arXiv.2311.01453" class="external-link">doi:10.48550/arXiv.2311.01453</a></p>
+<p>Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient
+Prediction-Powered Inference. <em>The Annals of Applied Statistics</em>,
+20(3), 2235-2252. <a href="https://doi.org/10.1214/26-AOAS2215" class="external-link">doi:10.1214/26-AOAS2215</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

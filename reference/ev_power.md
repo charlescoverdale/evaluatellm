@@ -35,7 +35,8 @@ ev_power(
 
   A result from
   [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-  to take `sd_diff` from.
+  to take `sd_diff` from. A cluster-robust pilot already includes the
+  design effect, so it cannot be combined with a positive `icc`.
 
 - p_a, p_b:
 
@@ -56,9 +57,14 @@ ev_power(
 
 - icc:
 
-  Intra-cluster correlation, from
-  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md).
-  Default `0`.
+  Intra-cluster correlation of the per-item *differences* between the
+  two models. Default `0`. This is usually much smaller than the ICC of
+  either model's scores, because pairing removes the difficulty both
+  models share. Estimate it by passing the differences from a pilot
+  through
+  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
+  as in the examples; using the score ICC overstates the cost of
+  clustering.
 
 - cluster_size:
 
@@ -67,15 +73,23 @@ ev_power(
 ## Value
 
 An `evaluatellm_power` object with elements `n_items`, `n_clusters`,
-`delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+`df`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
 
 ## Details
 
-The calculation is the standard one for a paired mean,
-`n = (z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2`, multiplied by the
-design effect `1 + (cluster_size - 1) * icc` when questions come in
-clusters. Normal quantiles are used, which is conventional for planning
-and slightly optimistic for very small `n`.
+The calculation finds the smallest number of questions at which a
+two-sided paired t test reaches the target power, using the non-central
+t distribution exactly as
+[`stats::power.t.test()`](https://rdrr.io/r/stats/power.t.test.html)
+does, applied to the effective sample size `n / design_effect` with
+design effect `1 + (cluster_size - 1) * icc`. The degrees of freedom are
+`n - 1`, or the number of clusters minus one when questions come in
+clusters, matching
+[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md).
+With few clusters this asks for noticeably more questions than the
+normal approximation
+`(z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2 * design_effect`, which
+versions before 0.1.1 used.
 
 Getting `sd_diff` right is the whole exercise. It is the standard
 deviation of the per-question difference, not of the scores, and it is
@@ -99,12 +113,13 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #> 
 #> Evaluation size required
 #> 
-#>   Questions      2425
+#>   Questions      2427
 #> 
 #>   To detect      0.0200
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 2426 df
 #> 
 
 # The same target, but questions come 8 to a passage
@@ -113,15 +128,28 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #> 
 #> Evaluation size required
 #> 
-#>   Questions      6667
-#>   Clusters       834 of 8
+#>   Questions      6682
+#>   Clusters       836 of 8
 #> 
 #>   To detect      0.0200
 #>   SD of diff     0.3515 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
+#>   Test           paired t on 834 df
 #>   Design effect  2.75 (ICC 0.25, 8 per cluster)
 #> 
-#>   Clustering costs 4243 extra questions.
+#>   Clustering costs 4253 extra questions.
 #> 
+
+# The ICC to plan with is that of the per-item differences in a pilot
+set.seed(1)
+passage <- rep(1:40, each = 8)
+skill <- rnorm(40)[passage]
+a <- rbinom(320, 1, plogis(1.0 + skill))
+b <- rbinom(320, 1, plogis(0.9 + skill))
+diffs <- data.frame(q = 1:320, passage = passage, d = a - b)
+ev_icc(as_eval(diffs, score = d, item = q, cluster = passage))
+#> [1] 0
+#> attr(,"raw")
+#> [1] -0.01325448
 ```

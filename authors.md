@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/charlescoverdale/evaluatellm/blob/main/DESCRIPTION)
 
 Coverdale C (2026). *evaluatellm: Statistical Inference for Language
-Model Evaluations*. R package version 0.1.0,
+Model Evaluations*. R package version 0.1.1,
 <https://charlescoverdale.github.io/evaluatellm/>.
 
     @Manual{,
       title = {evaluatellm: Statistical Inference for Language Model Evaluations},
       author = {Charles Coverdale},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.1.1},
       url = {https://charlescoverdale.github.io/evaluatellm/},
     }
