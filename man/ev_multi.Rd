@@ -64,9 +64,9 @@ ev_multi(runs)
 
 }
 \seealso{
-Other comparison: 
-\code{\link{ev_paired}()},
-\code{\link{ev_unpaired}()},
-\code{\link{ev_variance_reduction}()}
+Other comparison:
+\code{\link[=ev_paired]{ev_paired()}},
+\code{\link[=ev_unpaired]{ev_unpaired()}},
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
 }
 \concept{comparison}

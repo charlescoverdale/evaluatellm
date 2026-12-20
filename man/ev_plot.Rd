@@ -11,7 +11,7 @@ ev_plot(x, ..., reference = NULL, xlab = NULL, main = NULL, col = "#1b365d")
 \code{\link[=ev_table]{ev_table()}}.}
 
 \item{...}{Further results, or graphical parameters passed to
-\code{\link[graphics:plot.default]{graphics::plot()}}.}
+\code{\link[graphics:plot]{graphics::plot()}}.}
 
 \item{reference}{Optional vertical reference line, for example \code{0} for
 differences. Default \code{NULL}, which draws none.}
@@ -44,7 +44,7 @@ ev_plot(runs, reference = 0)
 
 }
 \seealso{
-Other reporting: 
-\code{\link{ev_table}()}
+Other reporting:
+\code{\link[=ev_table]{ev_table()}}
 }
 \concept{reporting}

@@ -108,7 +108,11 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
          icc = 0.25, cluster_size = 8)
 ```
 
-The best source for `sd_diff` is a pilot run passed back through `pilot =`.
+The best source for `sd_diff` is a pilot run passed back through `pilot =`. The
+`icc` to plan with is that of the per-item differences between the two models,
+which is usually well below the ICC of either model's scores, since pairing
+removes the passage difficulty both models face. The 0.25 above is
+deliberately cautious.
 
 ## Several responses per question
 

@@ -2,7 +2,7 @@
 
 > Treats language model evaluations as statistical experiments and supplies the inference they require.
 
-- Version: 0.1.0
+- Version: 0.1.1
 - Install: `install.packages("evaluatellm")`
 - CRAN: https://CRAN.R-project.org/package=evaluatellm
 - GitHub: https://github.com/charlescoverdale/evaluatellm
@@ -181,7 +181,7 @@ ev_elo(
 
 **Returns**
 
-An `evaluatellm_elo` object with element `models`, a data frame ordered best first with columns `model`, `strength` (centred), `se`, `elo`, `elo_low`, `elo_high`, and `n_games`.
+An `evaluatellm_elo` object with element `models`, a data frame ordered best first with columns `model`, `strength` (centred), `se`, `elo`, `elo_low`, `elo_high`, and `n_games`, and element `vcov`, the covariance matrix of the centred strengths. Use `vcov` for any comparison between two models: their strengths are correlated, so the standard error of a gap is not the root sum of the two squared standard errors.
 
 **Example**
 
@@ -288,12 +288,12 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 
 - `judge`: Numeric or logical vector of judge scores for every item.
 - `gold`: Numeric or logical vector of human scores, the same length as `judge`, with `NA` where no human label exists.
-- `lambda`: Optional fixed tuning coefficient in [0, 1]. Default `NULL`, meaning the variance-minimising value is estimated. `lambda = 1` gives the original prediction-powered estimator, `lambda = 0` the human-only mean.
+- `lambda`: Optional fixed tuning coefficient. Default `NULL`, meaning the variance-minimising value is estimated. `lambda = 1` gives the original prediction-powered estimator, `lambda = 0` the human-only mean. Any real value gives an unbiased estimator. The tuned value is not restricted to [0, 1]: a judge that reports probabilities or works on a compressed scale needs `lambda` above 1 to use its information fully, and a judge that runs against the human labels needs it below 0.
 - `level`: Confidence level. Default `0.95`.
 
 **Returns**
 
-An `evaluatellm_debias` object with elements `estimate`, `se`, `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`, `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`, `n_labelled`, `n_unlabelled`, `correlation`, and `level`.
+An `evaluatellm_debias` object with elements `estimate`, `se`, `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`, `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`, `n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, and `level`.
 
 **Example**
 
@@ -392,17 +392,17 @@ ev_mde(
 
 - `n_items`: Number of questions available.
 - `sd_diff`: Standard deviation of the per-item difference.
-- `pilot`: A result from `ev_paired()` to take `sd_diff` from.
+- `pilot`: A result from `ev_paired()` to take `sd_diff` from. A cluster-robust pilot already includes the design effect, so it cannot be combined with a positive `icc`.
 - `p_a, p_b`: Expected scores of the two models, for binary grading.
 - `correlation`: Expected correlation between the two models' item scores. Used with `p_a` and `p_b`. Default `0`, which is conservative.
 - `power`: Target power. Default `0.8`.
 - `alpha`: Two-sided significance level. Default `0.05`.
-- `icc`: Intra-cluster correlation, from `ev_icc()`. Default `0`.
+- `icc`: Intra-cluster correlation of the per-item differences between the two models. Default `0`. This is usually much smaller than the ICC of either model's scores, because pairing removes the difficulty both models share. Estimate it by passing the differences from a pilot through `ev_icc()`, as in the examples; using the score ICC overstates the cost of clustering.
 - `cluster_size`: Questions per cluster. Default `1`, meaning no clustering.
 
 **Returns**
 
-An `evaluatellm_mde` object with elements `mde`, `n_items`, `n_effective`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+An `evaluatellm_mde` object with elements `mde`, `n_items`, `df`, `n_effective`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
 
 **Example**
 
@@ -581,17 +581,17 @@ ev_power(
 
 - `delta`: The difference worth detecting, on the score scale.
 - `sd_diff`: Standard deviation of the per-item difference.
-- `pilot`: A result from `ev_paired()` to take `sd_diff` from.
+- `pilot`: A result from `ev_paired()` to take `sd_diff` from. A cluster-robust pilot already includes the design effect, so it cannot be combined with a positive `icc`.
 - `p_a, p_b`: Expected scores of the two models, for binary grading.
 - `correlation`: Expected correlation between the two models' item scores. Used with `p_a` and `p_b`. Default `0`, which is conservative.
 - `power`: Target power. Default `0.8`.
 - `alpha`: Two-sided significance level. Default `0.05`.
-- `icc`: Intra-cluster correlation, from `ev_icc()`. Default `0`.
+- `icc`: Intra-cluster correlation of the per-item differences between the two models. Default `0`. This is usually much smaller than the ICC of either model's scores, because pairing removes the difficulty both models share. Estimate it by passing the differences from a pilot through `ev_icc()`, as in the examples; using the score ICC overstates the cost of clustering.
 - `cluster_size`: Questions per cluster. Default `1`, meaning no clustering.
 
 **Returns**
 
-An `evaluatellm_power` object with elements `n_items`, `n_clusters`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+An `evaluatellm_power` object with elements `n_items`, `n_clusters`, `df`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
 
 **Example**
 
@@ -602,6 +602,15 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 # The same target, but questions come 8 to a passage
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
          icc = 0.25, cluster_size = 8)
+
+# The ICC to plan with is that of the per-item differences in a pilot
+set.seed(1)
+passage <- rep(1:40, each = 8)
+skill <- rnorm(40)[passage]
+a <- rbinom(320, 1, plogis(1.0 + skill))
+b <- rbinom(320, 1, plogis(0.9 + skill))
+diffs <- data.frame(q = 1:320, passage = passage, d = a - b)
+ev_icc(as_eval(diffs, score = d, item = q, cluster = passage))
 ```
 
 ---
@@ -610,7 +619,7 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 
 **Bootstrap Rank Intervals for a Leaderboard**
 
-Resamples questions to ask how stable a leaderboard actually is. Returns each model's score, its rank interval, and the probability it is genuinely the best model in the table.
+Resamples questions to ask how stable a leaderboard actually is. Returns each model's score, its bootstrap rank interval, and the share of resamples in which it comes first.
 
 **Usage**
 

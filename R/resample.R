@@ -49,6 +49,7 @@ ev_resample <- function(data, model = NULL, level = 0.95,
                         k_grid = c(1, 2, 4, 8, 16, Inf), ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
+  warn_cluster_ignored(x, "ev_resample")
   d <- one_model(x, model)
 
   f <- factor(d$item, levels = unique(d$item))

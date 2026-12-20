@@ -67,10 +67,10 @@ Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
 \seealso{
-Other single model: 
-\code{\link{ev_bootstrap}()},
-\code{\link{ev_cluster}()},
-\code{\link{ev_icc}()},
-\code{\link{ev_score}()}
+Other single model:
+\code{\link[=ev_bootstrap]{ev_bootstrap()}},
+\code{\link[=ev_cluster]{ev_cluster()}},
+\code{\link[=ev_icc]{ev_icc()}},
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{single model}

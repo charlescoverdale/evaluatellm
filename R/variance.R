@@ -58,6 +58,7 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
                                   level = 0.95, ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
+  warn_cluster_ignored(x, "ev_variance_reduction")
 
   if (is.null(reference)) cli_abort("{.arg reference} must name the reference model.")
   if (is.null(mu_reference)) {

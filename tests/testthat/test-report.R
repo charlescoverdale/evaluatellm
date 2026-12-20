@@ -66,7 +66,11 @@ test_that("print methods run without error", {
   expect_output(print(ev_score(e, "a")), "Evaluation score")
   expect_output(print(ev_cluster(e, "a")), "Cluster-robust")
   expect_output(print(ev_paired(e, "a", "b")), "Paired comparison")
-  expect_output(print(ev_unpaired(e, "a", "b")), "Unpaired")
+  expect_output(print(suppressWarnings(ev_unpaired(e, "a", "b"))), "Unpaired")
+  expect_output(print(ev_elo(data.frame(l = rep(c("a", "b", "c"), 20),
+                                         r = rep(c("b", "c", "a"), 20),
+                                         w = rep(c(1, 0, 1, 1), 15)),
+                              model_a = l, model_b = r, winner = w)), "Bradley-Terry")
   expect_output(print(ev_power(delta = 0.02, sd_diff = 0.3)), "Evaluation size")
   expect_output(print(ev_mde(n_items = 500, sd_diff = 0.3)), "Minimum detectable")
   expect_output(print(ev_bootstrap(e, "a", R = 100)), "bootstrap")

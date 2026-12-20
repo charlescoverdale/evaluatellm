@@ -22,7 +22,9 @@ ev_power(
 
 \item{sd_diff}{Standard deviation of the per-item difference.}
 
-\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from.}
+\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from. A
+cluster-robust pilot already includes the design effect, so it cannot be
+combined with a positive \code{icc}.}
 
 \item{p_a, p_b}{Expected scores of the two models, for binary grading.}
 
@@ -33,13 +35,18 @@ Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative.}
 
 \item{alpha}{Two-sided significance level. Default \code{0.05}.}
 
-\item{icc}{Intra-cluster correlation, from \code{\link[=ev_icc]{ev_icc()}}. Default \code{0}.}
+\item{icc}{Intra-cluster correlation of the per-item \emph{differences} between
+the two models. Default \code{0}. This is usually much smaller than the ICC of
+either model's scores, because pairing removes the difficulty both models
+share. Estimate it by passing the differences from a pilot through
+\code{\link[=ev_icc]{ev_icc()}}, as in the examples; using the score ICC overstates the cost of
+clustering.}
 
 \item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering.}
 }
 \value{
 An \code{evaluatellm_power} object with elements \code{n_items}, \code{n_clusters},
-\code{delta}, \code{sd_diff}, \code{power}, \code{alpha}, \code{design_effect}, and \code{icc}.
+\code{df}, \code{delta}, \code{sd_diff}, \code{power}, \code{alpha}, \code{design_effect}, and \code{icc}.
 }
 \description{
 Plans a paired model comparison: given the size of the gain worth detecting
@@ -47,11 +54,15 @@ and the variability of the per-item difference, returns how many questions
 the evaluation needs.
 }
 \details{
-The calculation is the standard one for a paired mean,
-\code{n = (z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2}, multiplied by the design
-effect \code{1 + (cluster_size - 1) * icc} when questions come in clusters. Normal
-quantiles are used, which is conventional for planning and slightly
-optimistic for very small \code{n}.
+The calculation finds the smallest number of questions at which a two-sided
+paired t test reaches the target power, using the non-central t distribution
+exactly as \code{\link[stats:power.t.test]{stats::power.t.test()}} does, applied to the effective sample size
+\code{n / design_effect} with design effect \code{1 + (cluster_size - 1) * icc}. The
+degrees of freedom are \code{n - 1}, or the number of clusters minus one when
+questions come in clusters, matching \code{\link[=ev_paired]{ev_paired()}}. With few clusters this
+asks for noticeably more questions than the normal approximation
+\code{(z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2 * design_effect}, which
+versions before 0.1.1 used.
 
 Getting \code{sd_diff} right is the whole exercise. It is the standard deviation of
 the per-question difference, not of the scores, and it is much smaller than
@@ -68,9 +79,18 @@ ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
          icc = 0.25, cluster_size = 8)
 
+# The ICC to plan with is that of the per-item differences in a pilot
+set.seed(1)
+passage <- rep(1:40, each = 8)
+skill <- rnorm(40)[passage]
+a <- rbinom(320, 1, plogis(1.0 + skill))
+b <- rbinom(320, 1, plogis(0.9 + skill))
+diffs <- data.frame(q = 1:320, passage = passage, d = a - b)
+ev_icc(as_eval(diffs, score = d, item = q, cluster = passage))
+
 }
 \seealso{
-Other planning: 
-\code{\link{ev_mde}()}
+Other planning:
+\code{\link[=ev_mde]{ev_mde()}}
 }
 \concept{planning}

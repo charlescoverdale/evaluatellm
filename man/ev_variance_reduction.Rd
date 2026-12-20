@@ -78,9 +78,9 @@ ev_variance_reduction(e, model = "new", reference = "ref",
 
 }
 \seealso{
-Other comparison: 
-\code{\link{ev_multi}()},
-\code{\link{ev_paired}()},
-\code{\link{ev_unpaired}()}
+Other comparison:
+\code{\link[=ev_multi]{ev_multi()}},
+\code{\link[=ev_paired]{ev_paired()}},
+\code{\link[=ev_unpaired]{ev_unpaired()}}
 }
 \concept{comparison}

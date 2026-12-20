@@ -80,3 +80,25 @@ test_that("ev_elo needs enough comparisons", {
   expect_error(ev_elo(d, model_a = left, model_b = right, winner = won),
                "at least 10")
 })
+
+test_that("the Elo gap standard error uses the joint covariance", {
+  set.seed(23)
+  models <- c("a", "b", "c", "d")
+  s <- c(a = 0.6, b = 0.4, c = 0, d = -1)
+  pairs <- t(replicate(1500, sample(models, 2)))
+  p <- plogis(s[pairs[, 1]] - s[pairs[, 2]])
+  d <- data.frame(left = pairs[, 1], right = pairs[, 2], won = rbinom(1500, 1, p))
+  r <- ev_elo(d, model_a = left, model_b = right, winner = won)
+  # Independent check: refit with "b" as the reference level, so the
+  # coefficient on "a" is the a - b contrast and its SE comes straight from glm
+  lev <- c("b", "a", "c", "d")
+  X <- matrix(0, nrow(d), 4, dimnames = list(NULL, lev))
+  X[cbind(seq_len(nrow(d)), match(d$left, lev))] <- 1
+  X[cbind(seq_len(nrow(d)), match(d$right, lev))] <- -1
+  fit <- glm(d$won ~ X[, -1] - 1, family = binomial())
+  se_ab <- sqrt(vcov(fit)[1, 1]) * 400 / log(10)
+  expect_equal(elo_contrast_se(r, "a", "b"), se_ab, tolerance = 1e-6)
+  # The naive root-sum-of-squares answer is different
+  naive <- sqrt(sum(r$models$se[match(c("a", "b"), r$models$model)]^2)) * 400 / log(10)
+  expect_false(isTRUE(all.equal(naive, se_ab, tolerance = 1e-3)))
+})

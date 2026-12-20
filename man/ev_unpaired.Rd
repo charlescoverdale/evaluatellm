@@ -47,9 +47,9 @@ ev_unpaired(as_eval(d, score = correct, item = q, model = m),
 
 }
 \seealso{
-Other comparison: 
-\code{\link{ev_multi}()},
-\code{\link{ev_paired}()},
-\code{\link{ev_variance_reduction}()}
+Other comparison:
+\code{\link[=ev_multi]{ev_multi()}},
+\code{\link[=ev_paired]{ev_paired()}},
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
 }
 \concept{comparison}

@@ -64,7 +64,9 @@ test_that("ev_judge_debias has the structural properties it claims", {
   r <- ev_judge_debias(jd, gold)
   expect_lt(r$se, r$se_classical)
   expect_gt(r$precision_gain, 1)
-  expect_true(r$lambda >= 0 && r$lambda <= 1)
+  lab <- !is.na(gold)
+  expect_equal(r$lambda,
+               cov(gold[lab], jd[lab]) * (N - n_lab) / (var(jd[lab]) * N))
   expect_equal(r$n_labelled, n_lab)
   expect_equal(r$n_unlabelled, N - n_lab)
   expect_equal(r$n_total, N)
@@ -125,7 +127,7 @@ test_that("an uninformative judge drives lambda to zero", {
   jd <- rbinom(N, 1, 0.5)          # pure noise
   gold <- rep(NA_real_, N); idx <- sample(N, 300); gold[idx] <- truth[idx]
   r <- ev_judge_debias(jd, gold)
-  expect_lt(r$lambda, 0.15)
+  expect_lt(abs(r$lambda), 0.15)
   expect_lte(r$se, r$se_classical * 1.02)
 })
 
@@ -147,4 +149,44 @@ test_that("ev_judge_power reports an unreachable target", {
   r <- ev_judge_power(n_total = 50, correlation = 0.5, target_se = 1e-5)
   expect_true(is.na(r$n_labels))
   expect_true(is.finite(r$best_possible_se))
+})
+
+test_that("the tuned lambda is not clipped to [0, 1]", {
+  # A judge that reports probabilities sits on a compressed scale, so the
+  # variance-minimising lambda is well above 1.
+  set.seed(9)
+  N <- 20000
+  truth <- rbinom(N, 1, 0.6)
+  jd <- plogis(qlogis(0.55) + 0.6 * (truth - 0.5) + rnorm(N, 0, 0.15))
+  gold <- rep(NA_real_, N); idx <- sample(N, 300); gold[idx] <- truth[idx]
+  r <- ev_judge_debias(jd, gold)
+  expect_gt(r$lambda, 1)
+  clipped <- ev_judge_debias(jd, gold, lambda = 1)
+  expect_lt(r$se, 0.7 * clipped$se)
+})
+
+test_that("ev_judge_power takes both standard deviations from a pilot", {
+  set.seed(16)
+  N <- 5000
+  truth <- rbinom(N, 1, 0.6)
+  jd <- plogis(qlogis(0.55) + 0.6 * (truth - 0.5) + rnorm(N, 0, 0.15))
+  gold <- rep(NA_real_, N); idx <- sample(N, 400); gold[idx] <- truth[idx]
+  pilot <- ev_judge_debias(jd, gold)
+  r <- ev_judge_power(n_total = N, pilot = pilot, target_se = 0.01)
+  expect_equal(r$sd_gold, sd(gold, na.rm = TRUE))
+  expect_equal(r$sd_judge, sd(jd))
+  expect_equal(r$correlation, pilot$correlation)
+  # An explicit value still wins over the pilot
+  r2 <- ev_judge_power(n_total = N, pilot = pilot, target_se = 0.01, sd_gold = 0.5)
+  expect_equal(r2$sd_gold, 0.5)
+})
+
+test_that("limits of agreement follow the requested level", {
+  set.seed(17)
+  g <- rnorm(200); j <- g + rnorm(200, 0.1, 0.3)
+  a95 <- ev_judge_agreement(j, g)
+  a90 <- ev_judge_agreement(j, g, level = 0.90)
+  d <- j - g
+  expect_equal(a90$loa_high - a90$bias, qnorm(0.95) * sd(d))
+  expect_equal(a95$loa_high - a95$bias, qnorm(0.975) * sd(d))
 })

@@ -106,3 +106,20 @@ test_that("ev_multi rejects malformed input", {
   expect_error(ev_multi(list(1, 2)), "ev_paired")
   expect_error(ev_multi(data.frame(estimate = 1, se = 0)), "strictly positive")
 })
+
+test_that("functions that ignore clustering say so", {
+  set.seed(24)
+  d <- data.frame(q = rep(1:100, 2), m = rep(c("a", "b"), each = 100),
+                  s = rbinom(200, 1, 0.6), cl = rep(rep(1:20, each = 5), 2))
+  e <- as_eval(d, score = s, item = q, model = m, cluster = cl)
+  expect_warning(ev_unpaired(e, "a", "b"), "ignores the")
+  expect_warning(ev_variance_reduction(e, model = "a", reference = "b",
+                                       mu_reference = 0.6), "ignores the")
+  r <- data.frame(q = rep(1:50, each = 4), draw = rep(1:4, 50),
+                  s = rbinom(200, 1, 0.6), cl = rep(1:10, each = 20))
+  er <- as_eval(r, score = s, item = q, sample = draw, cluster = cl)
+  expect_warning(ev_resample(er), "ignores the")
+  # No cluster column, no warning
+  e2 <- as_eval(d, score = s, item = q, model = m)
+  expect_no_warning(ev_unpaired(e2, "a", "b"))
+})

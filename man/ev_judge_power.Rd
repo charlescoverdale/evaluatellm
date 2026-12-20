@@ -70,8 +70,8 @@ ev_judge_power(n_total = 20000, correlation = 0.4, target_se = 0.01)
 
 }
 \seealso{
-Other judge: 
-\code{\link{ev_judge_agreement}()},
-\code{\link{ev_judge_debias}()}
+Other judge:
+\code{\link[=ev_judge_agreement]{ev_judge_agreement()}},
+\code{\link[=ev_judge_debias]{ev_judge_debias()}}
 }
 \concept{judge}

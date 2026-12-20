@@ -148,3 +148,17 @@ warn_degenerate_ci <- function(est, se, lo, hi, score, n_items) {
   }
   invisible(NULL)
 }
+
+# Warn when the data carry a cluster column that the calling function does not
+# yet use. Its standard error then assumes independent items, which understates
+# uncertainty whenever the clustering is real.
+warn_cluster_ignored <- function(x, fn) {
+  if (!is.null(x$cluster)) {
+    cli_warn(c(
+      "{.fn {fn}} ignores the {.field cluster} column.",
+      i = "Its standard error assumes independent items and will be too small if items within a cluster are correlated.",
+      i = "Treat the interval as a lower bound on the uncertainty."
+    ))
+  }
+  invisible(NULL)
+}

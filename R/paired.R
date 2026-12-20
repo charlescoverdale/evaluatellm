@@ -169,6 +169,7 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
 ev_unpaired <- function(data, model_a = NULL, model_b = NULL, level = 0.95, ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
+  warn_cluster_ignored(x, "ev_unpaired")
 
   models <- unique(x$model)
   if (is.null(model_a) || is.null(model_b)) {

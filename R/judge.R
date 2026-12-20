@@ -61,8 +61,15 @@ cohen_kappa <- function(a, b) {
 #' judge's mean score is wrong, not merely noisy, and every evaluation graded by
 #' it inherits that error. The fix is [ev_judge_debias()], not a better prompt.
 #'
+#' Agreement is not validation. A judge can agree with humans at a "substantial"
+#' kappa and still be biased, and statistics computed on raw judge scores inherit
+#' that bias however good the agreement looks. Use this function to understand
+#' the judge, and [ev_judge_debias()] to produce the number you report.
+#'
 #' The measurement type is detected from the data: binary when scores take two
-#' values, categorical when they take a few, continuous otherwise.
+#' values, categorical when they take a few, continuous otherwise. For
+#' continuous scores the limits of agreement are `bias +/- q * sd(judge - gold)`,
+#' with `q` the normal quantile for `level`.
 #'
 #' @param judge Numeric or logical vector of judge scores.
 #' @param gold Numeric or logical vector of human scores, the same length as
@@ -153,7 +160,7 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
     }
   } else {
     out$spearman <- suppressWarnings(stats::cor(j, g, method = "spearman"))
-    lim <- 1.96 * stats::sd(d)
+    lim <- stats::qnorm(1 - (1 - level) / 2) * stats::sd(d)
     out$loa_low <- bias - lim
     out$loa_high <- bias + lim
   }
@@ -176,7 +183,7 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #'
 #' This is unbiased for any `lambda`, so no assumption about judge quality is
 #' being smuggled in. The default tunes `lambda` to minimise variance
-#' (Angelopoulos, Bates and Jordan 2023), which guarantees the result is never
+#' (Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is never
 #' less precise than ignoring the judge and using the human labels alone. When
 #' the judge is uninformative `lambda` goes to zero and the estimator falls back
 #' to the human-only mean; when the judge is good, a few hundred human labels can
@@ -189,26 +196,37 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #' labelled items must be a random sample of the evaluated items. If humans were
 #' asked to label the cases the judge found hard, this estimator is not valid.
 #'
+#' The standard error treats items as independent. If items come in clusters,
+#' such as several questions about one passage, it will be too small, and by a
+#' wide margin when clusters are large: treat the interval as a lower bound on
+#' the uncertainty.
+#'
 #' @param judge Numeric or logical vector of judge scores for every item.
 #' @param gold Numeric or logical vector of human scores, the same length as
 #'   `judge`, with `NA` where no human label exists.
-#' @param lambda Optional fixed tuning coefficient in `[0, 1]`. Default `NULL`,
-#'   meaning the variance-minimising value is estimated. `lambda = 1` gives the
-#'   original prediction-powered estimator, `lambda = 0` the human-only mean.
+#' @param lambda Optional fixed tuning coefficient. Default `NULL`, meaning the
+#'   variance-minimising value is estimated. `lambda = 1` gives the original
+#'   prediction-powered estimator, `lambda = 0` the human-only mean. Any real
+#'   value gives an unbiased estimator. The tuned value is not restricted to
+#'   `[0, 1]`: a judge that reports probabilities or works on a compressed scale
+#'   needs `lambda` above 1 to use its information fully, and a judge that runs
+#'   against the human labels needs it below 0.
 #' @param level Confidence level. Default `0.95`.
 #'
 #' @return An `evaluatellm_debias` object with elements `estimate`, `se`,
 #'   `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`,
 #'   `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`,
-#'   `n_labelled`, `n_unlabelled`, `correlation`, and `level`.
+#'   `n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, and
+#'   `level`.
 #'
 #' @references
 #' Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
 #' (2023). Prediction-powered inference. \emph{Science}.
 #' \doi{10.1126/science.adi6000}
 #'
-#' Angelopoulos, A. N., Bates, S., and Jordan, M. I. (2023). PPI++: Efficient
-#' Prediction-Powered Inference. \doi{10.48550/arXiv.2311.01453}
+#' Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient
+#' Prediction-Powered Inference. \emph{The Annals of Applied Statistics},
+#' 20(3), 2235-2252. \doi{10.1214/26-AOAS2215}
 #'
 #' @examples
 #' set.seed(11)
@@ -268,8 +286,9 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
     var_f <- stats::var(fl)
     cov_yf <- stats::cov(y, fl)
     if (is.null(lambda)) {
+      # PPI++ optimal coefficient. Deliberately unclipped: clipping to [0, 1]
+      # forfeits most of the gain from a judge on a compressed scale.
       lam <- if (var_f > 0) cov_yf * nu / (var_f * (n + nu)) else 0
-      lam <- min(max(lam, 0), 1)
     } else {
       if (!is.numeric(lambda) || length(lambda) != 1L || !is.finite(lambda)) {
         cli_abort("{.arg lambda} must be a single finite number.")
@@ -305,6 +324,8 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
     n_labelled         = n,
     n_unlabelled       = nu,
     correlation        = if (stats::sd(y) > 0 && stats::sd(fl) > 0) stats::cor(y, fl) else NA_real_,
+    sd_gold            = stats::sd(y),
+    sd_judge           = stats::sd(judge),
     level              = level
   )
   new_ev_result(out, "evaluatellm_debias")
@@ -366,6 +387,12 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
       cli_abort("{.arg pilot} must be a result from {.fn ev_judge_debias}.")
     }
     correlation <- correlation %||% pilot$correlation
+    if (missing(sd_gold) && is.finite(pilot$sd_gold %||% NA_real_)) {
+      sd_gold <- pilot$sd_gold
+    }
+    if (is.null(sd_judge) && is.finite(pilot$sd_judge %||% NA_real_)) {
+      sd_judge <- pilot$sd_judge
+    }
   }
   if (is.null(correlation) || !is.numeric(correlation) ||
       length(correlation) != 1L || abs(correlation) > 1) {
@@ -394,7 +421,6 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
     nu <- n_total - n
     if (nu <= 0) return(vy / n)
     lam <- if (vf > 0) cyf * nu / (vf * (n + nu)) else 0
-    lam <- min(max(lam, 0), 1)
     v_resid <- vy - 2 * lam * cyf + lam^2 * vf
     lam^2 * vf / nu + v_resid / n
   }
@@ -406,8 +432,8 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
 
   n_plain <- ceiling(vy / target_se^2)
   nu <- if (is.na(n_lab)) NA_real_ else n_total - n_lab
-  lam <- if (is.na(n_lab) || nu <= 0) 0 else {
-    min(max(cyf * nu / (vf * (n_lab + nu)), 0), 1)
+  lam <- if (is.na(n_lab) || nu <= 0 || vf <= 0) 0 else {
+    cyf * nu / (vf * (n_lab + nu))
   }
 
   out <- list(

@@ -34,7 +34,7 @@ ev_table(
 
 }
 \seealso{
-Other reporting: 
-\code{\link{ev_plot}()}
+Other reporting:
+\code{\link[=ev_plot]{ev_plot()}}
 }
 \concept{reporting}

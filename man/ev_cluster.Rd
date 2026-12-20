@@ -55,10 +55,10 @@ ev_cluster(e)
 
 }
 \seealso{
-Other single model: 
-\code{\link{ev_bootstrap}()},
-\code{\link{ev_icc}()},
-\code{\link{ev_resample}()},
-\code{\link{ev_score}()}
+Other single model:
+\code{\link[=ev_bootstrap]{ev_bootstrap()}},
+\code{\link[=ev_icc]{ev_icc()}},
+\code{\link[=ev_resample]{ev_resample()}},
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{single model}

@@ -72,9 +72,9 @@ Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
 \seealso{
-Other comparison: 
-\code{\link{ev_multi}()},
-\code{\link{ev_unpaired}()},
-\code{\link{ev_variance_reduction}()}
+Other comparison:
+\code{\link[=ev_multi]{ev_multi()}},
+\code{\link[=ev_unpaired]{ev_unpaired()}},
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
 }
 \concept{comparison}

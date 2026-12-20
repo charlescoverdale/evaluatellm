@@ -1,17 +1,31 @@
 #' Bootstrap Rank Intervals for a Leaderboard
 #'
 #' Resamples questions to ask how stable a leaderboard actually is. Returns each
-#' model's score, its rank interval, and the probability it is genuinely the best
-#' model in the table.
+#' model's score, its bootstrap rank interval, and the share of resamples in
+#' which it comes first.
 #'
 #' Leaderboards are read as though the ordering were a fact, when it is an
 #' estimate like any other. Two models separated by half a point on a
 #' 400-question evaluation will often swap places on a different 400 questions.
-#' The rank interval says which orderings the data actually support, and
-#' `p_best` says how much confidence the top position deserves.
+#' The rank interval shows how far each position moves under resampling, and
+#' `p_best` how often each model comes out on top.
+#'
+#' Read both as descriptive when models are close. Bootstrap rank intervals are
+#' not valid confidence sets near ties (Hall and Miller 2009): with three models
+#' exactly tied for first, simulation shows one of them is routinely given an
+#' interval that excludes first place. `p_best` is not the probability a model
+#' is best either. It favours whichever model happens to lead in this sample, so
+#' with three models tied it averages around 0.66 for the observed leader rather
+#' than one third. Before claiming one model beats another, test the pair with
+#' [ev_paired()] and adjust for the number of pairs with [ev_multi()].
 #'
 #' Clusters are resampled whole where a cluster column exists, matching the
 #' dependence structure that [ev_cluster()] handles analytically.
+#'
+#' @references
+#' Hall, P. and Miller, H. (2009). Using the bootstrap to quantify the
+#' authority of an empirical ranking. \emph{The Annals of Statistics}, 37(6B),
+#' 3929-3959. \doi{10.1214/09-AOS699}
 #'
 #' @inheritParams ev_bootstrap
 #' @param data An `evaluatellm_eval` object holding several models, or a data frame
@@ -150,7 +164,10 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
 #'
 #' @return An `evaluatellm_elo` object with element `models`, a data frame ordered
 #'   best first with columns `model`, `strength` (centred), `se`, `elo`,
-#'   `elo_low`, `elo_high`, and `n_games`.
+#'   `elo_low`, `elo_high`, and `n_games`, and element `vcov`, the covariance
+#'   matrix of the centred strengths. Use `vcov` for any comparison between two
+#'   models: their strengths are correlated, so the standard error of a gap is
+#'   not the root sum of the two squared standard errors.
 #'
 #' @references
 #' Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block
@@ -232,7 +249,9 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
   V[-1L, -1L] <- as.matrix(stats::vcov(fit))
   C <- diag(M) - matrix(1 / M, M, M)
   strength <- as.numeric(C %*% b)
-  se_all <- sqrt(pmax(diag(C %*% V %*% t(C)), 0))
+  Vc <- C %*% V %*% t(C)
+  dimnames(Vc) <- list(models, models)
+  se_all <- sqrt(pmax(diag(Vc), 0))
   names(strength) <- names(se_all) <- models
 
   scale <- 400 / log(10)
@@ -260,7 +279,8 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
     anchor      = anchor,
     level       = level,
     ties        = ties,
-    converged   = isTRUE(fit$converged)
+    converged   = isTRUE(fit$converged),
+    vcov        = Vc
   ), "evaluatellm_elo")
 }
 
@@ -309,13 +329,28 @@ print.evaluatellm_elo <- function(x, ...) {
   cat("  Ties       ", x$ties, "\n", sep = "")
   if (nrow(m) >= 2) {
     gap <- m$elo[1L] - m$elo[2L]
-    pooled <- sqrt(m$se[1L]^2 + m$se[2L]^2) * 400 / log(10)
-    if (is.finite(pooled) && pooled > 0 && gap < 1.96 * pooled) {
+    se_gap <- elo_contrast_se(x, m$model[1L], m$model[2L])
+    band <- stats::qnorm(1 - (1 - x$level) / 2) * se_gap
+    if (is.finite(band) && band > 0 && gap < band) {
       cat("\n  The top two are ", round(gap),
-          " Elo apart, inside the ", round(1.96 * pooled),
+          " Elo apart, inside the ", round(band),
           " point noise band.\n", sep = "")
     }
   }
   cat("\n")
   invisible(x)
+}
+
+# Standard error of the Elo gap between two models. The two strengths are
+# estimated jointly and are correlated, so the gap's variance needs the
+# covariance term rather than the sum of the two variances.
+elo_contrast_se <- function(x, a, b) {
+  V <- x$vcov
+  if (is.null(V)) {
+    m <- x$models
+    se <- m$se[match(c(a, b), m$model)]
+    return(sqrt(sum(se^2)) * 400 / log(10))
+  }
+  v <- V[a, a] + V[b, b] - 2 * V[a, b]
+  sqrt(max(v, 0)) * 400 / log(10)
 }

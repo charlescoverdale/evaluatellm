@@ -40,8 +40,15 @@ judge's disagreements run in one direction; a significant result means the
 judge's mean score is wrong, not merely noisy, and every evaluation graded by
 it inherits that error. The fix is \code{\link[=ev_judge_debias]{ev_judge_debias()}}, not a better prompt.
 
+Agreement is not validation. A judge can agree with humans at a "substantial"
+kappa and still be biased, and statistics computed on raw judge scores inherit
+that bias however good the agreement looks. Use this function to understand
+the judge, and \code{\link[=ev_judge_debias]{ev_judge_debias()}} to produce the number you report.
+
 The measurement type is detected from the data: binary when scores take two
-values, categorical when they take a few, continuous otherwise.
+values, categorical when they take a few, continuous otherwise. For
+continuous scores the limits of agreement are \verb{bias +/- q * sd(judge - gold)},
+with \code{q} the normal quantile for \code{level}.
 }
 \examples{
 set.seed(10)
@@ -53,8 +60,8 @@ ev_judge_agreement(judge, truth)
 
 }
 \seealso{
-Other judge: 
-\code{\link{ev_judge_debias}()},
-\code{\link{ev_judge_power}()}
+Other judge:
+\code{\link[=ev_judge_debias]{ev_judge_debias()}},
+\code{\link[=ev_judge_power]{ev_judge_power()}}
 }
 \concept{judge}

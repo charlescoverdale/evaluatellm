@@ -12,9 +12,13 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 \item{gold}{Numeric or logical vector of human scores, the same length as
 \code{judge}, with \code{NA} where no human label exists.}
 
-\item{lambda}{Optional fixed tuning coefficient in \verb{[0, 1]}. Default \code{NULL},
-meaning the variance-minimising value is estimated. \code{lambda = 1} gives the
-original prediction-powered estimator, \code{lambda = 0} the human-only mean.}
+\item{lambda}{Optional fixed tuning coefficient. Default \code{NULL}, meaning the
+variance-minimising value is estimated. \code{lambda = 1} gives the original
+prediction-powered estimator, \code{lambda = 0} the human-only mean. Any real
+value gives an unbiased estimator. The tuned value is not restricted to
+\verb{[0, 1]}: a judge that reports probabilities or works on a compressed scale
+needs \code{lambda} above 1 to use its information fully, and a judge that runs
+against the human labels needs it below 0.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 }
@@ -22,7 +26,8 @@ original prediction-powered estimator, \code{lambda = 0} the human-only mean.}
 An \code{evaluatellm_debias} object with elements \code{estimate}, \code{se},
 \code{conf_low}, \code{conf_high}, \code{lambda}, \code{estimate_classical}, \code{se_classical},
 \code{estimate_judge}, \code{judge_bias}, \code{effective_n}, \code{precision_gain},
-\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, and \code{level}.
+\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, \code{sd_gold}, \code{sd_judge}, and
+\code{level}.
 }
 \description{
 Combines a large set of judge-scored items with a small set of human-labelled
@@ -39,7 +44,7 @@ subtracts the judge's measured error on the human-labelled subset:
 
 This is unbiased for any \code{lambda}, so no assumption about judge quality is
 being smuggled in. The default tunes \code{lambda} to minimise variance
-(Angelopoulos, Bates and Jordan 2023), which guarantees the result is never
+(Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is never
 less precise than ignoring the judge and using the human labels alone. When
 the judge is uninformative \code{lambda} goes to zero and the estimator falls back
 to the human-only mean; when the judge is good, a few hundred human labels can
@@ -51,6 +56,11 @@ would have been needed to reach this precision without the judge.
 \code{gold} is expected to be \code{NA} for items that were not labelled by a human. The
 labelled items must be a random sample of the evaluated items. If humans were
 asked to label the cases the judge found hard, this estimator is not valid.
+
+The standard error treats items as independent. If items come in clusters,
+such as several questions about one passage, it will be too small, and by a
+wide margin when clusters are large: treat the interval as a lower bound on
+the uncertainty.
 }
 \examples{
 set.seed(11)
@@ -73,12 +83,13 @@ Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
 (2023). Prediction-powered inference. \emph{Science}.
 \doi{10.1126/science.adi6000}
 
-Angelopoulos, A. N., Bates, S., and Jordan, M. I. (2023). PPI++: Efficient
-Prediction-Powered Inference. \doi{10.48550/arXiv.2311.01453}
+Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient
+Prediction-Powered Inference. \emph{The Annals of Applied Statistics},
+20(3), 2235-2252. \doi{10.1214/26-AOAS2215}
 }
 \seealso{
-Other judge: 
-\code{\link{ev_judge_agreement}()},
-\code{\link{ev_judge_power}()}
+Other judge:
+\code{\link[=ev_judge_agreement]{ev_judge_agreement()}},
+\code{\link[=ev_judge_power]{ev_judge_power()}}
 }
 \concept{judge}

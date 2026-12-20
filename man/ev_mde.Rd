@@ -22,7 +22,9 @@ ev_mde(
 
 \item{sd_diff}{Standard deviation of the per-item difference.}
 
-\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from.}
+\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from. A
+cluster-robust pilot already includes the design effect, so it cannot be
+combined with a positive \code{icc}.}
 
 \item{p_a, p_b}{Expected scores of the two models, for binary grading.}
 
@@ -33,12 +35,17 @@ Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative.}
 
 \item{alpha}{Two-sided significance level. Default \code{0.05}.}
 
-\item{icc}{Intra-cluster correlation, from \code{\link[=ev_icc]{ev_icc()}}. Default \code{0}.}
+\item{icc}{Intra-cluster correlation of the per-item \emph{differences} between
+the two models. Default \code{0}. This is usually much smaller than the ICC of
+either model's scores, because pairing removes the difficulty both models
+share. Estimate it by passing the differences from a pilot through
+\code{\link[=ev_icc]{ev_icc()}}, as in the examples; using the score ICC overstates the cost of
+clustering.}
 
 \item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering.}
 }
 \value{
-An \code{evaluatellm_mde} object with elements \code{mde}, \code{n_items},
+An \code{evaluatellm_mde} object with elements \code{mde}, \code{n_items}, \code{df},
 \code{n_effective}, \code{sd_diff}, \code{power}, \code{alpha}, \code{design_effect}, and \code{icc}.
 }
 \description{
@@ -62,7 +69,7 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 
 }
 \seealso{
-Other planning: 
-\code{\link{ev_power}()}
+Other planning:
+\code{\link[=ev_power]{ev_power()}}
 }
 \concept{planning}

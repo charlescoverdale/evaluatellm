@@ -28,15 +28,24 @@ best first with columns \code{model}, \code{estimate}, \code{se}, \code{conf_low
 }
 \description{
 Resamples questions to ask how stable a leaderboard actually is. Returns each
-model's score, its rank interval, and the probability it is genuinely the best
-model in the table.
+model's score, its bootstrap rank interval, and the share of resamples in
+which it comes first.
 }
 \details{
 Leaderboards are read as though the ordering were a fact, when it is an
 estimate like any other. Two models separated by half a point on a
 400-question evaluation will often swap places on a different 400 questions.
-The rank interval says which orderings the data actually support, and
-\code{p_best} says how much confidence the top position deserves.
+The rank interval shows how far each position moves under resampling, and
+\code{p_best} how often each model comes out on top.
+
+Read both as descriptive when models are close. Bootstrap rank intervals are
+not valid confidence sets near ties (Hall and Miller 2009): with three models
+exactly tied for first, simulation shows one of them is routinely given an
+interval that excludes first place. \code{p_best} is not the probability a model
+is best either. It favours whichever model happens to lead in this sample, so
+with three models tied it averages around 0.66 for the observed leader rather
+than one third. Before claiming one model beats another, test the pair with
+\code{\link[=ev_paired]{ev_paired()}} and adjust for the number of pairs with \code{\link[=ev_multi]{ev_multi()}}.
 
 Clusters are resampled whole where a cluster column exists, matching the
 dependence structure that \code{\link[=ev_cluster]{ev_cluster()}} handles analytically.
@@ -52,8 +61,13 @@ d <- do.call(rbind, lapply(names(skill), function(m) {
 ev_rank(as_eval(d, score = correct, item = q, model = m), R = 500, seed = 1)
 
 }
+\references{
+Hall, P. and Miller, H. (2009). Using the bootstrap to quantify the
+authority of an empirical ranking. \emph{The Annals of Statistics}, 37(6B),
+3929-3959. \doi{10.1214/09-AOS699}
+}
 \seealso{
-Other leaderboard: 
-\code{\link{ev_elo}()}
+Other leaderboard:
+\code{\link[=ev_elo]{ev_elo()}}
 }
 \concept{leaderboard}

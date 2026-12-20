@@ -42,10 +42,10 @@ ev_icc(as_eval(d, score = correct, item = q, cluster = passage))
 
 }
 \seealso{
-Other single model: 
-\code{\link{ev_bootstrap}()},
-\code{\link{ev_cluster}()},
-\code{\link{ev_resample}()},
-\code{\link{ev_score}()}
+Other single model:
+\code{\link[=ev_bootstrap]{ev_bootstrap()}},
+\code{\link[=ev_cluster]{ev_cluster()}},
+\code{\link[=ev_resample]{ev_resample()}},
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{single model}

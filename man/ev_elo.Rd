@@ -33,7 +33,10 @@ fixes the level of the whole table. Default \code{1500}.}
 \value{
 An \code{evaluatellm_elo} object with element \code{models}, a data frame ordered
 best first with columns \code{model}, \code{strength} (centred), \code{se}, \code{elo},
-\code{elo_low}, \code{elo_high}, and \code{n_games}.
+\code{elo_low}, \code{elo_high}, and \code{n_games}, and element \code{vcov}, the covariance
+matrix of the centred strengths. Use \code{vcov} for any comparison between two
+models: their strengths are correlated, so the standard error of a gap is
+not the root sum of the two squared standard errors.
 }
 \description{
 Fits a Bradley-Terry model to head-to-head comparison data, the format used
@@ -74,7 +77,7 @@ Designs: I. The Method of Paired Comparisons. \emph{Biometrika}.
 \doi{10.2307/2334029}
 }
 \seealso{
-Other leaderboard: 
-\code{\link{ev_rank}()}
+Other leaderboard:
+\code{\link[=ev_rank]{ev_rank()}}
 }
 \concept{leaderboard}
