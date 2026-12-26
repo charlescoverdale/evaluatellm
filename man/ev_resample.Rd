@@ -23,7 +23,10 @@ a data frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 \item{k_grid}{Integer vector of \code{k} values at which to report the projected
 standard error. Default \code{c(1, 2, 4, 8, 16, Inf)}.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_resample} object with elements \code{estimate}, \code{se},
@@ -43,6 +46,9 @@ which is unbiased whatever \code{k} is. The decomposition uses
 \verb{E[var(item means)] = var_between + E[var_within / k]}, so
 
 \verb{var_between = var(item means) - mean(var_within / k)}
+
+An item with a single response shows no spread of its own, so it is given the
+average \code{var_within} of the other items.
 
 The practical consequence is that more responses per question buys precision
 only against the within-question term, and there is a floor at

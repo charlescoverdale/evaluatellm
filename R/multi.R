@@ -7,8 +7,8 @@
 #'
 #' Running a model against twelve tasks and reporting the two that reached
 #' significance is a recipe for false positives: at the five per cent level,
-#' better than one task in two will produce at least one spurious win by chance
-#' across twelve independent nulls. Adjustment fixes this. Holm controls the
+#' twelve independent tasks with no true difference produce at least one spurious
+#' win 46 per cent of the time (`1 - 0.95^12`). Adjustment fixes this. Holm controls the
 #' family-wise error rate and is the default, appropriate when a single false
 #' win would be embarrassing. Benjamini-Hochberg controls the false discovery
 #' rate and is more permissive, appropriate for screening many tasks.
@@ -20,7 +20,8 @@
 #' something, so read the per-task rows instead.
 #'
 #' @param results A list of objects from [ev_paired()] or [ev_unpaired()],
-#'   optionally named by task. Alternatively a data frame with columns
+#'   optionally named by task. A score is not a comparison, so results from
+#'   [ev_score()] and the like are an error. Alternatively a data frame with columns
 #'   `estimate` and `se`, and optionally `task` and `df`.
 #' @param method Multiplicity adjustment passed to [stats::p.adjust()]. One of
 #'   `"holm"` (default), `"BH"`, `"bonferroni"`, `"hochberg"`, `"BY"`,
@@ -118,6 +119,7 @@ ev_multi <- function(results, method = "holm", level = 0.95) {
 
 # Coerce a list of comparison objects, or a data frame, to a common table.
 as_effect_table <- function(results) {
+  if (is.list(results) && NROW(results) == 0L) cli_abort("{.arg results} is empty.")
   if (is.data.frame(results)) {
     need <- c("estimate", "se")
     miss <- setdiff(need, names(results))
@@ -133,7 +135,8 @@ as_effect_table <- function(results) {
   } else if (is.list(results)) {
     ok <- vapply(results, function(z) {
       inherits(z, c("evaluatellm_paired", "evaluatellm_unpaired")) ||
-        (is.list(z) && all(c("estimate", "se") %in% names(z)))
+        (is.list(z) && !inherits(z, "ev_result") &&
+           all(c("estimate", "se") %in% names(z)))
     }, logical(1))
     if (!all(ok)) {
       bad <- which(!ok)
@@ -142,8 +145,9 @@ as_effect_table <- function(results) {
         i = "{cli::qty(length(bad))}Element{?s} {.val {bad}} did not."
       ))
     }
-    nms <- names(results)
-    if (is.null(nms) || any(nms == "")) nms <- paste0("task_", seq_along(results))
+    nms <- names(results) %||% rep("", length(results))
+    blank <- is.na(nms) | nms == ""
+    nms[blank] <- paste0("task_", seq_along(results))[blank]
     tab <- data.frame(
       task     = nms,
       estimate = vapply(results, function(z) as.numeric(z$estimate), numeric(1)),

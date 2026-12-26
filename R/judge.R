@@ -66,10 +66,12 @@ cohen_kappa <- function(a, b) {
 #' that bias however good the agreement looks. Use this function to understand
 #' the judge, and [ev_judge_debias()] to produce the number you report.
 #'
-#' The measurement type is detected from the data: binary when scores take two
-#' values, categorical when they take a few, continuous otherwise. For
-#' continuous scores the limits of agreement are `bias +/- q * sd(judge - gold)`,
-#' with `q` the normal quantile for `level`.
+#' The measurement type is detected from the data. Scores are binary when they
+#' take two distinct values across both scorers. They are categorical when they
+#' take at most ten, and either all are whole numbers or each scorer uses at most
+#' half as many distinct values as there are items, so that values repeat, as
+#' with 0, 0.5 and 1. Otherwise they are continuous, and the limits of agreement
+#' are `bias +/- q * sd(judge - gold)`, with `q` the normal quantile for `level`.
 #'
 #' @param judge Numeric or logical vector of judge scores.
 #' @param gold Numeric or logical vector of human scores, the same length as
@@ -108,9 +110,13 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
   n <- length(j)
   if (n < 3L) cli_abort("Need at least 3 items scored by both, found {n}.")
 
-  vals <- unique(c(j, g))
+  # 0.1 + 0.2 and 0.3 are the same score
+  jc <- signif(j, 12); gc <- signif(g, 12)
+  vals <- unique(c(jc, gc))
+  whole <- all(vals == round(vals))
+  repeats <- max(length(unique(jc)), length(unique(gc))) <= n / 2
   type <- if (length(vals) == 2L) "binary" else
-    if (length(vals) <= 10L && all(vals == round(vals))) "categorical" else "continuous"
+    if (length(vals) <= 10L && (whole || repeats)) "categorical" else "continuous"
 
   d <- j - g
   bias <- mean(d)
@@ -133,9 +139,9 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
   )
 
   if (type %in% c("binary", "categorical")) {
-    agree <- sum(j == g)
+    agree <- sum(jc == gc)
     ci <- wilson_ci(agree, n, level)
-    kp <- cohen_kappa(g, j)
+    kp <- cohen_kappa(gc, jc)
     out$accuracy <- agree / n
     out$accuracy_conf_low <- ci[1]
     out$accuracy_conf_high <- ci[2]
@@ -148,11 +154,12 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
     }
     if (type == "binary") {
       pos <- max(vals); neg <- min(vals)
-      b <- sum(j == pos & g == neg)   # judge says yes, human says no
-      c_ <- sum(j == neg & g == pos)  # judge says no, human says yes
-      out$sensitivity <- if (sum(g == pos) > 0) sum(j == pos & g == pos) / sum(g == pos) else NA_real_
-      out$specificity <- if (sum(g == neg) > 0) sum(j == neg & g == neg) / sum(g == neg) else NA_real_
-      out$mcnemar_statistic <- if (b + c_ > 0) (abs(b - c_) - 1)^2 / (b + c_) else NA_real_
+      b <- sum(jc == pos & gc == neg)   # judge says yes, human says no
+      c_ <- sum(jc == neg & gc == pos)  # judge says no, human says yes
+      out$sensitivity <- if (sum(gc == pos) > 0) sum(jc == pos & gc == pos) / sum(gc == pos) else NA_real_
+      out$specificity <- if (sum(gc == neg) > 0) sum(jc == neg & gc == neg) / sum(gc == neg) else NA_real_
+      # The continuity correction cannot take the difference below zero
+      out$mcnemar_statistic <- if (b + c_ > 0) max(abs(b - c_) - 1, 0)^2 / (b + c_) else NA_real_
       out$mcnemar_p_value <- if (is.finite(out$mcnemar_statistic)) {
         stats::pchisq(out$mcnemar_statistic, 1, lower.tail = FALSE)
       } else NA_real_
@@ -183,11 +190,13 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #'
 #' This is unbiased for any `lambda`, so no assumption about judge quality is
 #' being smuggled in. The default tunes `lambda` to minimise variance
-#' (Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is never
+#' (Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is never
 #' less precise than ignoring the judge and using the human labels alone. When
 #' the judge is uninformative `lambda` goes to zero and the estimator falls back
-#' to the human-only mean; when the judge is good, a few hundred human labels can
-#' carry the precision of several thousand.
+#' to the human-only mean, though estimating `lambda` has a small cost when labels
+#' are few: with a useless judge the variance is about 6 per cent larger at 20
+#' labels and 2 per cent at 50. When the judge is good, a few hundred human labels
+#' can carry the precision of several thousand.
 #'
 #' The reported `effective_n` is the headline: the number of human labels that
 #' would have been needed to reach this precision without the judge.

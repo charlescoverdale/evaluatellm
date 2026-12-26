@@ -44,11 +44,13 @@ subtracts the judge's measured error on the human-labelled subset:
 
 This is unbiased for any \code{lambda}, so no assumption about judge quality is
 being smuggled in. The default tunes \code{lambda} to minimise variance
-(Angelopoulos, Duchi and Zrnic 2026), which guarantees the result is never
+(Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is never
 less precise than ignoring the judge and using the human labels alone. When
 the judge is uninformative \code{lambda} goes to zero and the estimator falls back
-to the human-only mean; when the judge is good, a few hundred human labels can
-carry the precision of several thousand.
+to the human-only mean, though estimating \code{lambda} has a small cost when labels
+are few: with a useless judge the variance is about 6 per cent larger at 20
+labels and 2 per cent at 50. When the judge is good, a few hundred human labels
+can carry the precision of several thousand.
 
 The reported \code{effective_n} is the headline: the number of human labels that
 would have been needed to reach this precision without the judge.

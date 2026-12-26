@@ -14,7 +14,10 @@ frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_cluster} object with elements \code{estimate}, \code{se},
@@ -32,8 +35,8 @@ questions about a shared passage, variants of one prompt template, or items
 generated from a single seed document. Those questions are not independent
 draws, and treating them as though they were understates the standard error
 by a factor of \verb{sqrt(design effect)}. With eight questions per passage and an
-intra-cluster correlation of 0.3, the honest interval is roughly 1.6 times
-wider than the naive one.
+intra-cluster correlation of 0.3, the honest interval is roughly 1.8 times as
+wide as the naive one.
 
 The estimator is the CR1-corrected cluster-robust variance of a mean,
 \verb{(G / (G - 1)) * sum_g (sum_i u_i)^2 / n^2}, where \code{u_i} are deviations from

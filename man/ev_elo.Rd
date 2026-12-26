@@ -21,7 +21,7 @@ ev_elo(
 
 \item{winner}{Column giving the outcome. Either the name of the winning
 model, or a numeric or logical column that is \code{1} or \code{TRUE} when \code{model_a}
-won. Ties are \code{NA}, \code{"tie"}, or \code{0.5}.}
+won. Ties are \code{NA}, \code{"tie"}, or \code{0.5}. Anything else is an error.}
 
 \item{ties}{How to treat ties, \code{"drop"} (default) or \code{"split"}.}
 
@@ -57,6 +57,19 @@ the fitted covariance, including the one held out for identification.
 
 Ties are dropped by default, since Bradley-Terry has no tie term. Set
 \code{ties = "split"} to count each tie as half a win to each side.
+
+Finite ratings exist only when a chain of wins leads from every model to every
+other (Ford 1957). This is checked before fitting:
+\itemize{
+\item A model that never lost to the others has an infinite rating, and one that
+never beat them has a rating of minus infinity. They are reported as \code{Inf}
+and \code{-Inf}, with no interval and a warning. The rest are rated on the
+comparisons among themselves, and \code{anchor} is their average.
+\item A model that the results place neither above nor below the rest gets \code{NA}.
+\item If the models split into groups that cannot be put on one scale, because
+they never met or because one group won every comparison with the other,
+the function stops and names the groups.
+}
 }
 \examples{
 set.seed(13)
@@ -75,6 +88,10 @@ ev_elo(d, model_a = left, model_b = right, winner = won)
 Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block
 Designs: I. The Method of Paired Comparisons. \emph{Biometrika}.
 \doi{10.2307/2334029}
+
+Ford, L. R. (1957). Solution of a Ranking Problem from Binary Comparisons.
+\emph{The American Mathematical Monthly}, 64(8), 28-33.
+\doi{10.2307/2308513}
 }
 \seealso{
 Other leaderboard:

@@ -10,6 +10,7 @@ ev_paired(
   model_b = NULL,
   level = 0.95,
   cluster = TRUE,
+  model = NULL,
   ...
 )
 }
@@ -27,7 +28,13 @@ passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 \item{cluster}{Logical. Use cluster-robust standard errors when a cluster
 column is present. Default \code{TRUE}.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{model}{Column identifying the model, when \code{data} is a plain data frame.
+Leave it out for an \code{\link[=as_eval]{as_eval()}} object.}
+
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_paired} object with elements \code{estimate}, \code{se},
@@ -48,10 +55,13 @@ item difficulty that both models face, so the variance of the difference is
 scores on shared questions are usually strongly correlated, the paired
 standard error is routinely half the unpaired one or better, which is the
 difference between detecting a real gain and reporting a null result. The
-function reports the realised gain as \code{variance_reduction}.
+function reports the realised gain as \code{variance_reduction}, the variance an
+unpaired comparison would have had over the variance of this one.
 
 When the data carry a cluster column the standard error of the mean
 difference is cluster-robust, and the test uses \code{G - 1} degrees of freedom.
+\code{se_unpaired} is then cluster-robust too, so that \code{variance_reduction} measures
+the pairing alone.
 }
 \examples{
 set.seed(6)

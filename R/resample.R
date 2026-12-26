@@ -12,6 +12,9 @@
 #'
 #' `var_between = var(item means) - mean(var_within / k)`
 #'
+#' An item with a single response shows no spread of its own, so it is given the
+#' average `var_within` of the other items.
+#'
 #' The practical consequence is that more responses per question buys precision
 #' only against the within-question term, and there is a floor at
 #' `sqrt(var_between / n)` that no amount of resampling can beat. Reaching below
@@ -75,7 +78,9 @@ ev_resample <- function(data, model = NULL, level = 0.95,
 
   # Mean within-item variance, and its contribution to var(item means).
   mean_within <- mean(within_var, na.rm = TRUE)
-  contrib <- mean(within_var / k, na.rm = TRUE)
+  # Single-response items carry the most noise, so they cannot be left out here
+  within_var[is.na(within_var)] <- mean_within
+  contrib <- mean(within_var / k)
 
   var_between_raw <- v_obs - contrib
   var_between <- max(var_between_raw, 0)
@@ -92,7 +97,10 @@ ev_resample <- function(data, model = NULL, level = 0.95,
   proj$responses <- ifelse(is.finite(proj$k), n * proj$k, NA_real_)
 
   df <- n - 1
+  se <- drop_rounding(se, d$score)
   tcrit <- crit_value(level, df)
+  warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
+                     item_means, n, level, what = "item mean")
 
   out <- list(
     estimate        = est,

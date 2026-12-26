@@ -18,7 +18,10 @@ bare numeric or logical vector of scores.}
 column is present. Default \code{TRUE}. Set to \code{FALSE} to force the independent
 calculation, which is useful only for comparison.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_score} object with elements \code{estimate}, \code{se}, \code{conf_low},

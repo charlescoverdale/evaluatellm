@@ -8,7 +8,8 @@ ev_multi(results, method = "holm", level = 0.95)
 }
 \arguments{
 \item{results}{A list of objects from \code{\link[=ev_paired]{ev_paired()}} or \code{\link[=ev_unpaired]{ev_unpaired()}},
-optionally named by task. Alternatively a data frame with columns
+optionally named by task. A score is not a comparison, so results from
+\code{\link[=ev_score]{ev_score()}} and the like are an error. Alternatively a data frame with columns
 \code{estimate} and \code{se}, and optionally \code{task} and \code{df}.}
 
 \item{method}{Multiplicity adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}. One of
@@ -33,8 +34,8 @@ are telling the same story.
 \details{
 Running a model against twelve tasks and reporting the two that reached
 significance is a recipe for false positives: at the five per cent level,
-better than one task in two will produce at least one spurious win by chance
-across twelve independent nulls. Adjustment fixes this. Holm controls the
+twelve independent tasks with no true difference produce at least one spurious
+win 46 per cent of the time (\code{1 - 0.95^12}). Adjustment fixes this. Holm controls the
 family-wise error rate and is the default, appropriate when a single false
 win would be embarrassing. Benjamini-Hochberg controls the false discovery
 rate and is more permissive, appropriate for screening many tasks.

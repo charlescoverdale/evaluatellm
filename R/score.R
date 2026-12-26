@@ -23,7 +23,10 @@
 #' @param cluster Logical. Use cluster-robust standard errors when a cluster
 #'   column is present. Default `TRUE`. Set to `FALSE` to force the independent
 #'   calculation, which is useful only for comparison.
-#' @param ... Passed to [as_eval()] when `data` is a plain data frame.
+#' @param ... Passed to [as_eval()] when `data` is a plain data frame, to name
+#'   its columns: `score = `, `item = ` and so on. An argument listed above keeps
+#'   its own meaning, so where `model` or `cluster` is one of them, use
+#'   [as_eval()] first to name that column.
 #'
 #' @return An `evaluatellm_score` object with elements `estimate`, `se`, `conf_low`,
 #'   `conf_high`, `n_items`, `n_responses`, `df`, `level`, `clustered`, and,
@@ -51,6 +54,7 @@
 ev_score <- function(data, model = NULL, level = 0.95, cluster = TRUE, ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
+  cluster <- validate_cluster_switch(cluster)
   d <- one_model(x, model)
   il <- item_level(d)
 
@@ -58,7 +62,7 @@ ev_score <- function(data, model = NULL, level = 0.95, cluster = TRUE, ...) {
   if (n < 2L) cli_abort("Need at least 2 items to compute a standard error, found {n}.")
 
   est <- mean(il$score)
-  use_cluster <- isTRUE(cluster) && !is.null(il$cluster)
+  use_cluster <- cluster && !is.null(il$cluster)
 
   if (use_cluster) {
     cr <- crve_mean(il$score, il$cluster)
@@ -73,9 +77,10 @@ ev_score <- function(data, model = NULL, level = 0.95, cluster = TRUE, ...) {
     n_cl <- NA_integer_
   }
 
+  se <- drop_rounding(se, il$score)
   tcrit <- crit_value(level, df)
   warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
-                     il$score, n)
+                     il$score, n, level)
   out <- list(
     estimate      = est,
     se            = se,

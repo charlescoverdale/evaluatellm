@@ -130,8 +130,9 @@ labels the result is worth:
 #>   Your 250 human labels carry the precision of 400.
 ```
 
-The estimator is tuned so it is never less precise than using the human labels
-alone, so there is no downside to including a weak judge.
+The estimator is tuned so that, in large samples, it is never less precise than
+using the human labels alone. Including a useless judge costs a little when labels
+are few: the variance is about 6 per cent larger at 20 labels and 2 per cent at 50.
 
 ## Function reference
 

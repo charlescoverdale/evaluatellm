@@ -19,7 +19,10 @@ Default \code{TRUE}.}
 
 \item{seed}{Optional integer seed for reproducibility.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_rank} object with element \code{models}, a data frame ordered
@@ -49,6 +52,10 @@ than one third. Before claiming one model beats another, test the pair with
 
 Clusters are resampled whole where a cluster column exists, matching the
 dependence structure that \code{\link[=ev_cluster]{ev_cluster()}} handles analytically.
+
+Models are compared on the questions all of them answered. Other questions
+are left out with a warning, so one model with few answers changes the scores
+reported for the rest.
 }
 \examples{
 set.seed(12)

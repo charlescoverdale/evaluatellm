@@ -26,7 +26,8 @@
 #' @inheritParams ev_score
 #' @param data An `evaluatellm_eval` object holding both models, or a data frame
 #'   passed to [as_eval()] along with `...`.
-#' @param model The model being scored.
+#' @param model The model being scored. Only questions answered by both models are
+#'   used, and the rest are left out with a warning.
 #' @param reference The reference model used as the control variate.
 #' @param mu_reference The reference model's known mean score on the full
 #'   question bank.
@@ -94,6 +95,10 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
   if (length(common) < 3L) {
     cli_abort("Found {length(common)} item{?s} scored by both models; need at least 3.")
   }
+  dropped <- length(unique(c(as.character(a$item), as.character(b$item)))) - length(common)
+  if (dropped > 0L) {
+    cli_warn("Dropped {dropped} item{?s} not scored by both models.")
+  }
   y <- a$score[match(common, as.character(a$item))]
   z <- b$score[match(common, as.character(b$item))]
   n <- length(y)
@@ -112,7 +117,7 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
 
   adj <- y - th * z
   est <- mean(adj) + th * mu_reference
-  se  <- stats::sd(adj) / sqrt(n)
+  se  <- drop_rounding(stats::sd(adj) / sqrt(n), c(y, z))
 
   est_raw <- mean(y)
   se_raw  <- stats::sd(y) / sqrt(n)
@@ -121,6 +126,8 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
 
   df <- n - 1
   tcrit <- crit_value(level, df)
+  warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
+                     0, n, level, what = "adjusted score")
 
   out <- list(
     estimate           = est,

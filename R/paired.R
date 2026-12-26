@@ -11,10 +11,13 @@
 #' scores on shared questions are usually strongly correlated, the paired
 #' standard error is routinely half the unpaired one or better, which is the
 #' difference between detecting a real gain and reporting a null result. The
-#' function reports the realised gain as `variance_reduction`.
+#' function reports the realised gain as `variance_reduction`, the variance an
+#' unpaired comparison would have had over the variance of this one.
 #'
 #' When the data carry a cluster column the standard error of the mean
 #' difference is cluster-robust, and the test uses `G - 1` degrees of freedom.
+#' `se_unpaired` is then cluster-robust too, so that `variance_reduction` measures
+#' the pairing alone.
 #'
 #' @inheritParams ev_score
 #' @param data An `evaluatellm_eval` object holding both models, or a data frame
@@ -24,6 +27,8 @@
 #' @param model_b Name of the second model.
 #' @param cluster Logical. Use cluster-robust standard errors when a cluster
 #'   column is present. Default `TRUE`.
+#' @param model Column identifying the model, when `data` is a plain data frame.
+#'   Leave it out for an [as_eval()] object.
 #'
 #' @return An `evaluatellm_paired` object with elements `estimate`, `se`,
 #'   `se_unpaired`, `conf_low`, `conf_high`, `statistic`, `p_value`,
@@ -50,9 +55,10 @@
 #' @family comparison
 #' @export
 ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
-                      cluster = TRUE, ...) {
-  x <- as_eval(data, ...)
+                      cluster = TRUE, model = NULL, ...) {
+  x <- eval(bquote(as_eval(data, model = .(substitute(model)), ...)))
   level <- validate_level(level)
+  cluster <- validate_cluster_switch(cluster)
 
   models <- unique(x$model)
   if (is.null(model_a) || is.null(model_b)) {
@@ -93,7 +99,7 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
   n <- length(dif)
 
   cl <- if (!is.null(a$cluster)) a$cluster[ia] else NULL
-  use_cluster <- isTRUE(cluster) && !is.null(cl)
+  use_cluster <- cluster && !is.null(cl)
 
   est <- mean(dif)
   if (use_cluster) {
@@ -101,18 +107,21 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
     se <- sqrt(cr$var)
     df <- cr$n_clusters - 1
     n_cl <- cr$n_clusters
+    se_unpaired <- sqrt(crve_mean(sa, cl)$var + crve_mean(sb, cl)$var)
   } else {
     se <- stats::sd(dif) / sqrt(n)
     df <- n - 1
     n_cl <- NA_integer_
+    se_unpaired <- sqrt(stats::var(sa) / n + stats::var(sb) / n)
   }
-
-  se_unpaired <- sqrt(stats::var(sa) / n + stats::var(sb) / n)
+  se <- drop_rounding(se, c(sa, sb))
   vr <- if (se > 0) (se_unpaired / se)^2 else NA_real_
   rho <- if (stats::sd(sa) > 0 && stats::sd(sb) > 0) stats::cor(sa, sb) else NA_real_
 
   tstat <- if (se > 0) est / se else NA_real_
   tcrit <- crit_value(level, df)
+  warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
+                     dif, n, level, what = "difference")
 
   out <- list(
     estimate           = est,
@@ -166,8 +175,9 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
 #'
 #' @family comparison
 #' @export
-ev_unpaired <- function(data, model_a = NULL, model_b = NULL, level = 0.95, ...) {
-  x <- as_eval(data, ...)
+ev_unpaired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
+                        model = NULL, ...) {
+  x <- eval(bquote(as_eval(data, model = .(substitute(model)), ...)))
   level <- validate_level(level)
   warn_cluster_ignored(x, "ev_unpaired")
 
@@ -194,15 +204,18 @@ ev_unpaired <- function(data, model_a = NULL, model_b = NULL, level = 0.95, ...)
   va <- stats::var(sa) / na
   vb <- stats::var(sb) / nb
   est <- mean(sa) - mean(sb)
-  se <- sqrt(va + vb)
+  se <- drop_rounding(sqrt(va + vb), c(sa, sb))
 
   # Welch-Satterthwaite degrees of freedom.
-  df <- if (va + vb > 0) {
+  df <- if (se > 0) {
     (va + vb)^2 / (va^2 / (na - 1) + vb^2 / (nb - 1))
   } else NA_real_
 
   tstat <- if (se > 0) est / se else NA_real_
   tcrit <- crit_value(level, df)
+  # Zero only when each model's scores are constant, whatever the two levels are
+  warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
+                     0, na + nb, level, what = "score within each model")
 
   out <- list(
     estimate  = est,

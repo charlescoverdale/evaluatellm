@@ -17,19 +17,24 @@
 #' @param score Column holding the score. Numeric, or logical for pass or fail
 #'   grading. Given unquoted, or as a string.
 #' @param item Column identifying the question. Defaults to `NULL`, meaning row
-#'   order, which is correct only when each row is a distinct question.
+#'   order, which is correct only when each row is a distinct question. An id
+#'   stands for one question everywhere, so it may not appear in two clusters.
+#'   If questions are numbered afresh within each cluster, paste the cluster and
+#'   the number together first.
 #' @param model Column identifying the model. Defaults to `NULL`, meaning a
 #'   single unnamed model.
 #' @param cluster Column identifying groups of items that share structure, for
 #'   example several questions asked about one reading passage, or several
 #'   paraphrases of one prompt. Supply this whenever it exists: ignoring it
-#'   understates standard errors, often severely.
+#'   understates standard errors, often severely. Every row needs a cluster: give
+#'   a question that belongs to none a cluster of its own.
 #' @param sample Column identifying repeated draws for the same item and model.
 #'   Only needed if the same item and model appear on several rows and you want
 #'   [ev_resample()] to decompose the variance.
 #'
 #' @return An `evaluatellm_eval` object: a data frame with columns `item`, `model`,
-#'   `score`, and, when supplied, `cluster` and `sample`.
+#'   `score`, and, when supplied, `cluster` and `sample`. Missing scores, items,
+#'   models or clusters are an error.
 #'
 #' @references
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
@@ -53,7 +58,7 @@
 #' @export
 as_eval <- function(data, score = NULL, item = NULL, model = NULL,
                     cluster = NULL, sample = NULL) {
-  if (inherits(data, "evaluatellm_eval")) return(data)
+  if (inherits(data, "evaluatellm_eval")) return(check_labels(data))
 
   if (is.numeric(data) || is.logical(data)) {
     s <- validate_scores(data)
@@ -87,14 +92,55 @@ as_eval <- function(data, score = NULL, item = NULL, model = NULL,
   if (!is.null(cluster_nm)) out$cluster <- data[[cluster_nm]]
   if (!is.null(sample_nm))  out$sample  <- data[[sample_nm]]
 
-  if (is.null(item_nm) && anyDuplicated(paste(out$item, out$model))) {
+  # Each row counts as its own item here, so repeated draws would too
+  if (is.null(item_nm) && length(unique(out$sample)) > 1L) {
     cli_warn(c(
-      "Repeated item and model pairs found but {.arg item} was not supplied.",
-      i = "Row order is being used as the item identifier, which is probably wrong."
+      "{.arg sample} was supplied without {.arg item}, so each of the {nrow(out)} rows counts as a separate question.",
+      i = "Name the column that identifies the question in {.arg item}."
     ))
   }
 
+  check_labels(out, item_nm %||% "item", model_nm %||% "model",
+               cluster_nm %||% "cluster")
   structure(out, class = c("evaluatellm_eval", "data.frame"))
+}
+
+# Stop on labels that would silently drop rows or merge different questions.
+check_labels <- function(x, item_nm = "item", model_nm = "model",
+                         cluster_nm = "cluster") {
+  for (arg in c("item", "model")) {
+    n_miss <- sum(is.na(x[[arg]]))
+    if (n_miss > 0L) {
+      nm <- if (arg == "item") item_nm else model_nm
+      cli_abort(c(
+        "The {arg} column {.val {nm}} has {n_miss} missing value{?s}.",
+        i = "Fill them in or leave those rows out first."
+      ))
+    }
+  }
+
+  if (is.null(x$cluster)) return(x)
+  n_miss <- sum(is.na(x$cluster))
+  if (n_miss > 0L) {
+    cli_abort(c(
+      "The cluster column {.val {cluster_nm}} has {n_miss} missing value{?s}.",
+      i = "If those questions stand alone, give each a cluster of its own, for example by filling in its item id.",
+      i = "If their cluster is unknown, leave those rows out."
+    ))
+  }
+
+  item <- as.character(x$item)
+  cl <- as.character(x$cluster)
+  split_ids <- unique(item[cl != cl[match(item, item)]])
+  if (length(split_ids) > 0L) {
+    show <- utils::head(split_ids, 3)
+    cli_abort(c(
+      "{length(split_ids)} item id{?s} appear{?s/} in more than one cluster, such as {.val {show}}.",
+      x = "The rows would be merged into one question. This happens when questions are numbered afresh within each cluster.",
+      i = "Make the ids unique first, for example with {.code paste({cluster_nm}, {item_nm})} or {.code interaction({cluster_nm}, {item_nm})}."
+    ))
+  }
+  x
 }
 
 # Resolve an unquoted or string column reference against a data frame.
@@ -133,7 +179,11 @@ one_model <- function(x, model = NULL, arg = "model") {
   if (!model %in% models) {
     cli_abort(c(
       "Model {.val {model}} not found.",
-      i = "Models present: {.val {models}}."
+      i = "Models present: {.val {models}}.",
+      # The placeholder as_eval() uses when no model column was named
+      i = if (identical(models, "model")) {
+        "To name the column that holds the models, use {.code as_eval(data, model = <column>)} first."
+      }
     ))
   }
   x[x$model == model, , drop = FALSE]

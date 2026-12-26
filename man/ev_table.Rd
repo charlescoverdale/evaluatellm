@@ -12,11 +12,20 @@ Names, where given, become the \code{label} column.}
 }
 \value{
 A data frame with columns \code{label}, \code{term}, \code{estimate}, \code{se},
-\code{conf_low}, \code{conf_high}, \code{p_value}, and \code{n}.
+\code{conf_low}, \code{conf_high}, \code{p_value}, and \code{n}, the number of items: human
+labels for \code{\link[=ev_judge_debias]{ev_judge_debias()}}, and both models together for
+\code{\link[=ev_unpaired]{ev_unpaired()}}.
 }
 \description{
 Flattens one or more \code{evaluatellm} results into a plain data frame with a common
 set of columns, ready for a paper table or a plot.
+}
+\details{
+It takes results that are one estimate with a standard error: those from
+\code{\link[=ev_score]{ev_score()}}, \code{\link[=ev_cluster]{ev_cluster()}}, \code{\link[=ev_resample]{ev_resample()}}, \code{\link[=ev_bootstrap]{ev_bootstrap()}},
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}, \code{\link[=ev_paired]{ev_paired()}}, \code{\link[=ev_unpaired]{ev_unpaired()}} and
+\code{\link[=ev_judge_debias]{ev_judge_debias()}}. Anything else is an error. \code{\link[=ev_rank]{ev_rank()}}, \code{\link[=ev_elo]{ev_elo()}} and
+\code{\link[=ev_multi]{ev_multi()}} hold a table of their own, in \verb{$models} or \verb{$tasks}.
 }
 \examples{
 set.seed(14)

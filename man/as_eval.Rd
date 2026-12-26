@@ -22,7 +22,10 @@ items are numbered sequentially and a single model is assumed.}
 grading. Given unquoted, or as a string.}
 
 \item{item}{Column identifying the question. Defaults to \code{NULL}, meaning row
-order, which is correct only when each row is a distinct question.}
+order, which is correct only when each row is a distinct question. An id
+stands for one question everywhere, so it may not appear in two clusters.
+If questions are numbered afresh within each cluster, paste the cluster and
+the number together first.}
 
 \item{model}{Column identifying the model. Defaults to \code{NULL}, meaning a
 single unnamed model.}
@@ -30,7 +33,8 @@ single unnamed model.}
 \item{cluster}{Column identifying groups of items that share structure, for
 example several questions asked about one reading passage, or several
 paraphrases of one prompt. Supply this whenever it exists: ignoring it
-understates standard errors, often severely.}
+understates standard errors, often severely. Every row needs a cluster: give
+a question that belongs to none a cluster of its own.}
 
 \item{sample}{Column identifying repeated draws for the same item and model.
 Only needed if the same item and model appear on several rows and you want
@@ -38,7 +42,8 @@ Only needed if the same item and model appear on several rows and you want
 }
 \value{
 An \code{evaluatellm_eval} object: a data frame with columns \code{item}, \code{model},
-\code{score}, and, when supplied, \code{cluster} and \code{sample}.
+\code{score}, and, when supplied, \code{cluster} and \code{sample}. Missing scores, items,
+models or clusters are an error.
 }
 \description{
 Wraps evaluation scores in the long-format structure the \verb{ev_*()} functions

@@ -4,7 +4,14 @@
 \alias{ev_unpaired}
 \title{Unpaired Comparison of Two Models}
 \usage{
-ev_unpaired(data, model_a = NULL, model_b = NULL, level = 0.95, ...)
+ev_unpaired(
+  data,
+  model_a = NULL,
+  model_b = NULL,
+  level = 0.95,
+  model = NULL,
+  ...
+)
 }
 \arguments{
 \item{data}{An \code{evaluatellm_eval} object holding both models, or a data frame
@@ -17,7 +24,13 @@ passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{model}{Column identifying the model, when \code{data} is a plain data frame.
+Leave it out for an \code{\link[=as_eval]{as_eval()}} object.}
+
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_unpaired} object with elements \code{estimate}, \code{se},

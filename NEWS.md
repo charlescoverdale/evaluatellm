@@ -1,3 +1,120 @@
+# evaluatellm (development version)
+
+## Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. The formulas for means, standard errors, kappa, prediction-powered
+inference, Bradley-Terry strengths and power all matched reference packages. The
+faults were in how items and clusters are identified, in `ev_elo()` and in the
+reporting functions.
+
+### Items and clusters
+
+* `as_eval()` stops when one item id appears in more than one cluster. Questions
+  numbered afresh within each cluster were merged: 20 subjects with questions 1
+  to 30 were read as 30 items in one cluster, with a standard error of zero
+  instead of 0.044. Paste the cluster and the number together first.
+
+* `as_eval()` stops on a missing cluster. Such rows were left out of the
+  clustered standard error but still counted as items, which made it too small:
+  0.018 instead of 0.028 with 300 of 400 clusters missing, and 95% intervals that
+  covered 78% of the time. Give those questions a cluster of their own, or leave
+  them out.
+
+* `as_eval()` stops on missing item or model labels. One missing model label
+  turned every estimate into `NA`, and missing item ids dropped rows without a
+  message.
+
+* `as_eval()` warns when `sample` is given without `item`, because every draw
+  then counts as a separate question. The check meant to catch this could never
+  fire.
+
+* `ev_score()`, `ev_paired()`, `ev_bootstrap()` and `ev_rank()` stop when there is
+  only one cluster, as `ev_cluster()` already did. They reported a standard error
+  of about zero.
+
+* `ev_score()` and `ev_paired()` stop when `cluster` is not `TRUE` or `FALSE`. A
+  column name, as in `ev_score(d, cluster = "passage")`, was ignored and gave the
+  independent standard error. Name the column in `as_eval()`.
+
+* `ev_paired()` and `ev_unpaired()` take a plain data frame, as documented. They
+  gain a `model` argument that names the model column: without it, R could not
+  tell `model` from `model_a` and `model_b`. The help for the other functions says
+  when `as_eval()` is needed first.
+
+### Leaderboards
+
+* `ev_elo()` counts every game a model played in `n_games`. It counted only those
+  listed under `model_a`. **Results change**: in a set of 1,200 comparisons the
+  first model showed 318 games instead of 614. Ratings were not affected.
+
+* `ev_elo()` stops on a `winner` it does not recognise. Any unknown label was
+  treated as a tie, so labels such as `"model_a"`, or `"A"` for a model called
+  `"a"`, gave wrong ratings without a message.
+
+* `ev_elo()` checks that finite ratings exist (Ford 1957). A model that never
+  lost got an arbitrary rating, 3882 in one example, with a fit reported as
+  converged. **Results change**: it is now rated `Inf`, one that never won is
+  `-Inf`, and a warning names them. The rest are rated on the comparisons among
+  themselves. If the models fall into groups that cannot be put on one scale, the
+  function stops and names the groups, where it returned `NA` for every model.
+
+* `ev_rank()` and `ev_variance_reduction()` warn when they drop items that not
+  every model answered, as `ev_paired()` does.
+
+* `ev_rank()` rank limits are whole ranks. **Results change** where a limit fell
+  between two ranks, such as 2.525.
+
+### Estimates and tests
+
+* `ev_resample()` no longer understates sampling noise when some items have one
+  response. Those items were left out of the noise term. **Results change** in
+  that case only: with half the items at one response, the variance between items
+  was 0.185 against a true value of 0.090, and is now 0.091.
+
+* `ev_paired()` uses the clusters on both sides of `variance_reduction` and in
+  `se_unpaired`. **Results change** for clustered data: for two unrelated models,
+  where the ratio should be about 1, it was 0.17 and is now 0.92.
+
+* `ev_judge_agreement()` treats scores such as 0, 0.5 and 1 as categorical and
+  reports accuracy and kappa. Only whole numbers were. The help gives the rule.
+
+* `ev_judge_agreement()` gives a McNemar statistic of 0 when the disagreements
+  are balanced, as `mcnemar.test()` does. **Results change**: 5 against 5 gave
+  0.1 with p = 0.75, and now gives 0 with p = 1.
+
+* `ev_multi()` refuses `ev_score()` results. It tested whether each accuracy was
+  zero and called the models significantly different.
+
+* The warning for a zero standard error quotes the Wilson interval at the `level`
+  asked for. It was always the 95% one: for 50 of 50 at `level = 0.99` it gave
+  [0.93, 1] and now gives [0.88, 1]. `ev_paired()`, `ev_unpaired()`,
+  `ev_resample()`, `ev_bootstrap()` and `ev_variance_reduction()` give the warning
+  too, and a standard error made only of rounding error counts as zero.
+
+* `ev_power()` and `ev_mde()` warn when `icc` is given without `cluster_size`,
+  since it then has no effect. `ev_mde()` works for very few items with a small
+  `alpha`.
+
+### Reporting
+
+* `ev_table()` stops for results that are not one estimate with a standard error,
+  such as those from `ev_elo()` and `ev_power()`. They gave rows of `NA`, and
+  `ev_judge_agreement()` had its sensitivity shown as a standard error.
+  `ev_unpaired()` results now show the number of items.
+
+* `ev_plot()` passes graphical parameters such as `xlim` on, as documented. They
+  were an error or were ignored.
+
+* `ev_multi()` keeps the task names given when only some are missing, and says so
+  when `results` is empty.
+
+* Documentation: with 12 tasks and no true difference, the chance of a false win
+  is 46%, not more than half (`ev_multi()`). A design effect of 3.1 widens an
+  interval 1.8 times, not 1.6 (`ev_cluster()`). `ev_judge_debias()` is never less
+  precise than the human labels alone in large samples only: with a useless judge
+  its variance is about 6% larger at 20 labels and 2% at 50.
+
 # evaluatellm 0.1.1
 
 A correctness release. Several results change; each change is listed with the

@@ -40,13 +40,43 @@ crve_mean <- function(score, cluster, correct = TRUE) {
   u <- score - mean(score)
   g_sums <- tapply(u, cluster, sum)
   G <- length(g_sums)
+  check_n_clusters(G)
   v <- sum(g_sums^2) / n^2
   # CR1 finite-cluster correction, G / (G - 1) * (n - 1) / (n - K). Estimating
   # a mean means K = 1, so the second factor is exactly 1 and drops out.
-  if (correct && G > 1L) {
+  if (correct) {
     v <- v * (G / (G - 1))
   }
   list(var = v, n_clusters = G, cluster_sizes = as.integer(table(cluster)))
+}
+
+# With one cluster the deviations sum to zero, which looks like no error at all.
+check_n_clusters <- function(G) {
+  if (G < 2L) {
+    cli_abort(c(
+      "Need at least 2 clusters, found {G}.",
+      i = "Clusters are the independent draws, so one cluster gives no measure of the sampling error."
+    ))
+  }
+  invisible(G)
+}
+
+# ev_score() and ev_paired() switch clustering on and off here. A column name
+# would otherwise be read as FALSE.
+validate_cluster_switch <- function(cluster) {
+  if (!isTRUE(cluster) && !isFALSE(cluster)) {
+    cli_abort(c(
+      "{.arg cluster} must be {.code TRUE} or {.code FALSE}.",
+      i = "To name the column that holds the clusters, use {.code as_eval(data, cluster = <column>)} first."
+    ))
+  }
+  cluster
+}
+
+# 0.9 - 0.8 and 0.8 - 0.7 differ by 1e-16, so a standard error at the level of
+# rounding error is zero, not a sign of great precision.
+drop_rounding <- function(se, score) {
+  if (is.finite(se) && se < 1e-12 * max(abs(score))) 0 else se
 }
 
 # Format a number for printing without scientific notation surprises.
@@ -113,25 +143,28 @@ local_seed <- function(seed, frame = parent.frame()) {
 # Both are known properties of the normal-approximation interval that
 # Miller (2024) uses, not errors, so these are warnings rather than aborts.
 # The user needs to know the number in front of them is not usable.
-warn_degenerate_ci <- function(est, se, lo, hi, score, n_items) {
-  binary <- all(is.finite(score)) && all(score %in% c(0, 1))
+#
+# `what` names the values averaged. Only a "score" can be pass or fail: a
+# difference of 0 or 1 is not a proportion, so it gets no Wilson interval.
+warn_degenerate_ci <- function(est, se, lo, hi, score, n_items, level,
+                               what = "score") {
+  binary <- what == "score" && all(is.finite(score)) && all(score %in% c(0, 1))
 
   if (is.finite(se) && se == 0) {
     extra <- if (binary && n_items > 0) {
-      z <- stats::qnorm(0.975)
-      p <- est
-      centre <- (p + z^2 / (2 * n_items)) / (1 + z^2 / n_items)
-      half <- z * sqrt(p * (1 - p) / n_items + z^2 / (4 * n_items^2)) /
-        (1 + z^2 / n_items)
-      paste0("A Wilson interval on the same data gives roughly ",
-             fmt_ci(max(0, centre - half), min(1, centre + half)), ".")
+      w <- wilson_ci(est * n_items, n_items, level)
+      paste0("A ", format(100 * level), "% Wilson interval on the same data gives roughly ",
+             fmt_ci(w[1], w[2]), ".")
     } else {
       "The interval width is not a statement about precision here."
     }
+    same <- max(score) - min(score) <= 1e-12 * max(abs(score))
+    why <- if (same) paste("Every", what, "is identical") else
+      paste("The mean", what, "is the same in every cluster")
     cli::cli_warn(c(
       "Standard error is zero, so the confidence interval has no width.",
-      "i" = "Every score is identical, which collapses the normal-approximation
-             interval to a point. It does not mean the estimate is certain.",
+      "i" = "{why}, which collapses the interval to a point. It does not mean
+             the estimate is certain.",
       "i" = extra
     ))
     return(invisible(NULL))

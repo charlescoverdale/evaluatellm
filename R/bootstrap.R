@@ -52,6 +52,7 @@ ev_bootstrap <- function(data, model = NULL, statistic = mean, R = 2000,
   if (!is.null(il$cluster)) {
     groups <- split(seq_len(n), il$cluster)
     G <- length(groups)
+    check_n_clusters(G)
     reps <- vapply(seq_len(R), function(i) {
       idx <- unlist(groups[base::sample.int(G, G, replace = TRUE)], use.names = FALSE)
       statistic(il$score[idx])
@@ -69,10 +70,12 @@ ev_bootstrap <- function(data, model = NULL, statistic = mean, R = 2000,
   a <- (1 - level) / 2
   qs <- stats::quantile(reps, c(a, 1 - a), names = FALSE, na.rm = TRUE)
   ci <- if (type == "percentile") qs else c(2 * est - qs[2], 2 * est - qs[1])
+  se <- stats::sd(reps, na.rm = TRUE)
+  warn_degenerate_ci(est, se, ci[1], ci[2], reps, n, level, what = "replicate")
 
   out <- list(
     estimate   = est,
-    se         = stats::sd(reps, na.rm = TRUE),
+    se         = se,
     conf_low   = ci[1],
     conf_high  = ci[2],
     replicates = reps,

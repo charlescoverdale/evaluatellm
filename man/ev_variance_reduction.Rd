@@ -18,7 +18,8 @@ ev_variance_reduction(
 \item{data}{An \code{evaluatellm_eval} object holding both models, or a data frame
 passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 
-\item{model}{The model being scored.}
+\item{model}{The model being scored. Only questions answered by both models are
+used, and the rest are left out with a warning.}
 
 \item{reference}{The reference model used as the control variate.}
 
@@ -30,7 +31,10 @@ variance-minimising value is estimated from the data.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_vr} object with elements \code{estimate}, \code{se}, \code{conf_low},

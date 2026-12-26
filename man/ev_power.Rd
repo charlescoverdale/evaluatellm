@@ -42,7 +42,8 @@ share. Estimate it by passing the differences from a pilot through
 \code{\link[=ev_icc]{ev_icc()}}, as in the examples; using the score ICC overstates the cost of
 clustering.}
 
-\item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering.}
+\item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering,
+in which case \code{icc} has no effect and a positive value gives a warning.}
 }
 \value{
 An \code{evaluatellm_power} object with elements \code{n_items}, \code{n_clusters},

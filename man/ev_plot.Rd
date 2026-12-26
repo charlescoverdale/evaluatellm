@@ -10,8 +10,8 @@ ev_plot(x, ..., reference = NULL, xlab = NULL, main = NULL, col = "#1b365d")
 \item{x}{An \code{evaluatellm} result, a list of them, or a data frame from
 \code{\link[=ev_table]{ev_table()}}.}
 
-\item{...}{Further results, or graphical parameters passed to
-\code{\link[graphics:plot]{graphics::plot()}}.}
+\item{...}{Further results, or named graphical parameters passed to
+\code{\link[graphics:plot]{graphics::plot()}}, such as \code{xlim}.}
 
 \item{reference}{Optional vertical reference line, for example \code{0} for
 differences. Default \code{NULL}, which draws none.}
@@ -26,7 +26,7 @@ The plotted data frame, invisibly.
 \description{
 Draws the results as a horizontal interval plot, the format this package
 exists to make routine. Accepts the same input as \code{\link[=ev_table]{ev_table()}}, and also
-plots \code{\link[=ev_rank]{ev_rank()}} and \code{\link[=ev_multi]{ev_multi()}} objects directly.
+plots \code{\link[=ev_rank]{ev_rank()}}, \code{\link[=ev_elo]{ev_elo()}} and \code{\link[=ev_multi]{ev_multi()}} objects directly.
 }
 \examples{
 set.seed(15)

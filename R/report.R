@@ -3,11 +3,19 @@
 #' Flattens one or more `evaluatellm` results into a plain data frame with a common
 #' set of columns, ready for a paper table or a plot.
 #'
+#' It takes results that are one estimate with a standard error: those from
+#' [ev_score()], [ev_cluster()], [ev_resample()], [ev_bootstrap()],
+#' [ev_variance_reduction()], [ev_paired()], [ev_unpaired()] and
+#' [ev_judge_debias()]. Anything else is an error. [ev_rank()], [ev_elo()] and
+#' [ev_multi()] hold a table of their own, in `$models` or `$tasks`.
+#'
 #' @param ... One or more `evaluatellm` result objects, or a single list of them.
 #'   Names, where given, become the `label` column.
 #'
 #' @return A data frame with columns `label`, `term`, `estimate`, `se`,
-#'   `conf_low`, `conf_high`, `p_value`, and `n`.
+#'   `conf_low`, `conf_high`, `p_value`, and `n`, the number of items: human
+#'   labels for [ev_judge_debias()], and both models together for
+#'   [ev_unpaired()].
 #'
 #' @examples
 #' set.seed(14)
@@ -67,17 +75,22 @@ one_row <- function(z, label) {
     evaluatellm_paired    = "difference (paired)",
     evaluatellm_unpaired  = "difference (unpaired)",
     evaluatellm_debias    = "score (debiased)",
-    class(z)[1L]
+    cli_abort(c(
+      "Cannot show {.val {label}} here: a {.cls {class(z)[1L]}} result is not one estimate with a standard error.",
+      i = "See {.fn ev_table} for the results it takes."
+    ))
   )
-  n <- z$n_items %||% z$n_labelled %||% z$n %||% NA_integer_
+  n <- if (!is.null(z[["n_a"]])) z[["n_a"]] + z[["n_b"]] else
+    z[["n_items"]] %||% z[["n_labelled"]]
+  # [[ ]], because $ would match a longer name: z$se found z$sensitivity
   data.frame(
     label     = label,
     term      = term,
-    estimate  = as.numeric(z$estimate %||% NA_real_),
-    se        = as.numeric(z$se %||% NA_real_),
-    conf_low  = as.numeric(z$conf_low %||% NA_real_),
-    conf_high = as.numeric(z$conf_high %||% NA_real_),
-    p_value   = as.numeric(z$p_value %||% NA_real_),
+    estimate  = as.numeric(z[["estimate"]]),
+    se        = as.numeric(z[["se"]]),
+    conf_low  = as.numeric(z[["conf_low"]]),
+    conf_high = as.numeric(z[["conf_high"]]),
+    p_value   = as.numeric(z[["p_value"]] %||% NA_real_),
     n         = as.integer(n),
     stringsAsFactors = FALSE
   )
@@ -87,12 +100,12 @@ one_row <- function(z, label) {
 #'
 #' Draws the results as a horizontal interval plot, the format this package
 #' exists to make routine. Accepts the same input as [ev_table()], and also
-#' plots [ev_rank()] and [ev_multi()] objects directly.
+#' plots [ev_rank()], [ev_elo()] and [ev_multi()] objects directly.
 #'
 #' @param x An `evaluatellm` result, a list of them, or a data frame from
 #'   [ev_table()].
-#' @param ... Further results, or graphical parameters passed to
-#'   [graphics::plot()].
+#' @param ... Further results, or named graphical parameters passed to
+#'   [graphics::plot()], such as `xlim`.
 #' @param reference Optional vertical reference line, for example `0` for
 #'   differences. Default `NULL`, which draws none.
 #' @param xlab,main Axis and title labels.
@@ -118,6 +131,19 @@ one_row <- function(z, label) {
 #' @export
 ev_plot <- function(x, ..., reference = NULL, xlab = NULL, main = NULL,
                     col = "#1b365d") {
+  dots <- list(...)
+  is_result <- vapply(dots, inherits, logical(1), what = "ev_result")
+  more <- dots[is_result]
+  graphics_args <- dots[!is_result]
+  if (length(graphics_args) &&
+      (is.null(names(graphics_args)) || any(names(graphics_args) == ""))) {
+    cli_abort("Everything in {.arg ...} must be an {.pkg evaluatellm} result or a named graphical parameter.")
+  }
+  if (length(more) && (is.data.frame(x) || inherits(
+    x, c("evaluatellm_rank", "evaluatellm_multi", "evaluatellm_elo")))) {
+    cli_abort("Further results cannot be added to a table or a leaderboard. Put them in {.fn ev_table} together.")
+  }
+
   tab <- if (is.data.frame(x) && all(c("estimate", "conf_low") %in% names(x))) {
     if (is.null(x$label)) x$label <- paste0("row_", seq_len(nrow(x)))
     x
@@ -137,23 +163,27 @@ ev_plot <- function(x, ..., reference = NULL, xlab = NULL, main = NULL,
                conf_low = m$elo_low, conf_high = m$elo_high,
                stringsAsFactors = FALSE)
   } else {
-    ev_table(x, ...)
+    do.call(ev_table, c(list(x), more))
   }
 
   if (!nrow(tab)) cli_abort("Nothing to plot.")
 
   k <- nrow(tab)
   ypos <- rev(seq_len(k))
-  xr <- range(c(tab$conf_low, tab$conf_high, reference), na.rm = TRUE)
+  ends <- c(tab$conf_low, tab$conf_high, reference)
+  if (!any(is.finite(ends))) cli_abort("Nothing to plot: no interval is finite.")
+  xr <- range(ends[is.finite(ends)])
   pad <- diff(xr) * 0.08
   if (!is.finite(pad) || pad == 0) pad <- 0.01
 
   op <- graphics::par(mar = c(4.5, max(6, max(nchar(tab$label)) * 0.6), 3, 2))
   on.exit(graphics::par(op), add = TRUE)
 
-  plot(NA, xlim = c(xr[1] - pad, xr[2] + pad), ylim = c(0.5, k + 0.5),
-       yaxt = "n", xlab = xlab %||% "estimate", ylab = "", main = main,
-       bty = "n")
+  frame <- list(NA, xlim = c(xr[1] - pad, xr[2] + pad), ylim = c(0.5, k + 0.5),
+                yaxt = "n", xlab = xlab %||% "estimate", ylab = "", bty = "n")
+  frame$main <- main
+  frame[names(graphics_args)] <- graphics_args
+  do.call(graphics::plot, frame)
   graphics::axis(2, at = ypos, labels = tab$label, las = 1, tick = FALSE,
                  cex.axis = 0.9)
   graphics::abline(h = ypos, col = grDevices::grey(0.94), lwd = 8)

@@ -40,6 +40,12 @@ design_effect <- function(icc, cluster_size) {
   if (!is.numeric(cluster_size) || length(cluster_size) != 1L || cluster_size < 1) {
     cli_abort("{.arg cluster_size} must be a single number of at least 1.")
   }
+  if (icc > 0 && cluster_size == 1) {
+    cli_warn(c(
+      "{.arg icc} has no effect because {.arg cluster_size} is 1.",
+      i = "Give the number of questions per cluster in {.arg cluster_size}."
+    ))
+  }
   1 + (cluster_size - 1) * icc
 }
 
@@ -124,7 +130,8 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #'   share. Estimate it by passing the differences from a pilot through
 #'   [ev_icc()], as in the examples; using the score ICC overstates the cost of
 #'   clustering.
-#' @param cluster_size Questions per cluster. Default `1`, meaning no clustering.
+#' @param cluster_size Questions per cluster. Default `1`, meaning no clustering,
+#'   in which case `icc` has no effect and a positive value gives a warning.
 #'
 #' @return An `evaluatellm_power` object with elements `n_items`, `n_clusters`,
 #'   `df`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
@@ -236,7 +243,8 @@ ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   # Non-centrality at which the two-sided t test reaches the target power.
   tcrit <- stats::qt(alpha / 2, df, lower.tail = FALSE)
   f <- function(ncp) stats::pt(tcrit, df, ncp = ncp, lower.tail = FALSE) - power
-  ncp <- stats::uniroot(f, c(0, 100), tol = 1e-12)$root
+  # Few items and a small alpha need more than 100, so let the range grow
+  ncp <- stats::uniroot(f, c(0, 100), tol = 1e-12, extendInt = "upX")$root
   mde <- ncp * s$sd / sqrt(n_eff)
 
   out <- list(

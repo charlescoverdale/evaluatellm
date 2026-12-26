@@ -22,6 +22,10 @@
 #' Clusters are resampled whole where a cluster column exists, matching the
 #' dependence structure that [ev_cluster()] handles analytically.
 #'
+#' Models are compared on the questions all of them answered. Other questions
+#' are left out with a warning, so one model with few answers changes the scores
+#' reported for the rest.
+#'
 #' @references
 #' Hall, P. and Miller, H. (2009). Using the bootstrap to quantify the
 #' authority of an empirical ranking. \emph{The Annals of Statistics}, 37(6B),
@@ -75,6 +79,11 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
       i = "Ranking requires a shared question set."
     ))
   }
+  n_all <- length(unique(unlist(lapply(per, function(z) as.character(z$item)))))
+  dropped <- n_all - length(common)
+  if (dropped > 0L) {
+    cli_warn("Dropped {dropped} item{?s} not scored by every model.")
+  }
   mat <- vapply(per, function(z) z$score[match(common, as.character(z$item))],
                 numeric(length(common)))
   mat <- matrix(mat, nrow = length(common), dimnames = list(NULL, models))
@@ -88,6 +97,7 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
   if (!is.null(cl)) {
     groups <- split(seq_len(n), cl)
     G <- length(groups)
+    check_n_clusters(G)
     draw <- function() unlist(groups[base::sample.int(G, G, replace = TRUE)],
                               use.names = FALSE)
   } else {
@@ -114,8 +124,9 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
     conf_low  = apply(boot, 2, stats::quantile, probs = a, names = FALSE),
     conf_high = apply(boot, 2, stats::quantile, probs = 1 - a, names = FALSE),
     rank      = as.integer(rank(sgn * est, ties.method = "min")),
-    rank_low  = apply(ranks, 2, stats::quantile, probs = a, names = FALSE),
-    rank_high = apply(ranks, 2, stats::quantile, probs = 1 - a, names = FALSE),
+    # type = 1 returns a rank that occurred, not a point between two ranks
+    rank_low  = apply(ranks, 2, stats::quantile, probs = a, names = FALSE, type = 1),
+    rank_high = apply(ranks, 2, stats::quantile, probs = 1 - a, names = FALSE, type = 1),
     p_best    = colMeans(ranks == 1),
     stringsAsFactors = FALSE
   )
@@ -152,11 +163,23 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
 #' Ties are dropped by default, since Bradley-Terry has no tie term. Set
 #' `ties = "split"` to count each tie as half a win to each side.
 #'
+#' Finite ratings exist only when a chain of wins leads from every model to every
+#' other (Ford 1957). This is checked before fitting:
+#'
+#' * A model that never lost to the others has an infinite rating, and one that
+#'   never beat them has a rating of minus infinity. They are reported as `Inf`
+#'   and `-Inf`, with no interval and a warning. The rest are rated on the
+#'   comparisons among themselves, and `anchor` is their average.
+#' * A model that the results place neither above nor below the rest gets `NA`.
+#' * If the models split into groups that cannot be put on one scale, because
+#'   they never met or because one group won every comparison with the other,
+#'   the function stops and names the groups.
+#'
 #' @param data A data frame of pairwise comparisons.
 #' @param model_a,model_b Columns naming the two models in each comparison.
 #' @param winner Column giving the outcome. Either the name of the winning
 #'   model, or a numeric or logical column that is `1` or `TRUE` when `model_a`
-#'   won. Ties are `NA`, `"tie"`, or `0.5`.
+#'   won. Ties are `NA`, `"tie"`, or `0.5`. Anything else is an error.
 #' @param ties How to treat ties, `"drop"` (default) or `"split"`.
 #' @param anchor Elo rating of the average model. Strengths are centred, so this
 #'   fixes the level of the whole table. Default `1500`.
@@ -173,6 +196,10 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
 #' Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block
 #' Designs: I. The Method of Paired Comparisons. \emph{Biometrika}.
 #' \doi{10.2307/2334029}
+#'
+#' Ford, L. R. (1957). Solution of a Ranking Problem from Binary Comparisons.
+#' \emph{The American Mathematical Monthly}, 64(8), 28-33.
+#' \doi{10.2307/2308513}
 #'
 #' @examples
 #' set.seed(13)
@@ -202,17 +229,28 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
   b <- as.character(data[[b_nm]])
   w <- data[[w_nm]]
 
-  # Normalise the outcome to 1 (a won), 0 (b won), 0.5 (tie).
+  # Normalise the outcome to 1 (a won), 0 (b won), 0.5 (tie). NA marks a label
+  # that is none of these.
   y <- if (is.character(w) || is.factor(w)) {
     wc <- as.character(w)
-    ifelse(wc == a, 1, ifelse(wc == b, 0, 0.5))
+    ifelse(is.na(wc), 0.5,
+           ifelse(wc == a, 1, ifelse(wc == b, 0, ifelse(wc == "tie", 0.5, NA))))
   } else {
     yy <- as.numeric(w)
-    ifelse(is.na(yy), 0.5, yy)
+    ifelse(is.na(yy), 0.5, ifelse(yy %in% c(0, 0.5, 1), yy, NA))
   }
-  y[is.na(y)] <- 0.5
 
   keep <- !is.na(a) & !is.na(b) & a != b
+  bad <- keep & is.na(y)
+  if (any(bad)) {
+    labels <- utils::head(unique(as.character(w[bad])), 3)
+    cli_abort(c(
+      "{sum(bad)} value{?s} of {.arg winner} {?does/do} not name either model or a tie, such as {.val {labels}}.",
+      i = "Use the winning model's name exactly as it appears in {.arg model_a} or {.arg model_b}, {.val tie}, or {.code NA}.",
+      i = "Otherwise use numbers: 1 if {.arg model_a} won, 0 if {.arg model_b} won, 0.5 for a tie."
+    ))
+  }
+  n_ties <- sum(keep & y == 0.5)
   if (ties == "drop") keep <- keep & y != 0.5
   a <- a[keep]; b <- b[keep]; y <- y[keep]
   if (length(y) < 10L) {
@@ -222,35 +260,45 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
   models <- sort(unique(c(a, b)))
   if (length(models) < 2L) cli_abort("Need at least 2 models.")
 
-  # Signed design matrix, reference model dropped for identification.
-  X <- matrix(0, nrow = length(y), ncol = length(models),
-              dimnames = list(NULL, models))
-  X[cbind(seq_along(a), match(a, models))] <- 1
-  X[cbind(seq_along(b), match(b, models))] <- -1
-  Xd <- X[, -1L, drop = FALSE]
+  # glm() reports convergence even when no finite maximum exists, so the
+  # condition for one is checked on the results themselves.
+  place <- place_models(a, b, y, models, if (ties == "drop") n_ties else 0L)
+  strength <- place$strength
+  Vc <- matrix(NA_real_, length(models), length(models),
+               dimnames = list(models, models))
+  rated <- models[place$rated]
+  converged <- length(rated) == length(models)
 
-  fit <- suppressWarnings(
-    stats::glm(y ~ Xd - 1, family = stats::binomial())
-  )
-  if (!isTRUE(fit$converged)) {
-    cli_warn(c(
-      "The Bradley-Terry fit did not converge.",
-      i = "This usually means some model never won or never lost."
-    ))
+  if (length(rated)) {
+    among <- a %in% rated & b %in% rated
+    n_among <- sum(among)
+    # Signed design matrix, reference model dropped for identification.
+    X <- matrix(0, nrow = n_among, ncol = length(rated),
+                dimnames = list(NULL, rated))
+    X[cbind(seq_len(n_among), match(a[among], rated))] <- 1
+    X[cbind(seq_len(n_among), match(b[among], rated))] <- -1
+    Xd <- X[, -1L, drop = FALSE]
+
+    fit <- suppressWarnings(
+      stats::glm(y[among] ~ Xd - 1, family = stats::binomial())
+    )
+    if (!isTRUE(fit$converged)) {
+      converged <- FALSE
+      cli_warn("The Bradley-Terry fit did not converge.")
+    }
+
+    # Refit-free identification: the dropped model sits at zero, so build the
+    # full coefficient vector and covariance, then centre. Centring by the delta
+    # method gives every model a standard error, including the one held out, which
+    # a bare reference parameterisation reports as an impossible zero.
+    M <- length(rated)
+    beta <- c(0, unname(stats::coef(fit)))
+    V <- matrix(0, M, M)
+    V[-1L, -1L] <- as.matrix(stats::vcov(fit))
+    C <- diag(M) - matrix(1 / M, M, M)
+    strength[place$rated] <- as.numeric(C %*% beta)
+    Vc[place$rated, place$rated] <- C %*% V %*% t(C)
   }
-
-  # Refit-free identification: the dropped model sits at zero, so build the full
-  # coefficient vector and covariance, then centre. Centring by the delta method
-  # gives every model a standard error, including the one held out, which a bare
-  # reference parameterisation reports as an impossible zero.
-  M <- length(models)
-  b <- c(0, unname(stats::coef(fit)))
-  V <- matrix(0, M, M)
-  V[-1L, -1L] <- as.matrix(stats::vcov(fit))
-  C <- diag(M) - matrix(1 / M, M, M)
-  strength <- as.numeric(C %*% b)
-  Vc <- C %*% V %*% t(C)
-  dimnames(Vc) <- list(models, models)
   se_all <- sqrt(pmax(diag(Vc), 0))
   names(strength) <- names(se_all) <- models
 
@@ -275,13 +323,93 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
     models      = out,
     n_games     = length(y),
     n_models    = length(models),
-    reference   = models[1L],
+    reference   = if (length(rated)) rated[1L] else NA_character_,
     anchor      = anchor,
     level       = level,
     ties        = ties,
-    converged   = isTRUE(fit$converged),
+    converged   = converged,
     vcov        = Vc
   ), "evaluatellm_elo")
+}
+
+# Which models have a finite Bradley-Terry rating? Ford (1957): all of them, if
+# and only if a chain of wins leads from every model to every other. Otherwise
+# the one set of models linked that way is rated and the rest are placed above it
+# (Inf), below it (-Inf) or nowhere (NA). A tie counts as a win for both sides.
+place_models <- function(a, b, y, models, n_dropped_ties = 0L) {
+  M <- length(models)
+  ia <- match(a, models)
+  ib <- match(b, models)
+  beat <- diag(M) == 1
+  beat[cbind(ia, ib)[y > 0, , drop = FALSE]] <- TRUE
+  beat[cbind(ib, ia)[y < 1, , drop = FALSE]] <- TRUE
+
+  follow <- function(m) {
+    for (k in seq_len(M)) m <- m | outer(m[, k], m[k, ], "&")
+    m
+  }
+  name_groups <- function(members) {
+    vapply(members, function(m) {
+      paste0("(", paste(models[m], collapse = ", "), ")")
+    }, "")
+  }
+  tie_hint <- if (n_dropped_ties > 0L) {
+    "{n_dropped_ties} tie{?s} {?was/were} dropped. {.code ties = \"split\"} keeps {?it/them}, which may link the models."
+  }
+
+  linked <- follow(beat | t(beat))
+  if (!all(linked)) {
+    groups <- name_groups(unique(lapply(seq_len(M), function(i) which(linked[i, ]))))
+    cli_abort(c(
+      "The models split into {length(groups)} groups with no win or loss between them: {groups}.",
+      i = "Nothing fixes the gap between the groups. Rate each one separately, or add comparisons that link them.",
+      i = tie_hint
+    ))
+  }
+
+  above <- follow(beat)
+  same <- above & t(above)
+  strength <- rep(NA_real_, M)
+  if (all(same)) return(list(rated = seq_len(M), strength = strength))
+
+  members <- unique(lapply(seq_len(M), function(i) which(same[i, ])))
+  members <- members[lengths(members) > 1L]
+  if (length(members) > 1L) {
+    groups <- name_groups(members)
+    cli_abort(c(
+      "The models split into {length(groups)} groups that cannot be put on one scale: {groups}.",
+      x = "Every win between two of the groups went the same way, so the gap between them has no finite estimate.",
+      i = "Rate each group separately, or add comparisons between them.",
+      i = tie_hint
+    ))
+  }
+
+  if (length(members)) {
+    rated <- members[[1L]]
+    ref <- rated[1L]
+    strength[above[, ref] & !above[ref, ]] <- Inf
+    strength[above[ref, ] & !above[, ref]] <- -Inf
+    rest <- "The other models are rated on the comparisons among themselves."
+  } else {
+    rated <- integer(0)
+    strength[colSums(beat) == 1] <- Inf
+    strength[rowSums(beat) == 1] <- -Inf
+    rest <- "No two models have each beaten the other, so no gap between models can be estimated."
+  }
+
+  out <- setdiff(seq_len(M), rated)
+  up <- models[which(strength == Inf)]
+  down <- models[which(strength == -Inf)]
+  lost <- models[setdiff(out, which(is.infinite(strength)))]
+  cli_warn(c(
+    "{length(out)} of {M} models {cli::qty(length(out))}{?has/have} no finite rating.",
+    i = if (length(up)) "Rated Inf, never beaten by the models below: {.val {up}}.",
+    i = if (length(down)) "Rated -Inf, never won against the models above: {.val {down}}.",
+    i = if (length(lost)) "Rated NA, not placed by the wins and losses: {.val {lost}}.",
+    i = rest,
+    i = tie_hint
+  ))
+  list(rated = rated, strength = strength)
 }
 
 #' @export

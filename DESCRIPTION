@@ -1,6 +1,6 @@
 Package: evaluatellm
 Title: Statistical Inference for Language Model Evaluations
-Version: 0.1.1
+Version: 0.1.1.9000
 Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0009-0005-0405-6153"))

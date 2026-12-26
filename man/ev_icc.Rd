@@ -12,7 +12,10 @@ frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 
 \item{model}{Which model to score. Optional when the data holds only one.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 A single number between 0 and 1, with attribute \code{raw} holding the

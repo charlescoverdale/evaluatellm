@@ -9,8 +9,8 @@
 #' generated from a single seed document. Those questions are not independent
 #' draws, and treating them as though they were understates the standard error
 #' by a factor of `sqrt(design effect)`. With eight questions per passage and an
-#' intra-cluster correlation of 0.3, the honest interval is roughly 1.6 times
-#' wider than the naive one.
+#' intra-cluster correlation of 0.3, the honest interval is roughly 1.8 times as
+#' wide as the naive one.
 #'
 #' The estimator is the CR1-corrected cluster-robust variance of a mean,
 #' `(G / (G - 1)) * sum_g (sum_i u_i)^2 / n^2`, where `u_i` are deviations from
@@ -57,10 +57,9 @@ ev_cluster <- function(data, model = NULL, level = 0.95, ...) {
 
   cr <- crve_mean(il$score, il$cluster)
   G <- cr$n_clusters
-  if (G < 2L) cli_abort("Need at least 2 clusters, found {G}.")
 
   est <- mean(il$score)
-  se  <- sqrt(cr$var)
+  se  <- drop_rounding(sqrt(cr$var), il$score)
   v_naive <- stats::var(il$score) / n
   se_naive <- sqrt(v_naive)
   deff <- if (v_naive > 0) cr$var / v_naive else NA_real_
@@ -70,7 +69,7 @@ ev_cluster <- function(data, model = NULL, level = 0.95, ...) {
   icc <- icc_oneway(il$score, il$cluster)
 
   warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
-                     il$score, n)
+                     il$score, n, level)
   out <- list(
     estimate          = est,
     se                = se,

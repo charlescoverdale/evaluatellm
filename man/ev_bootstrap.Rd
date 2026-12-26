@@ -32,7 +32,10 @@ returning a single number. Default \code{\link[=mean]{mean()}}.}
 
 \item{seed}{Optional integer seed for reproducibility.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame.}
+\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
+its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
+its own meaning, so where \code{model} or \code{cluster} is one of them, use
+\code{\link[=as_eval]{as_eval()}} first to name that column.}
 }
 \value{
 An \code{evaluatellm_bootstrap} object with elements \code{estimate}, \code{se},
