@@ -6,7 +6,14 @@ two-sample interval that does not assume equal variances.
 ## Usage
 
 ``` r
-ev_unpaired(data, model_a = NULL, model_b = NULL, level = 0.95, ...)
+ev_unpaired(
+  data,
+  model_a = NULL,
+  model_b = NULL,
+  level = 0.95,
+  model = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -31,11 +38,22 @@ ev_unpaired(data, model_a = NULL, model_b = NULL, level = 0.95, ...)
 
   Confidence level. Default `0.95`.
 
+- model:
+
+  Column identifying the model, when `data` is a plain data frame. Leave
+  it out for an
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  object.
+
 - ...:
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 

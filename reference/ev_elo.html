@@ -13,7 +13,7 @@ the log-odds and the Elo scale."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,7 +75,7 @@ the log-odds and the Elo scale.</p>
 <dt id="arg-winner">winner<a class="anchor" aria-label="anchor" href="#arg-winner"></a></dt>
 <dd><p>Column giving the outcome. Either the name of the winning
 model, or a numeric or logical column that is <code>1</code> or <code>TRUE</code> when <code>model_a</code>
-won. Ties are <code>NA</code>, <code>"tie"</code>, or <code>0.5</code>.</p></dd>
+won. Ties are <code>NA</code>, <code>"tie"</code>, or <code>0.5</code>. Anything else is an error.</p></dd>
 
 
 <dt id="arg-ties">ties<a class="anchor" aria-label="anchor" href="#arg-ties"></a></dt>
@@ -113,12 +113,24 @@ model. Every model carries a standard error, obtained by the delta method from
 the fitted covariance, including the one held out for identification.</p>
 <p>Ties are dropped by default, since Bradley-Terry has no tie term. Set
 <code>ties = "split"</code> to count each tie as half a win to each side.</p>
-    </div>
+<p>Finite ratings exist only when a chain of wins leads from every model to every
+other (Ford 1957). This is checked before fitting:</p><ul><li><p>A model that never lost to the others has an infinite rating, and one that
+never beat them has a rating of minus infinity. They are reported as <code>Inf</code>
+and <code>-Inf</code>, with no interval and a warning. The rest are rated on the
+comparisons among themselves, and <code>anchor</code> is their average.</p></li>
+<li><p>A model that the results place neither above nor below the rest gets <code>NA</code>.</p></li>
+<li><p>If the models split into groups that cannot be put on one scale, because
+they never met or because one group won every comparison with the other,
+the function stops and names the groups.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block
 Designs: I. The Method of Paired Comparisons. <em>Biometrika</em>.
 <a href="https://doi.org/10.2307/2334029" class="external-link">doi:10.2307/2334029</a></p>
+<p>Ford, L. R. (1957). Solution of a Ranking Problem from Binary Comparisons.
+<em>The American Mathematical Monthly</em>, 64(8), 28-33.
+<a href="https://doi.org/10.2307/2308513" class="external-link">doi:10.2307/2308513</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -142,10 +154,10 @@ Designs: I. The Method of Paired Comparisons. <em>Biometrika</em>.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bradley-Terry ratings (1200 comparisons, 4 models)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model   elo      95% CI           games</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   a       1621   [1598, 1645]       288</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   b       1535   [1513, 1557]       300</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   c       1483   [1460, 1505]       324</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   d       1361   [1337, 1385]       288</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   a       1621   [1598, 1645]       604</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   b       1535   [1513, 1557]       595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   c       1483   [1460, 1505]       594</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   d       1361   [1337, 1385]       607</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Centred    average model at 1500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Ties       drop</span>

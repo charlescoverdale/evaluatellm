@@ -9,7 +9,7 @@ two-sample interval that does not assume equal variances."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,14 @@ two-sample interval that does not assume equal variances.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ev_unpaired</span><span class="op">(</span><span class="va">data</span>, model_a <span class="op">=</span> <span class="cn">NULL</span>, model_b <span class="op">=</span> <span class="cn">NULL</span>, level <span class="op">=</span> <span class="fl">0.95</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ev_unpaired</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  model_a <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  model_b <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,8 +75,16 @@ passed to <code><a href="as_eval.html">as_eval()</a></code> along with <code>...
 <dd><p>Confidence level. Default <code>0.95</code>.</p></dd>
 
 
+<dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
+<dd><p>Column identifying the model, when <code>data</code> is a plain data frame.
+Leave it out for an <code><a href="as_eval.html">as_eval()</a></code> object.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame.</p></dd>
+<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame, to name
+its columns: <code>score = </code>, <code>item = </code> and so on. An argument listed above keeps
+its own meaning, so where <code>model</code> or <code>cluster</code> is one of them, use
+<code><a href="as_eval.html">as_eval()</a></code> first to name that column.</p></dd>
 
 </dl></div>
     <div class="section level2">

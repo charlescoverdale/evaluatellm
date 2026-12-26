@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,48 @@
       <small>Source: <a href="https://github.com/charlescoverdale/evaluatellm/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="evaluatellm-development-version">evaluatellm (development version)<a class="anchor" aria-label="anchor" href="#evaluatellm-development-version"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<p>These came from an audit of every exported function against independent calculations. The formulas for means, standard errors, kappa, prediction-powered inference, Bradley-Terry strengths and power all matched reference packages. The faults were in how items and clusters are identified, in <code><a href="../reference/ev_elo.html">ev_elo()</a></code> and in the reporting functions.</p>
+<div class="section level4">
+<h4 id="items-and-clusters-development-version">Items and clusters<a class="anchor" aria-label="anchor" href="#items-and-clusters-development-version"></a></h4>
+<ul><li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops when one item id appears in more than one cluster. Questions numbered afresh within each cluster were merged: 20 subjects with questions 1 to 30 were read as 30 items in one cluster, with a standard error of zero instead of 0.044. Paste the cluster and the number together first.</p></li>
+<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops on a missing cluster. Such rows were left out of the clustered standard error but still counted as items, which made it too small: 0.018 instead of 0.028 with 300 of 400 clusters missing, and 95% intervals that covered 78% of the time. Give those questions a cluster of their own, or leave them out.</p></li>
+<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops on missing item or model labels. One missing model label turned every estimate into <code>NA</code>, and missing item ids dropped rows without a message.</p></li>
+<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> warns when <code>sample</code> is given without <code>item</code>, because every draw then counts as a separate question. The check meant to catch this could never fire.</p></li>
+<li><p><code><a href="../reference/ev_score.html">ev_score()</a></code>, <code><a href="../reference/ev_paired.html">ev_paired()</a></code>, <code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_rank.html">ev_rank()</a></code> stop when there is only one cluster, as <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> already did. They reported a standard error of about zero.</p></li>
+<li><p><code><a href="../reference/ev_score.html">ev_score()</a></code> and <code><a href="../reference/ev_paired.html">ev_paired()</a></code> stop when <code>cluster</code> is not <code>TRUE</code> or <code>FALSE</code>. A column name, as in <code>ev_score(d, cluster = "passage")</code>, was ignored and gave the independent standard error. Name the column in <code><a href="../reference/as_eval.html">as_eval()</a></code>.</p></li>
+<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> and <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> take a plain data frame, as documented. They gain a <code>model</code> argument that names the model column: without it, R could not tell <code>model</code> from <code>model_a</code> and <code>model_b</code>. The help for the other functions says when <code><a href="../reference/as_eval.html">as_eval()</a></code> is needed first.</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="leaderboards-development-version">Leaderboards<a class="anchor" aria-label="anchor" href="#leaderboards-development-version"></a></h4>
+<ul><li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> counts every game a model played in <code>n_games</code>. It counted only those listed under <code>model_a</code>. <strong>Results change</strong>: in a set of 1,200 comparisons the first model showed 318 games instead of 614. Ratings were not affected.</p></li>
+<li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> stops on a <code>winner</code> it does not recognise. Any unknown label was treated as a tie, so labels such as <code>"model_a"</code>, or <code>"A"</code> for a model called <code>"a"</code>, gave wrong ratings without a message.</p></li>
+<li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> checks that finite ratings exist (Ford 1957). A model that never lost got an arbitrary rating, 3882 in one example, with a fit reported as converged. <strong>Results change</strong>: it is now rated <code>Inf</code>, one that never won is <code>-Inf</code>, and a warning names them. The rest are rated on the comparisons among themselves. If the models fall into groups that cannot be put on one scale, the function stops and names the groups, where it returned <code>NA</code> for every model.</p></li>
+<li><p><code><a href="../reference/ev_rank.html">ev_rank()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> warn when they drop items that not every model answered, as <code><a href="../reference/ev_paired.html">ev_paired()</a></code> does.</p></li>
+<li><p><code><a href="../reference/ev_rank.html">ev_rank()</a></code> rank limits are whole ranks. <strong>Results change</strong> where a limit fell between two ranks, such as 2.525.</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="estimates-and-tests-development-version">Estimates and tests<a class="anchor" aria-label="anchor" href="#estimates-and-tests-development-version"></a></h4>
+<ul><li><p><code><a href="../reference/ev_resample.html">ev_resample()</a></code> no longer understates sampling noise when some items have one response. Those items were left out of the noise term. <strong>Results change</strong> in that case only: with half the items at one response, the variance between items was 0.185 against a true value of 0.090, and is now 0.091.</p></li>
+<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> uses the clusters on both sides of <code>variance_reduction</code> and in <code>se_unpaired</code>. <strong>Results change</strong> for clustered data: for two unrelated models, where the ratio should be about 1, it was 0.17 and is now 0.92.</p></li>
+<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> treats scores such as 0, 0.5 and 1 as categorical and reports accuracy and kappa. Only whole numbers were. The help gives the rule.</p></li>
+<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> gives a McNemar statistic of 0 when the disagreements are balanced, as <code><a href="https://rdrr.io/r/stats/mcnemar.test.html" class="external-link">mcnemar.test()</a></code> does. <strong>Results change</strong>: 5 against 5 gave 0.1 with p = 0.75, and now gives 0 with p = 1.</p></li>
+<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> refuses <code><a href="../reference/ev_score.html">ev_score()</a></code> results. It tested whether each accuracy was zero and called the models significantly different.</p></li>
+<li><p>The warning for a zero standard error quotes the Wilson interval at the <code>level</code> asked for. It was always the 95% one: for 50 of 50 at <code>level = 0.99</code> it gave [0.93, 1] and now gives [0.88, 1]. <code><a href="../reference/ev_paired.html">ev_paired()</a></code>, <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code>, <code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> give the warning too, and a standard error made only of rounding error counts as zero.</p></li>
+<li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> warn when <code>icc</code> is given without <code>cluster_size</code>, since it then has no effect. <code><a href="../reference/ev_mde.html">ev_mde()</a></code> works for very few items with a small <code>alpha</code>.</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="reporting-development-version">Reporting<a class="anchor" aria-label="anchor" href="#reporting-development-version"></a></h4>
+<ul><li><p><code><a href="../reference/ev_table.html">ev_table()</a></code> stops for results that are not one estimate with a standard error, such as those from <code><a href="../reference/ev_elo.html">ev_elo()</a></code> and <code><a href="../reference/ev_power.html">ev_power()</a></code>. They gave rows of <code>NA</code>, and <code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> had its sensitivity shown as a standard error. <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> results now show the number of items.</p></li>
+<li><p><code><a href="../reference/ev_plot.html">ev_plot()</a></code> passes graphical parameters such as <code>xlim</code> on, as documented. They were an error or were ignored.</p></li>
+<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> keeps the task names given when only some are missing, and says so when <code>results</code> is empty.</p></li>
+<li><p>Documentation: with 12 tasks and no true difference, the chance of a false win is 46%, not more than half (<code><a href="../reference/ev_multi.html">ev_multi()</a></code>). A design effect of 3.1 widens an interval 1.8 times, not 1.6 (<code><a href="../reference/ev_cluster.html">ev_cluster()</a></code>). <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> is never less precise than the human labels alone in large samples only: with a useless judge its variance is about 6% larger at 20 labels and 2% at 50.</p></li>
+</ul></div>
+</div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="evaluatellm-011">evaluatellm 0.1.1<a class="anchor" aria-label="anchor" href="#evaluatellm-011"></a></h2>
 <p>A correctness release. Several results change; each change is listed with the reason.</p>

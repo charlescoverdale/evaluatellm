@@ -33,7 +33,10 @@ as_eval(
 - item:
 
   Column identifying the question. Defaults to `NULL`, meaning row
-  order, which is correct only when each row is a distinct question.
+  order, which is correct only when each row is a distinct question. An
+  id stands for one question everywhere, so it may not appear in two
+  clusters. If questions are numbered afresh within each cluster, paste
+  the cluster and the number together first.
 
 - model:
 
@@ -45,7 +48,8 @@ as_eval(
   Column identifying groups of items that share structure, for example
   several questions asked about one reading passage, or several
   paraphrases of one prompt. Supply this whenever it exists: ignoring it
-  understates standard errors, often severely.
+  understates standard errors, often severely. Every row needs a
+  cluster: give a question that belongs to none a cluster of its own.
 
 - sample:
 
@@ -57,7 +61,8 @@ as_eval(
 ## Value
 
 An `evaluatellm_eval` object: a data frame with columns `item`, `model`,
-`score`, and, when supplied, `cluster` and `sample`.
+`score`, and, when supplied, `cluster` and `sample`. Missing scores,
+items, models or clusters are an error.
 
 ## Details
 

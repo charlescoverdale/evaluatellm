@@ -19,7 +19,9 @@ ev_multi(results, method = "holm", level = 0.95)
   [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
   or
   [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
-  optionally named by task. Alternatively a data frame with columns
+  optionally named by task. A score is not a comparison, so results from
+  [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
+  and the like are an error. Alternatively a data frame with columns
   `estimate` and `se`, and optionally `task` and `df`.
 
 - method:
@@ -45,12 +47,12 @@ An `evaluatellm_multi` object with elements `tasks` (a data frame),
 
 Running a model against twelve tasks and reporting the two that reached
 significance is a recipe for false positives: at the five per cent
-level, better than one task in two will produce at least one spurious
-win by chance across twelve independent nulls. Adjustment fixes this.
-Holm controls the family-wise error rate and is the default, appropriate
-when a single false win would be embarrassing. Benjamini-Hochberg
-controls the false discovery rate and is more permissive, appropriate
-for screening many tasks.
+level, twelve independent tasks with no true difference produce at least
+one spurious win 46 per cent of the time (`1 - 0.95^12`). Adjustment
+fixes this. Holm controls the family-wise error rate and is the default,
+appropriate when a single false win would be embarrassing.
+Benjamini-Hochberg controls the false discovery rate and is more
+permissive, appropriate for screening many tasks.
 
 The pooled estimate is inverse-variance weighted, which is the
 minimum-variance combination when the tasks estimate a common effect.

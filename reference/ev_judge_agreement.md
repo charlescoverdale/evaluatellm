@@ -58,11 +58,13 @@ this function to understand the judge, and
 [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
 to produce the number you report.
 
-The measurement type is detected from the data: binary when scores take
-two values, categorical when they take a few, continuous otherwise. For
-continuous scores the limits of agreement are
-`bias +/- q * sd(judge - gold)`, with `q` the normal quantile for
-`level`.
+The measurement type is detected from the data. Scores are binary when
+they take two distinct values across both scorers. They are categorical
+when they take at most ten, and either all are whole numbers or each
+scorer uses at most half as many distinct values as there are items, so
+that values repeat, as with 0, 0.5 and 1. Otherwise they are continuous,
+and the limits of agreement are `bias +/- q * sd(judge - gold)`, with
+`q` the normal quantile for `level`.
 
 ## See also
 

@@ -29,7 +29,8 @@ ev_variance_reduction(
 
 - model:
 
-  The model being scored.
+  The model being scored. Only questions answered by both models are
+  used, and the rest are left out with a warning.
 
 - reference:
 
@@ -52,7 +53,11 @@ ev_variance_reduction(
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 

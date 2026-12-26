@@ -4,7 +4,8 @@ Draws the results as a horizontal interval plot, the format this package
 exists to make routine. Accepts the same input as
 [`ev_table()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_table.md),
 and also plots
-[`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.md)
+[`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.md),
+[`ev_elo()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_elo.md)
 and
 [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md)
 objects directly.
@@ -24,8 +25,9 @@ ev_plot(x, ..., reference = NULL, xlab = NULL, main = NULL, col = "#1b365d")
 
 - ...:
 
-  Further results, or graphical parameters passed to
-  [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html).
+  Further results, or named graphical parameters passed to
+  [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  such as `xlim`.
 
 - reference:
 

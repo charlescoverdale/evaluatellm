@@ -118,8 +118,8 @@ ev_paired(e, model_a = "new", model_b = "old")
 #> 
 #>   Items        400
 #>   Correlation  0.163
-#>   Pairing cut the variance by 1.1x versus an unpaired comparison
-#>   (unpaired SE would be 0.0333).
+#>   Pairing cut the variance by 3.1x versus an unpaired comparison
+#>   (unpaired SE would be 0.0554).
 ```
 
 Two things are worth reading here. The correlation between the models’
@@ -300,9 +300,10 @@ ev_judge_debias(judge, gold)
 ```
 
 The estimator is unbiased for any tuning constant, so no assumption
-about judge quality is being smuggled in, and the default tuning
-guarantees it is never less precise than ignoring the judge entirely. To
-size the labelling budget in advance:
+about judge quality is being smuggled in, and with more than a few dozen
+labels the default tuning is not noticeably less precise than ignoring
+the judge, even when the judge is useless. To size the labelling budget
+in advance:
 
 ``` r
 

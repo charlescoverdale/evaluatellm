@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -158,8 +158,8 @@ paired.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Items        400</span></span>
 <span><span class="co">#&gt;   Correlation  0.163</span></span>
-<span><span class="co">#&gt;   Pairing cut the variance by 1.1x versus an unpaired comparison</span></span>
-<span><span class="co">#&gt;   (unpaired SE would be 0.0333).</span></span></code></pre></div>
+<span><span class="co">#&gt;   Pairing cut the variance by 3.1x versus an unpaired comparison</span></span>
+<span><span class="co">#&gt;   (unpaired SE would be 0.0554).</span></span></code></pre></div>
 <p>Two things are worth reading here. The correlation between the
 models’ item scores drives the variance reduction from pairing: the more
 alike the models, the more pairing buys. And the difference is far less
@@ -319,9 +319,10 @@ label a random subset by hand, and combine them.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Your 250 human labels carry the precision of 539.</span></span></code></pre></div>
 <p>The estimator is unbiased for any tuning constant, so no assumption
-about judge quality is being smuggled in, and the default tuning
-guarantees it is never less precise than ignoring the judge entirely. To
-size the labelling budget in advance:</p>
+about judge quality is being smuggled in, and with more than a few dozen
+labels the default tuning is not noticeably less precise than ignoring
+the judge, even when the judge is useless. To size the labelling budget
+in advance:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_judge_power.html">ev_judge_power</a></span><span class="op">(</span>n_total <span class="op">=</span> <span class="fl">20000</span>, correlation <span class="op">=</span> <span class="fl">0.8</span>, target_se <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>

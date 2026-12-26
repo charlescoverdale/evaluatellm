@@ -33,7 +33,7 @@ ev_elo(
 
   Column giving the outcome. Either the name of the winning model, or a
   numeric or logical column that is `1` or `TRUE` when `model_a` won.
-  Ties are `NA`, `"tie"`, or `0.5`.
+  Ties are `NA`, `"tie"`, or `0.5`. Anything else is an error.
 
 - ties:
 
@@ -73,11 +73,31 @@ including the one held out for identification.
 Ties are dropped by default, since Bradley-Terry has no tie term. Set
 `ties = "split"` to count each tie as half a win to each side.
 
+Finite ratings exist only when a chain of wins leads from every model to
+every other (Ford 1957). This is checked before fitting:
+
+- A model that never lost to the others has an infinite rating, and one
+  that never beat them has a rating of minus infinity. They are reported
+  as `Inf` and `-Inf`, with no interval and a warning. The rest are
+  rated on the comparisons among themselves, and `anchor` is their
+  average.
+
+- A model that the results place neither above nor below the rest gets
+  `NA`.
+
+- If the models split into groups that cannot be put on one scale,
+  because they never met or because one group won every comparison with
+  the other, the function stops and names the groups.
+
 ## References
 
 Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete
 Block Designs: I. The Method of Paired Comparisons. *Biometrika*.
 [doi:10.2307/2334029](https://doi.org/10.2307/2334029)
+
+Ford, L. R. (1957). Solution of a Ranking Problem from Binary
+Comparisons. *The American Mathematical Monthly*, 64(8), 28-33.
+[doi:10.2307/2308513](https://doi.org/10.2307/2308513)
 
 ## See also
 
@@ -101,10 +121,10 @@ ev_elo(d, model_a = left, model_b = right, winner = won)
 #> Bradley-Terry ratings (1200 comparisons, 4 models)
 #> 
 #>   model   elo      95% CI           games
-#>   a       1621   [1598, 1645]       288
-#>   b       1535   [1513, 1557]       300
-#>   c       1483   [1460, 1505]       324
-#>   d       1361   [1337, 1385]       288
+#>   a       1621   [1598, 1645]       604
+#>   b       1535   [1513, 1557]       595
+#>   c       1483   [1460, 1505]       594
+#>   d       1361   [1337, 1385]       607
 #> 
 #>   Centred    average model at 1500
 #>   Ties       drop

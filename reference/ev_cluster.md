@@ -31,7 +31,11 @@ ev_cluster(data, model = NULL, level = 0.95, ...)
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 
@@ -47,7 +51,7 @@ items generated from a single seed document. Those questions are not
 independent draws, and treating them as though they were understates the
 standard error by a factor of `sqrt(design effect)`. With eight
 questions per passage and an intra-cluster correlation of 0.3, the
-honest interval is roughly 1.6 times wider than the naive one.
+honest interval is roughly 1.8 times as wide as the naive one.
 
 The estimator is the CR1-corrected cluster-robust variance of a mean,
 `(G / (G - 1)) * sum_g (sum_i u_i)^2 / n^2`, where `u_i` are deviations

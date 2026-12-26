@@ -68,7 +68,8 @@ ev_power(
 
 - cluster_size:
 
-  Questions per cluster. Default `1`, meaning no clustering.
+  Questions per cluster. Default `1`, meaning no clustering, in which
+  case `icc` has no effect and a positive value gives a warning.
 
 ## Value
 

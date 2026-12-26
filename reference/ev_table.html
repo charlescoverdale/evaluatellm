@@ -9,7 +9,7 @@ set of columns, ready for a paper table or a plot."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,17 @@ Names, where given, become the <code>label</code> column.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with columns <code>label</code>, <code>term</code>, <code>estimate</code>, <code>se</code>,
-<code>conf_low</code>, <code>conf_high</code>, <code>p_value</code>, and <code>n</code>.</p>
+<code>conf_low</code>, <code>conf_high</code>, <code>p_value</code>, and <code>n</code>, the number of items: human
+labels for <code><a href="ev_judge_debias.html">ev_judge_debias()</a></code>, and both models together for
+<code><a href="ev_unpaired.html">ev_unpaired()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>It takes results that are one estimate with a standard error: those from
+<code><a href="ev_score.html">ev_score()</a></code>, <code><a href="ev_cluster.html">ev_cluster()</a></code>, <code><a href="ev_resample.html">ev_resample()</a></code>, <code><a href="ev_bootstrap.html">ev_bootstrap()</a></code>,
+<code><a href="ev_variance_reduction.html">ev_variance_reduction()</a></code>, <code><a href="ev_paired.html">ev_paired()</a></code>, <code><a href="ev_unpaired.html">ev_unpaired()</a></code> and
+<code><a href="ev_judge_debias.html">ev_judge_debias()</a></code>. Anything else is an error. <code><a href="ev_rank.html">ev_rank()</a></code>, <code><a href="ev_elo.html">ev_elo()</a></code> and
+<code><a href="ev_multi.html">ev_multi()</a></code> hold a table of their own, in <code>$models</code> or <code>$tasks</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

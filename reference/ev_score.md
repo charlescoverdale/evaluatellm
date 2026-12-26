@@ -37,7 +37,11 @@ ev_score(data, model = NULL, level = 0.95, cluster = TRUE, ...)
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 

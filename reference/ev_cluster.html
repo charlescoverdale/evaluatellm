@@ -11,7 +11,7 @@ precision the clustering costs."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,7 +67,10 @@ frame passed to <code><a href="as_eval.html">as_eval()</a></code> along with <co
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame.</p></dd>
+<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame, to name
+its columns: <code>score = </code>, <code>item = </code> and so on. An argument listed above keeps
+its own meaning, so where <code>model</code> or <code>cluster</code> is one of them, use
+<code><a href="as_eval.html">as_eval()</a></code> first to name that column.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -83,8 +86,8 @@ questions about a shared passage, variants of one prompt template, or items
 generated from a single seed document. Those questions are not independent
 draws, and treating them as though they were understates the standard error
 by a factor of <code>sqrt(design effect)</code>. With eight questions per passage and an
-intra-cluster correlation of 0.3, the honest interval is roughly 1.6 times
-wider than the naive one.</p>
+intra-cluster correlation of 0.3, the honest interval is roughly 1.8 times as
+wide as the naive one.</p>
 <p>The estimator is the CR1-corrected cluster-robust variance of a mean,
 <code>(G / (G - 1)) * sum_g (sum_i u_i)^2 / n^2</code>, where <code>u_i</code> are deviations from
 the mean, <code>g</code> indexes clusters and <code>G</code> counts them. Inference uses the t

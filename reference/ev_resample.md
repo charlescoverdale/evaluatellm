@@ -43,7 +43,11 @@ ev_resample(
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 
@@ -60,6 +64,9 @@ decomposition uses
 `E[var(item means)] = var_between + E[var_within / k]`, so
 
 `var_between = var(item means) - mean(var_within / k)`
+
+An item with a single response shows no spread of its own, so it is
+given the average `var_within` of the other items.
 
 The practical consequence is that more responses per question buys
 precision only against the within-question term, and there is a floor at

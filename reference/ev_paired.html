@@ -13,7 +13,7 @@ means."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,7 @@ means.</p>
 <span>  model_b <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -86,8 +87,16 @@ passed to <code><a href="as_eval.html">as_eval()</a></code> along with <code>...
 column is present. Default <code>TRUE</code>.</p></dd>
 
 
+<dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
+<dd><p>Column identifying the model, when <code>data</code> is a plain data frame.
+Leave it out for an <code><a href="as_eval.html">as_eval()</a></code> object.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame.</p></dd>
+<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame, to name
+its columns: <code>score = </code>, <code>item = </code> and so on. An argument listed above keeps
+its own meaning, so where <code>model</code> or <code>cluster</code> is one of them, use
+<code><a href="as_eval.html">as_eval()</a></code> first to name that column.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -105,9 +114,12 @@ item difficulty that both models face, so the variance of the difference is
 scores on shared questions are usually strongly correlated, the paired
 standard error is routinely half the unpaired one or better, which is the
 difference between detecting a real gain and reporting a null result. The
-function reports the realised gain as <code>variance_reduction</code>.</p>
+function reports the realised gain as <code>variance_reduction</code>, the variance an
+unpaired comparison would have had over the variance of this one.</p>
 <p>When the data carry a cluster column the standard error of the mean
-difference is cluster-robust, and the test uses <code>G - 1</code> degrees of freedom.</p>
+difference is cluster-robust, and the test uses <code>G - 1</code> degrees of freedom.
+<code>se_unpaired</code> is then cluster-robust too, so that <code>variance_reduction</code> measures
+the pairing alone.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

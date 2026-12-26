@@ -19,7 +19,29 @@ ev_table(...)
 ## Value
 
 A data frame with columns `label`, `term`, `estimate`, `se`, `conf_low`,
-`conf_high`, `p_value`, and `n`.
+`conf_high`, `p_value`, and `n`, the number of items: human labels for
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md),
+and both models together for
+[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md).
+
+## Details
+
+It takes results that are one estimate with a standard error: those from
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
+[`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md),
+[`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.md),
+[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md),
+[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md),
+[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
+and
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md).
+Anything else is an error.
+[`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.md),
+[`ev_elo()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_elo.md)
+and
+[`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md)
+hold a table of their own, in `$models` or `$tasks`.
 
 ## See also
 

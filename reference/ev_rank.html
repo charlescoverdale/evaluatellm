@@ -11,7 +11,7 @@ which it comes first."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +76,10 @@ Default <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame.</p></dd>
+<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame, to name
+its columns: <code>score = </code>, <code>item = </code> and so on. An argument listed above keeps
+its own meaning, so where <code>model</code> or <code>cluster</code> is one of them, use
+<code><a href="as_eval.html">as_eval()</a></code> first to name that column.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -102,6 +105,9 @@ than one third. Before claiming one model beats another, test the pair with
 <code><a href="ev_paired.html">ev_paired()</a></code> and adjust for the number of pairs with <code><a href="ev_multi.html">ev_multi()</a></code>.</p>
 <p>Clusters are resampled whole where a cluster column exists, matching the
 dependence structure that <code><a href="ev_cluster.html">ev_cluster()</a></code> handles analytically.</p>
+<p>Models are compared on the questions all of them answered. Other questions
+are left out with a warning, so one model with few answers changes the scores
+reported for the rest.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

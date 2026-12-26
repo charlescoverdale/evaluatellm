@@ -13,7 +13,7 @@ are telling the same story."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,8 @@ are telling the same story.</p>
 
 <dl><dt id="arg-results">results<a class="anchor" aria-label="anchor" href="#arg-results"></a></dt>
 <dd><p>A list of objects from <code><a href="ev_paired.html">ev_paired()</a></code> or <code><a href="ev_unpaired.html">ev_unpaired()</a></code>,
-optionally named by task. Alternatively a data frame with columns
+optionally named by task. A score is not a comparison, so results from
+<code><a href="ev_score.html">ev_score()</a></code> and the like are an error. Alternatively a data frame with columns
 <code>estimate</code> and <code>se</code>, and optionally <code>task</code> and <code>df</code>.</p></dd>
 
 
@@ -84,8 +85,8 @@ Simultaneous intervals use <code>1 - (1 - level) / k</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Running a model against twelve tasks and reporting the two that reached
 significance is a recipe for false positives: at the five per cent level,
-better than one task in two will produce at least one spurious win by chance
-across twelve independent nulls. Adjustment fixes this. Holm controls the
+twelve independent tasks with no true difference produce at least one spurious
+win 46 per cent of the time (<code>1 - 0.95^12</code>). Adjustment fixes this. Holm controls the
 family-wise error rate and is the default, appropriate when a single false
 win would be embarrassing. Benjamini-Hochberg controls the false discovery
 rate and is more permissive, appropriate for screening many tasks.</p>

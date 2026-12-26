@@ -11,7 +11,7 @@ optionally cluster and sample."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,10 @@ grading. Given unquoted, or as a string.</p></dd>
 
 <dt id="arg-item">item<a class="anchor" aria-label="anchor" href="#arg-item"></a></dt>
 <dd><p>Column identifying the question. Defaults to <code>NULL</code>, meaning row
-order, which is correct only when each row is a distinct question.</p></dd>
+order, which is correct only when each row is a distinct question. An id
+stands for one question everywhere, so it may not appear in two clusters.
+If questions are numbered afresh within each cluster, paste the cluster and
+the number together first.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -85,7 +88,8 @@ single unnamed model.</p></dd>
 <dd><p>Column identifying groups of items that share structure, for
 example several questions asked about one reading passage, or several
 paraphrases of one prompt. Supply this whenever it exists: ignoring it
-understates standard errors, often severely.</p></dd>
+understates standard errors, often severely. Every row needs a cluster: give
+a question that belongs to none a cluster of its own.</p></dd>
 
 
 <dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
@@ -97,7 +101,8 @@ Only needed if the same item and model appear on several rows and you want
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>evaluatellm_eval</code> object: a data frame with columns <code>item</code>, <code>model</code>,
-<code>score</code>, and, when supplied, <code>cluster</code> and <code>sample</code>.</p>
+<code>score</code>, and, when supplied, <code>cluster</code> and <code>sample</code>. Missing scores, items,
+models or clusters are an error.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

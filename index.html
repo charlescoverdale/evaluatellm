@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -155,7 +155,7 @@
 <span><span class="fu"><a href="reference/ev_judge_power.html">ev_judge_power</a></span><span class="op">(</span>n_total <span class="op">=</span> <span class="fl">20000</span>, correlation <span class="op">=</span> <span class="fl">0.8</span>, target_se <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> takes judge scores for every item and human labels for a random subset, marked <code>NA</code> elsewhere. It returns an estimate of what a full human evaluation would have found, with valid intervals, and reports how many human labels the result is worth:</p>
 <pre><code><span><span class="co">#&gt;   Your 250 human labels carry the precision of 400.</span></span></code></pre>
-<p>The estimator is tuned so it is never less precise than using the human labels alone, so there is no downside to including a weak judge.</p>
+<p>The estimator is tuned so that, in large samples, it is never less precise than using the human labels alone. Including a useless judge costs a little when labels are few: the variance is about 6 per cent larger at 20 labels and 2 per cent at 50.</p>
 </div>
 <div class="section level2">
 <h2 id="function-reference">Function reference<a class="anchor" aria-label="anchor" href="#function-reference"></a>

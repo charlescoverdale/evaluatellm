@@ -14,6 +14,7 @@ ev_paired(
   model_b = NULL,
   level = 0.95,
   cluster = TRUE,
+  model = NULL,
   ...
 )
 ```
@@ -45,11 +46,22 @@ ev_paired(
   Logical. Use cluster-robust standard errors when a cluster column is
   present. Default `TRUE`.
 
+- model:
+
+  Column identifying the model, when `data` is a plain data frame. Leave
+  it out for an
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  object.
+
 - ...:
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 
@@ -67,11 +79,13 @@ difference is `var_A + var_B - 2 * cov(A, B)` rather than
 strongly correlated, the paired standard error is routinely half the
 unpaired one or better, which is the difference between detecting a real
 gain and reporting a null result. The function reports the realised gain
-as `variance_reduction`.
+as `variance_reduction`, the variance an unpaired comparison would have
+had over the variance of this one.
 
 When the data carry a cluster column the standard error of the mean
 difference is cluster-robust, and the test uses `G - 1` degrees of
-freedom.
+freedom. `se_unpaired` is then cluster-robust too, so that
+`variance_reduction` measures the pairing alone.
 
 ## References
 

@@ -13,7 +13,7 @@ and reports how far more sampling can take you."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evaluatellm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,10 @@ standard error. Default <code>c(1, 2, 4, 8, 16, Inf)</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame.</p></dd>
+<dd><p>Passed to <code><a href="as_eval.html">as_eval()</a></code> when <code>data</code> is a plain data frame, to name
+its columns: <code>score = </code>, <code>item = </code> and so on. An argument listed above keeps
+its own meaning, so where <code>model</code> or <code>cluster</code> is one of them, use
+<code><a href="as_eval.html">as_eval()</a></code> first to name that column.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -97,6 +100,8 @@ equal-weighted mean of item means. Its variance is <code>var(item means) / n</co
 which is unbiased whatever <code>k</code> is. The decomposition uses
 <code>E[var(item means)] = var_between + E[var_within / k]</code>, so</p>
 <p><code>var_between = var(item means) - mean(var_within / k)</code></p>
+<p>An item with a single response shows no spread of its own, so it is given the
+average <code>var_within</code> of the other items.</p>
 <p>The practical consequence is that more responses per question buys precision
 only against the within-question term, and there is a floor at
 <code>sqrt(var_between / n)</code> that no amount of resampling can beat. Reaching below

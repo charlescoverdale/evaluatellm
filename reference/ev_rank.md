@@ -39,7 +39,11 @@ ev_rank(data, R = 2000, level = 0.95, higher_better = TRUE, seed = NULL, ...)
 
   Passed to
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame.
+  when `data` is a plain data frame, to name its columns: `score = `,
+  `item = ` and so on. An argument listed above keeps its own meaning,
+  so where `model` or `cluster` is one of them, use
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
+  first to name that column.
 
 ## Value
 
@@ -71,6 +75,10 @@ Clusters are resampled whole where a cluster column exists, matching the
 dependence structure that
 [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
 handles analytically.
+
+Models are compared on the questions all of them answered. Other
+questions are left out with a warning, so one model with few answers
+changes the scores reported for the rest.
 
 ## References
 
