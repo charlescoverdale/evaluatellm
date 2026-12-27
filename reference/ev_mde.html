@@ -81,7 +81,9 @@ combined with a positive <code>icc</code>.</p></dd>
 
 <dt id="arg-correlation">correlation<a class="anchor" aria-label="anchor" href="#arg-correlation"></a></dt>
 <dd><p>Expected correlation between the two models' item scores.
-Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which is conservative.</p></dd>
+Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which is conservative when the true
+correlation is positive. A value that two pass or fail scores with those
+averages cannot reach is an error.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
@@ -143,7 +145,7 @@ equivalent" from "this evaluation was too small to tell".</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   A true difference below 0.0441 will usually be missed.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Same questions, but clustered 8 to a passage: the MDE nearly doubles</span></span></span>
+<span class="r-in"><span><span class="co"># Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large</span></span></span>
 <span class="r-in"><span><span class="fu">ev_mde</span><span class="op">(</span>n_items <span class="op">=</span> <span class="fl">500</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.7</span>,</span></span>
 <span class="r-in"><span>       icc <span class="op">=</span> <span class="fl">0.25</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

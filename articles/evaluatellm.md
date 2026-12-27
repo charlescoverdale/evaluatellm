@@ -44,14 +44,20 @@ e
 #>   clusters 50
 ```
 
-Declaring `cluster` is the single most consequential argument in the
-package. Everything downstream uses it.
+If your questions come in groups, always declare `cluster`.
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
+[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md),
+[`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.md)
+and
+[`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.md)
+then allow for it.
 
 ## Scoring one model
 
 ``` r
 
-ev_score(e, "new")
+robust <- ev_score(e, "new")
+robust
 #> 
 #> Evaluation score: new
 #> 
@@ -65,13 +71,14 @@ ev_score(e, "new")
 #>   Cluster-robust standard error, t on 49 df.
 ```
 
-The design effect says the cluster-robust standard error is three times
-the variance of the naive one. Turning the cluster correction off shows
+The design effect says that the variance is 3 times what it would be if
+the questions were independent. Turning the cluster correction off shows
 what would otherwise have been reported:
 
 ``` r
 
-ev_score(e, "new", cluster = FALSE)
+naive <- ev_score(e, "new", cluster = FALSE)
+naive
 #> 
 #> Evaluation score: new
 #> 
@@ -83,7 +90,8 @@ ev_score(e, "new", cluster = FALSE)
 #>   Independent standard error, t on 399 df.
 ```
 
-Same estimate, an interval roughly 40 per cent too narrow.
+The estimate is the same and the interval is 44 per cent narrower, which
+is too narrow.
 [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
 breaks this down further, and
 [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md)
@@ -123,10 +131,10 @@ ev_paired(e, model_a = "new", model_b = "old")
 ```
 
 Two things are worth reading here. The correlation between the models’
-item scores drives the variance reduction from pairing: the more alike
-the models, the more pairing buys. And the difference is far less
-affected by clustering than the level was, because taking the difference
-has already removed the passage difficulty both models faced.
+item scores drives the variance reduction from pairing: the higher it
+is, the more pairing buys. And the difference is far less affected by
+clustering than the level was, because taking the difference has already
+removed the passage difficulty both models faced.
 
 For models run on different question sets,
 [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
@@ -155,9 +163,9 @@ ev_mde(n_items = 400, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #>   A true difference below 0.0833 will usually be missed.
 ```
 
-Four hundred clustered questions cannot resolve a two point gap. A null
-result from this evaluation would say nothing about the models. To find
-the size that would work:
+Four hundred clustered questions cannot resolve a two point gap. If this
+evaluation found no difference, that would say little about the models.
+To find the size that would work:
 
 ``` r
 
@@ -234,8 +242,8 @@ more questions.
 
 ## Evaluations graded by a model judge
 
-A judge is cheap and biased. Bias does not shrink as you grade more
-items, so measure it first.
+A judge is cheap but can be biased. Bias does not shrink as you grade
+more items, so measure it first.
 
 ``` r
 
@@ -263,19 +271,18 @@ ev_judge_agreement(judge_pilot, truth)
 #>   Correct it with ev_judge_debias() rather than reprompting.
 ```
 
-Read the kappa rather than the raw agreement, and take the McNemar test
-seriously: a judge whose errors run one way is putting that error into
-every score it grades.
+Raw agreement can be high by chance, which kappa allows for. The McNemar
+test asks whether the judge’s errors run one way. If they do, every
+score it grades carries that error.
 
-The fix is not a better prompt. Grade everything with the judge, label a
-random subset by hand, and combine them.
+To correct for it, grade everything with the judge, label a random
+subset by hand, and combine them.
 
 ``` r
 
 n_total <- 5000
 truth_all <- rbinom(n_total, 1, 0.62)
-judge <- ifelse(runif(n_total) < 0.87, truth_all, 1 - truth_all)
-judge[truth_all == 0 & runif(n_total) < 0.15] <- 1
+judge <- rbinom(n_total, 1, ifelse(truth_all == 1, 0.95, 0.35))
 
 gold <- rep(NA_real_, n_total)
 labelled <- sample(n_total, 250)
@@ -285,25 +292,25 @@ ev_judge_debias(judge, gold)
 #> 
 #> Prediction-powered evaluation score
 #> 
-#>   Estimate     0.6055  [0.5644, 0.6465]
-#>   Std. error   0.0209
+#>   Estimate     0.6367  [0.5888, 0.6846]
+#>   Std. error   0.0243  (t on 248 df)
 #> 
 #>   For comparison:
-#>     humans only    0.6200  (SE 0.0308)
-#>     judge only     0.6290  (biased by 0.0280)
+#>     humans only    0.6440  (SE 0.0303)
+#>     judge only     0.7170  (biased by 0.0840)
 #> 
 #>   Items        5000 judged, 250 human-labelled
-#>   Lambda       0.726 (tuned)
-#>   Correlation  0.752
+#>   Lambda       0.629 (tuned)
+#>   Correlation  0.616
 #> 
-#>   Your 250 human labels carry the precision of 539.
+#>   Your 250 human labels carry the precision of 389.
 ```
 
-The estimator is unbiased for any tuning constant, so no assumption
-about judge quality is being smuggled in, and with more than a few dozen
-labels the default tuning is not noticeably less precise than ignoring
-the judge, even when the judge is useless. To size the labelling budget
-in advance:
+The estimator is unbiased for any fixed tuning constant `lambda`, so it
+assumes nothing about how good the judge is. The default picks `lambda`
+from the data. With 50 labels or more, that costs at most about 2 per
+cent more variance than ignoring the judge, even when the judge is
+useless. To size the labelling budget in advance:
 
 ``` r
 
@@ -345,17 +352,17 @@ ev_multi(suite)
 #> Benchmark suite: 6 tasks
 #> 
 #>   task    estimate       95% CI        p     p.adj
-#>   task_1   -0.0040  [-0.0901, 0.0821]   0.927  1.000
-#>   task_2    0.0480  [-0.0299, 0.1259]   0.226  1.000
-#>   task_3    0.0000  [-0.0850, 0.0850]   1.000  1.000
-#>   task_4    0.0040  [-0.0713, 0.0793]   0.917  1.000
-#>   task_5    0.0680  [-0.0060, 0.1420]   0.071  0.429
-#>   task_6    0.0360  [-0.0455, 0.1175]   0.385  1.000
+#>   task_1    0.0880  [0.0052, 0.1708]    0.037  0.224
+#>   task_2   -0.0040  [-0.0879, 0.0799]   0.925  1.000
+#>   task_3    0.0400  [-0.0356, 0.1156]   0.298  1.000
+#>   task_4    0.0120  [-0.0696, 0.0936]   0.772  1.000
+#>   task_5    0.0200  [-0.0646, 0.1046]   0.642  1.000
+#>   task_6    0.0600  [-0.0213, 0.1413]   0.147  0.737
 #> 
-#>   Adjustment    holm (0 of 6 survive, 0 nominal)
+#>   Adjustment    holm (0 of 6 survive, 1 nominal)
 #> 
-#>   Pooled        0.0273  [-0.0050, 0.0597] (p = 0.097)
-#>   Heterogeneity Q = 2.78 on 5 df (p = 0.735), I2 = 0%
+#>   Pooled        0.0364  [0.0033, 0.0695] (p = 0.031)
+#>   Heterogeneity Q = 3.23 on 5 df (p = 0.664), I2 = 0%
 ```
 
 For leaderboards,
@@ -378,4 +385,4 @@ draws them.
 ev_plot(suite, reference = 0, xlab = "accuracy gain")
 ```
 
-![](evaluatellm_files/figure-html/unnamed-chunk-14-1.png)
+![](evaluatellm_files/figure-html/unnamed-chunk-15-1.png)

@@ -65,7 +65,8 @@ the evaluation needs.</p>
 
 
 <dl><dt id="arg-delta">delta<a class="anchor" aria-label="anchor" href="#arg-delta"></a></dt>
-<dd><p>The difference worth detecting, on the score scale.</p></dd>
+<dd><p>The difference worth detecting, on the score scale: 0.02 for two
+percentage points of pass or fail scores.</p></dd>
 
 
 <dt id="arg-sd-diff">sd_diff<a class="anchor" aria-label="anchor" href="#arg-sd-diff"></a></dt>
@@ -84,7 +85,9 @@ combined with a positive <code>icc</code>.</p></dd>
 
 <dt id="arg-correlation">correlation<a class="anchor" aria-label="anchor" href="#arg-correlation"></a></dt>
 <dd><p>Expected correlation between the two models' item scores.
-Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which is conservative.</p></dd>
+Used with <code>p_a</code> and <code>p_b</code>. Default <code>0</code>, which is conservative when the true
+correlation is positive. A value that two pass or fail scores with those
+averages cannot reach is an error.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
@@ -130,7 +133,8 @@ the per-question difference, not of the scores, and it is much smaller than
 people expect because the two models face the same questions. The reliable
 way to get it is a pilot run passed through <code><a href="ev_paired.html">ev_paired()</a></code> and handed back here
 as <code>pilot</code>. Failing that, supply <code>p_a</code>, <code>p_b</code> and a correlation for binary
-scoring: a correlation of 0.7 is typical for models of similar capability.</p>
+scoring. The correlation matters: at 0.7 an evaluation needs less than half the
+questions it needs at 0.3. Take it from a pilot if you can.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

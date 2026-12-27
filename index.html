@@ -51,114 +51,157 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>Language model evaluations are experiments, and experiments have standard errors. Almost no published evaluation reports one. <code>evaluatellm</code> supplies the inference: standard errors that respect how questions were sampled, model comparisons that use the pairing you already have, power calculations that tell you whether an evaluation can answer its question before you run it, and prediction-powered estimators that let a small set of human labels correct a large set of model-judge scores.</p>
-<p>It is a pure computation package. It runs no evaluations and calls no APIs: give it scores from any harness and it gives you the statistics.</p>
+<p>Standard errors, comparisons and sample sizes for language model evaluations.</p>
+<p>An evaluation is an experiment, and its score has a standard error. Few benchmarks report one: in a review of 445, <a href="https://doi.org/10.48550/arXiv.2511.04703" class="external-link">Bean et al. (2025)</a> found that 16 per cent used uncertainty estimates or statistical tests to compare results. <code>evaluatellm</code> works them out. It runs no evaluations and calls no APIs. You give it scores from any harness, and it gives you the statistics.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"evaluatellm"</span><span class="op">)</span></span></code></pre></div>
-<p>Development version:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"evaluatellm"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Development version</span></span>
+<span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"charlescoverdale/evaluatellm"</span><span class="op">)</span></span></code></pre></div>
+<p>This page describes the development version. The version on CRAN has faults that <a href="https://github.com/charlescoverdale/evaluatellm/blob/main/NEWS.md" class="external-link">NEWS</a> lists.</p>
 </div>
 <div class="section level2">
-<h2 id="the-problem-in-one-number">The problem in one number<a class="anchor" aria-label="anchor" href="#the-problem-in-one-number"></a>
+<h2 id="why-it-matters">Why it matters<a class="anchor" aria-label="anchor" href="#why-it-matters"></a>
 </h2>
-<p>Reading comprehension evaluations ask several questions about each passage. Those questions are not independent draws, so the usual standard error is wrong. Across 1,500 simulated evaluations of 30 passages with 10 questions each, nominal 95 per cent intervals actually covered the true value:</p>
+<p>Reading comprehension evaluations ask several questions about each passage. Those questions are not independent draws, so the usual standard error is too small.</p>
+<p>We simulated 1,500 evaluations of 30 passages with 10 questions each, where passages differ in difficulty, and counted how often a 95 per cent interval held the true score:</p>
 <table class="table">
 <colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
+<col width="52%">
+<col width="30%">
+<col width="17%">
 </colgroup>
 <thead><tr>
 <th>Method</th>
-<th>Coverage</th>
+<th>Held the true score</th>
 <th>Mean width</th>
 </tr></thead>
 <tbody>
 <tr>
-<td>Cluster-robust (<code>ev_score</code> with a cluster column)</td>
-<td><strong>95.1%</strong></td>
-<td>0.191</td>
+<td>
+<code><a href="reference/ev_score.html">ev_score()</a></code> with a cluster column</td>
+<td><strong>94.5%</strong></td>
+<td>0.196</td>
 </tr>
 <tr>
-<td>Ignoring clustering</td>
-<td><strong>74.5%</strong></td>
-<td>0.112</td>
+<td>Ignoring the passages</td>
+<td><strong>72.1%</strong></td>
+<td>0.107</td>
 </tr>
 </tbody>
 </table>
-<p>One evaluation in four was reporting an interval that did not contain the answer.</p>
 </div>
 <div class="section level2">
-<h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
+<h2 id="use">Use<a class="anchor" aria-label="anchor" href="#use"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p>Two models answer the same 400 questions, eight on each of 50 passages.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/evaluatellm/">evaluatellm</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">results</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">q</span>, model <span class="op">=</span> <span class="va">model</span>, cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">passage_difficulty</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">0</span>, <span class="fl">1.3</span><span class="op">)</span></span>
+<span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>question <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">400</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span>,</span>
+<span>                       stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">results</span><span class="op">$</span><span class="va">passage</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">question</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">8</span> <span class="op">+</span> <span class="fl">1</span></span>
+<span><span class="va">skill</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>new <span class="op">=</span> <span class="fl">0.95</span>, old <span class="op">=</span> <span class="fl">0.72</span><span class="op">)</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">model</span><span class="op">]</span></span>
+<span><span class="va">results</span><span class="op">$</span><span class="va">correct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">800</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">skill</span> <span class="op">-</span> <span class="va">passage_difficulty</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">passage</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
+<span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">results</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">question</span>, model <span class="op">=</span> <span class="va">model</span>,</span>
+<span>             cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">e</span>, <span class="st">"new"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Evaluation score: new</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt;   Estimate   0.6950</span></span>
-<span><span class="co">#&gt;   Std. error 0.0401</span></span>
-<span><span class="co">#&gt;   95% CI     [0.6144, 0.7756]</span></span>
-<span><span class="co">#&gt;</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Estimate   0.6925</span></span>
+<span><span class="co">#&gt;   Std. error 0.0347</span></span>
+<span><span class="co">#&gt;   95% CI     [0.6228, 0.7622]</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Items      400</span></span>
 <span><span class="co">#&gt;   Clusters   50</span></span>
-<span><span class="co">#&gt;   Design eff 3.03 (SE is 1.74x the independent estimate)</span></span>
+<span><span class="co">#&gt;   Design eff 2.25 (SE is 1.50x the independent estimate)</span></span>
 <span><span class="co">#&gt;   Cluster-robust standard error, t on 49 df.</span></span></code></pre></div>
-<p>Comparing two models uses the pairing automatically:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">e</span>, model_a <span class="op">=</span> <span class="st">"new"</span>, model_b <span class="op">=</span> <span class="st">"old"</span><span class="op">)</span></span>
+<p>Comparing the two models uses the fact that they answered the same questions:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gain</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">e</span>, model_a <span class="op">=</span> <span class="st">"new"</span>, model_b <span class="op">=</span> <span class="st">"old"</span><span class="op">)</span></span>
+<span><span class="va">gain</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Paired comparison: new vs old</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt;   new  0.6950</span></span>
-<span><span class="co">#&gt;   old  0.6350</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt;   Difference   0.0600  [-0.0035, 0.1235] (p = 0.063)</span></span>
-<span><span class="co">#&gt;   Std. error   0.0316  (cluster-robust, 50 clusters)</span></span>
-<span><span class="co">#&gt;   t = 1.899 on 49 df</span></span></code></pre></div>
-<p>Run the same comparison without the cluster column and it reports <code>0.0600 [0.0000, 0.1200], p = 0.050</code>. The naive analysis clears the bar and the honest one does not. Note also that clustering inflates the standard error on the <em>level</em> by 1.74 times but the <em>difference</em> by much less, because pairing has already removed the passage difficulty both models faced.</p>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   new  0.6925</span></span>
+<span><span class="co">#&gt;   old  0.6225</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Difference   0.0700  [0.0162, 0.1238] (p = 0.012)</span></span>
+<span><span class="co">#&gt;   Std. error   0.0268  (cluster-robust, 50 clusters)</span></span>
+<span><span class="co">#&gt;   t = 2.615 on 49 df</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Items        400</span></span>
+<span><span class="co">#&gt;   Correlation  0.286</span></span>
+<span><span class="co">#&gt;   Pairing cut the variance by 3.9x versus an unpaired comparison</span></span>
+<span><span class="co">#&gt;   (unpaired SE would be 0.0531).</span></span></code></pre></div>
+<p>Because questions share passages, the standard error of the score is 1.50 times what it would otherwise be. The interval for the difference is above zero, so on questions like these the new model does better. How much better is much less clear.</p>
 </div>
 <div class="section level2">
 <h2 id="before-you-run-an-evaluation">Before you run an evaluation<a class="anchor" aria-label="anchor" href="#before-you-run-an-evaluation"></a>
 </h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/ev_mde.html">ev_mde</a></span><span class="op">(</span>n_items <span class="op">=</span> <span class="fl">500</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>       icc <span class="op">=</span> <span class="fl">0.25</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mde</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ev_mde.html">ev_mde</a></span><span class="op">(</span>n_items <span class="op">=</span> <span class="fl">500</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>              icc <span class="op">=</span> <span class="fl">0.05</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<span><span class="va">mde</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Minimum detectable effect</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   MDE            0.0742</span></span>
+<span><span class="co">#&gt;   MDE            0.0671</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Questions      500 (effective 182)</span></span>
-<span><span class="co">#&gt;   SD of diff     0.3515 (binary scores)</span></span>
+<span><span class="co">#&gt;   Questions      500 (effective 370)</span></span>
+<span><span class="co">#&gt;   SD of diff     0.4537 (binary scores)</span></span>
 <span><span class="co">#&gt;   Power          80%</span></span>
 <span><span class="co">#&gt;   Alpha          0.05 two-sided</span></span>
 <span><span class="co">#&gt;   Test           paired t on 62 df</span></span>
-<span><span class="co">#&gt;   Design effect  2.75</span></span>
+<span><span class="co">#&gt;   Design effect  1.35</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   A true difference below 0.0742 will usually be missed.</span></span></code></pre></div>
-<p>Five hundred clustered questions cannot detect a two point gain. Reporting a null result from that evaluation says nothing about the models. Report the minimum detectable effect alongside it, or run <code><a href="reference/ev_power.html">ev_power()</a></code> first and buy enough questions.</p>
+<span><span class="co">#&gt;   A true difference below 0.0671 will usually be missed.</span></span></code></pre></div>
+<p>Five hundred questions like these cannot detect a gain of two points. If the two models come out level, that says little about them. <code><a href="reference/ev_power.html">ev_power()</a></code> gives the number of questions that would be enough. The correlation and <code>icc</code> here are guesses: take both from a pilot with <code><a href="reference/ev_paired.html">ev_paired()</a></code> and <code><a href="reference/ev_icc.html">ev_icc()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="model-judges">Model judges<a class="anchor" aria-label="anchor" href="#model-judges"></a>
 </h2>
-<p>A judge that is biased stays biased however many items it grades. Measure it, then correct it:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/ev_judge_agreement.html">ev_judge_agreement</a></span><span class="op">(</span><span class="va">judge</span>, <span class="va">human</span><span class="op">)</span>     <span class="co"># accuracy, Cohen's kappa, McNemar bias test</span></span>
-<span><span class="fu"><a href="reference/ev_judge_debias.html">ev_judge_debias</a></span><span class="op">(</span><span class="va">judge</span>, <span class="va">gold</span><span class="op">)</span>         <span class="co"># prediction-powered estimate</span></span>
-<span><span class="fu"><a href="reference/ev_judge_power.html">ev_judge_power</a></span><span class="op">(</span>n_total <span class="op">=</span> <span class="fl">20000</span>, correlation <span class="op">=</span> <span class="fl">0.8</span>, target_se <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> takes judge scores for every item and human labels for a random subset, marked <code>NA</code> elsewhere. It returns an estimate of what a full human evaluation would have found, with valid intervals, and reports how many human labels the result is worth:</p>
-<pre><code><span><span class="co">#&gt;   Your 250 human labels carry the precision of 400.</span></span></code></pre>
-<p>The estimator is tuned so that, in large samples, it is never less precise than using the human labels alone. Including a useless judge costs a little when labels are few: the variance is about 6 per cent larger at 20 labels and 2 per cent at 50.</p>
+<p>A judge with a bias keeps it however many items it grades. Measure the bias, then correct it with a random sample of human labels:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
+<span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">1</span>, <span class="fl">0.62</span><span class="op">)</span></span>
+<span><span class="co"># A generous judge: it passes 30% of wrong answers and fails 5% of right ones</span></span>
+<span><span class="va">judge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">truth</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fl">0.95</span>, <span class="fl">0.30</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">human</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">5000</span><span class="op">)</span>                           <span class="co"># people label 250 at random</span></span>
+<span><span class="va">labelled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">250</span><span class="op">)</span></span>
+<span><span class="va">human</span><span class="op">[</span><span class="va">labelled</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">truth</span><span class="op">[</span><span class="va">labelled</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ev_judge_debias.html">ev_judge_debias</a></span><span class="op">(</span><span class="va">judge</span>, <span class="va">human</span><span class="op">)</span></span>
+<span><span class="va">fixed</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prediction-powered evaluation score</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Estimate     0.6288  [0.5844, 0.6731]</span></span>
+<span><span class="co">#&gt;   Std. error   0.0225  (t on 248 df)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   For comparison:</span></span>
+<span><span class="co">#&gt;     humans only    0.6360  (SE 0.0305)</span></span>
+<span><span class="co">#&gt;     judge only     0.7022  (biased by 0.0760)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Items        5000 judged, 250 human-labelled</span></span>
+<span><span class="co">#&gt;   Lambda       0.700 (tuned)</span></span>
+<span><span class="co">#&gt;   Correlation  0.694</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Your 250 human labels carry the precision of 459.</span></span></code></pre></div>
+<p>People would have given these 5,000 answers a pass rate of 0.617.</p>
+<p><code><a href="reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> compares judge and human labels directly, and <code><a href="reference/ev_judge_power.html">ev_judge_power()</a></code> says how many human labels to buy.</p>
 </div>
 <div class="section level2">
-<h2 id="function-reference">Function reference<a class="anchor" aria-label="anchor" href="#function-reference"></a>
+<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -168,7 +211,7 @@
 <tbody>
 <tr>
 <td><code><a href="reference/as_eval.html">as_eval()</a></code></td>
-<td>Build the evaluation object</td>
+<td>Name the columns that hold scores, questions, models and clusters</td>
 </tr>
 <tr>
 <td><code><a href="reference/ev_score.html">ev_score()</a></code></td>
@@ -178,15 +221,15 @@
 <td>
 <code><a href="reference/ev_cluster.html">ev_cluster()</a></code>, <code><a href="reference/ev_icc.html">ev_icc()</a></code>
 </td>
-<td>Cluster-robust inference, design effect, intra-cluster correlation</td>
+<td>Effect of clustering, and the correlation within clusters</td>
 </tr>
 <tr>
 <td><code><a href="reference/ev_resample.html">ev_resample()</a></code></td>
-<td>Split between-item variance from response sampling noise</td>
+<td>Split differences between questions from noise between responses</td>
 </tr>
 <tr>
 <td><code><a href="reference/ev_bootstrap.html">ev_bootstrap()</a></code></td>
-<td>Cluster bootstrap for statistics that are not means</td>
+<td>Intervals for statistics that are not means</td>
 </tr>
 <tr>
 <td>
@@ -196,11 +239,11 @@
 </tr>
 <tr>
 <td><code><a href="reference/ev_variance_reduction.html">ev_variance_reduction()</a></code></td>
-<td>Control variate from a reference model</td>
+<td>Use a reference model whose true score is known</td>
 </tr>
 <tr>
 <td><code><a href="reference/ev_multi.html">ev_multi()</a></code></td>
-<td>Multiplicity adjustment, pooling and heterogeneity across a suite</td>
+<td>Adjust for testing many tasks, and pool them</td>
 </tr>
 <tr>
 <td>
@@ -209,22 +252,16 @@
 <td>Size an evaluation, or find what it can detect</td>
 </tr>
 <tr>
-<td><code><a href="reference/ev_judge_agreement.html">ev_judge_agreement()</a></code></td>
-<td>Judge against a human gold standard</td>
-</tr>
-<tr>
-<td><code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code></td>
-<td>Prediction-powered inference for judge-scored evaluations</td>
-</tr>
-<tr>
-<td><code><a href="reference/ev_judge_power.html">ev_judge_power()</a></code></td>
-<td>Size the human labelling budget</td>
+<td>
+<code><a href="reference/ev_judge_agreement.html">ev_judge_agreement()</a></code>, <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code>, <code><a href="reference/ev_judge_power.html">ev_judge_power()</a></code>
+</td>
+<td>Check and correct a model judge</td>
 </tr>
 <tr>
 <td>
 <code><a href="reference/ev_rank.html">ev_rank()</a></code>, <code><a href="reference/ev_elo.html">ev_elo()</a></code>
 </td>
-<td>Leaderboards with rank intervals and Bradley-Terry ratings</td>
+<td>Leaderboards with intervals, and Bradley-Terry ratings</td>
 </tr>
 <tr>
 <td>
@@ -236,85 +273,45 @@
 </table>
 </div>
 <div class="section level2">
-<h2 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
+<h2 id="how-it-is-tested">How it is tested<a class="anchor" aria-label="anchor" href="#how-it-is-tested"></a>
 </h2>
-<p>Every analytic result is checked against an independent implementation or a simulation in the test suite:</p>
 <ul>
 <li>
-<code><a href="reference/ev_score.html">ev_score()</a></code>, <code><a href="reference/ev_paired.html">ev_paired()</a></code> and <code><a href="reference/ev_unpaired.html">ev_unpaired()</a></code> reproduce <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code> to machine precision, including Welch degrees of freedom.</li>
+<code><a href="reference/ev_score.html">ev_score()</a></code>, <code><a href="reference/ev_paired.html">ev_paired()</a></code> and <code><a href="reference/ev_unpaired.html">ev_unpaired()</a></code> give the same answers as <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test()</a></code>, and <code><a href="reference/ev_power.html">ev_power()</a></code> and <code><a href="reference/ev_mde.html">ev_mde()</a></code> the same as <code><a href="https://rdrr.io/r/stats/power.t.test.html" class="external-link">power.t.test()</a></code>, when nothing is clustered.</li>
 <li>
-<code><a href="reference/ev_cluster.html">ev_cluster()</a></code> reproduces <code>sandwich::vcovCL(type = "HC0", cadjust = TRUE)</code> exactly.</li>
-<li>Cohen’s kappa uses the Fleiss, Cohen and Everitt (1969) asymptotic variance, checked against a bootstrap.</li>
+<code><a href="reference/ev_cluster.html">ev_cluster()</a></code> gives the same answer as <code>sandwich::vcovCL(type = "HC0", cadjust = TRUE)</code>.</li>
 <li>
-<code><a href="reference/ev_resample.html">ev_resample()</a></code> recovers a known between and within variance decomposition.</li>
-<li>
-<code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> is checked over 300 replications for unbiasedness, standard error accuracy and interval coverage.</li>
-<li>
-<code><a href="reference/ev_power.html">ev_power()</a></code> and <code><a href="reference/ev_mde.html">ev_mde()</a></code> reproduce <code><a href="https://rdrr.io/r/stats/power.t.test.html" class="external-link">stats::power.t.test()</a></code> exactly when there is no clustering.</li>
-<li>The Bradley-Terry gap standard error matches a direct refit with the other model as the reference level.</li>
+<code><a href="reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> gives the interval of a regression prediction from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
+<li>The standard error of kappa (Fleiss, Cohen and Everitt 1969) is checked against a bootstrap, and <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> by simulation.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
+<h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
-<p><strong>The interval for a pass rate fails near 0 and 1.</strong> Following Miller (2024), standard errors and intervals use the central limit theorem on the t distribution. That holds for mid-range scores but not near the boundary, which is where frontier models now score. In simulation, a nominal 95 per cent interval for a pass rate of 0.95 on 100 items covered the truth 87.9 per cent of the time, and for 0.99 on 500 items 88.1 per cent. A Wilson interval covered 96.6 per cent in both cases. For binary scores near the boundary, report a Wilson interval alongside, for example <code>prop.test(sum(x), length(x), correct = FALSE)$conf.int</code>. A slice where every item passes collapses the interval to a point, and very few clusters can push it outside [0, 1]: both warn.</p>
-<p><strong>Cluster-robust inference needs many clusters, and more when they are uneven.</strong> The asymptotics are in the number of clusters, not items. With clusters of unequal size, the cluster-robust standard error on G - 1 degrees of freedom covered about 88 per cent with 5 to 12 clusters, 90 per cent with 20 and 93 per cent with 40, where a wild cluster bootstrap held 95 per cent throughout. With fewer than about 40 clusters, or very uneven ones, check the interval with a small-sample method such as CR2 from <a href="https://CRAN.R-project.org/package=clubSandwich" class="external-link">clubSandwich</a> or a wild cluster bootstrap. <code><a href="reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="reference/ev_resample.html">ev_resample()</a></code> and <code><a href="reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> do not use the cluster column and warn when one is present; <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> takes plain vectors and assumes independent items.</p>
-<p><strong>Leaderboard ranks are descriptive near ties.</strong> Bootstrap rank intervals are not valid confidence sets when models are tied or nearly so, and <code>p_best</code> flatters whichever model leads in the sample: with three models tied for first it averages about 0.66 for the observed leader, not one third. Test a specific claim with <code><a href="reference/ev_paired.html">ev_paired()</a></code> and adjust for the number of pairs with <code><a href="reference/ev_multi.html">ev_multi()</a></code>.</p>
-<p><strong>Prediction-powered inference assumes the labelled subset is random.</strong> If the human-labelled items were chosen because they looked hard, or interesting, or were the first 200 in the file, <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> will produce a confident answer to the wrong question. The guarantee comes from the sampling design, which the package cannot check.</p>
-<p><strong>Judge agreement is not judge accuracy.</strong> High kappa between a model judge and a human means they agree, including where they are both wrong in the same direction. It is a necessary condition for trusting a judge, not a sufficient one.</p>
-<p><strong>The package does not run evaluations.</strong> It takes scores that already exist. Anything about prompting, sampling temperature, or harness configuration is out of scope and upstream of everything here.</p>
+<p><strong>Pass rates near 0 and 1.</strong> Standard errors and intervals follow Miller (2024) in using the central limit theorem, which fails near the ends of the scale. A 95 per cent interval for a pass rate of 0.95 on 100 questions holds the truth 87.7 per cent of the time, and for 0.99 on 500 questions 87.1 per cent. A Wilson interval holds it 96.6 and 96.2 per cent. Near the ends, use <code>prop.test(sum(x), length(x), correct = FALSE)$conf.int</code>.</p>
+<p><strong>Few or uneven clusters.</strong> Precision depends on the number of clusters, not of questions. In simulations with clusters of very different sizes, 95 per cent intervals covered about 88 per cent with 5 to 12 clusters, 90 with 20 and 93 with 40. Below about 40 clusters, check against <a href="https://CRAN.R-project.org/package=clubSandwich" class="external-link">clubSandwich</a>. <code><a href="reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="reference/ev_resample.html">ev_resample()</a></code> and <code><a href="reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> ignore the cluster column and warn when there is one. <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> assumes independent items.</p>
+<p><strong>Close rankings.</strong> Rank intervals from <code><a href="reference/ev_rank.html">ev_rank()</a></code> are not valid confidence sets when models are nearly tied, and <code>p_best</code> favours whichever model leads in the sample. Test the pair with <code><a href="reference/ev_paired.html">ev_paired()</a></code> before saying that one beats another.</p>
+<p><strong>Human labels must be random.</strong> If people labelled the cases that looked hard, <code><a href="reference/ev_judge_debias.html">ev_judge_debias()</a></code> gives a confident wrong answer, and it cannot tell.</p>
 </div>
 <div class="section level2">
-<h2 id="working-with-other-tools">Working with other tools<a class="anchor" aria-label="anchor" href="#working-with-other-tools"></a>
+<h2 id="scores-from-other-tools">Scores from other tools<a class="anchor" aria-label="anchor" href="#scores-from-other-tools"></a>
 </h2>
-<p><code>evaluatellm</code> consumes scores, so it sits downstream of whatever produced them. The <a href="https://vitals.tidyverse.org/" class="external-link">vitals</a> package runs evaluations in R. Its built-in scorers return an ordered factor (<code>I</code>, <code>P</code>, <code>C</code> for incorrect, partial and correct), so convert it to a number first:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p><a href="https://vitals.tidyverse.org/" class="external-link">vitals</a> runs evaluations in R. Its scorers return an ordered factor (<code>I</code>, <code>P</code> and <code>C</code> for incorrect, partial and correct), so turn it into numbers first:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="va">task</span><span class="op">$</span><span class="fu">get_samples</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">s</span><span class="op">$</span><span class="va">correct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>I <span class="op">=</span> <span class="fl">0</span>, P <span class="op">=</span> <span class="fl">0.5</span>, C <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">score</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">s</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">id</span><span class="op">)</span>   <span class="co"># add sample = epoch if epochs &gt; 1</span></span></code></pre></div>
-<p>Scores exported from Inspect, lm-eval-harness or a bespoke pipeline work the same way once they are numeric or logical.</p>
-</div>
-<div class="section level2">
-<h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Package</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><a href="https://github.com/charlescoverdale/predictset" class="external-link"><code>predictset</code></a></td>
-<td>Conformal prediction intervals</td>
-</tr>
-<tr>
-<td><a href="https://github.com/charlescoverdale/aieconindex" class="external-link"><code>aieconindex</code></a></td>
-<td>Anthropic Economic Index data in R</td>
-</tr>
-<tr>
-<td><a href="https://github.com/charlescoverdale/ivcheck" class="external-link"><code>ivcheck</code></a></td>
-<td>IV diagnostics and LATE-assumption falsification</td>
-</tr>
-</tbody>
-</table>
+<p>Scores from Inspect, lm-evaluation-harness or your own pipeline work in the same way once they are numeric or logical.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. <a href="https://doi.org/10.48550/arXiv.2411.00640" class="external-link uri">https://doi.org/10.48550/arXiv.2411.00640</a></p>
-<p>Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T. (2023). Prediction-powered inference. <em>Science</em>. <a href="https://doi.org/10.1126/science.adi6000" class="external-link uri">https://doi.org/10.1126/science.adi6000</a></p>
-<p>Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient Prediction-Powered Inference. <em>The Annals of Applied Statistics</em>, 20(3), 2235-2252. <a href="https://doi.org/10.1214/26-AOAS2215" class="external-link uri">https://doi.org/10.1214/26-AOAS2215</a></p>
-<p>Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block Designs: I. The Method of Paired Comparisons. <em>Biometrika</em>. <a href="https://doi.org/10.2307/2334029" class="external-link uri">https://doi.org/10.2307/2334029</a></p>
-<p>Fleiss, J. L., Cohen, J., and Everitt, B. S. (1969). Large sample standard errors of kappa and weighted kappa. <em>Psychological Bulletin</em>.</p>
-</div>
-<div class="section level2">
-<h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
-</h2>
-<p>MIT</p>
+<p>Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and Zrnic, T. (2023). Prediction-powered inference. <em>Science</em>, 382(6671). <a href="https://doi.org/10.1126/science.adi6000" class="external-link uri">https://doi.org/10.1126/science.adi6000</a></p>
+<p>Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient prediction-powered inference. <em>The Annals of Applied Statistics</em>, 20(3), 2235-2252. <a href="https://doi.org/10.1214/26-AOAS2215" class="external-link uri">https://doi.org/10.1214/26-AOAS2215</a></p>
+<p>Bean, A. M. et al. (2025). Measuring what Matters: Construct Validity in Large Language Model Benchmarks. <a href="https://doi.org/10.48550/arXiv.2511.04703" class="external-link uri">https://doi.org/10.48550/arXiv.2511.04703</a></p>
+<p>Bradley, R. A. and Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of paired comparisons. <em>Biometrika</em>, 39(3/4), 324. <a href="https://doi.org/10.2307/2334029" class="external-link uri">https://doi.org/10.2307/2334029</a></p>
+<p>Fleiss, J. L., Cohen, J. and Everitt, B. S. (1969). Large sample standard errors of kappa and weighted kappa. <em>Psychological Bulletin</em>, 72(5), 323-327. <a href="https://doi.org/10.1037/h0028106" class="external-link uri">https://doi.org/10.1037/h0028106</a></p>
+<p>Miller, E. (2024). Adding error bars to evals: a statistical approach to language model evaluations. <a href="https://doi.org/10.48550/arXiv.2411.00640" class="external-link uri">https://doi.org/10.48550/arXiv.2411.00640</a></p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -353,10 +350,9 @@
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
 <li><a href="https://CRAN.R-project.org/package=evaluatellm" class="external-link"><img src="https://www.r-pkg.org/badges/version/evaluatellm" alt="CRAN status"></a></li>
+<li><a href="https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://CRAN.R-project.org/package=evaluatellm" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/evaluatellm" alt="CRAN downloads"></a></li>
-<li><a href="https://CRAN.R-project.org/package=evaluatellm" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/evaluatellm" alt="Total Downloads"></a></li>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a></li>
-<li><a href="https://charlescoverdale.github.io/evaluatellm/"><img src="https://img.shields.io/badge/docs-pkgdown-blue.svg" alt="Docs"></a></li>
 </ul>
 </div>
 

@@ -32,7 +32,8 @@ ev_unpaired(
 
 - model_b:
 
-  Name of the second model.
+  Name of the second model. When the data hold two models, either name
+  can be left out.
 
 - level:
 

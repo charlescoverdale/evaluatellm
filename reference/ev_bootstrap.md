@@ -1,4 +1,4 @@
-# Cluster Bootstrap for an Arbitrary Statistic
+# Bootstrap for an Arbitrary Statistic
 
 Resamples items, or whole clusters of items when a cluster column is
 present, and recomputes a user-supplied statistic on each replicate. Use
@@ -38,6 +38,7 @@ ev_bootstrap(
 
   A function taking a numeric vector of item scores and returning a
   single number. Default [`mean()`](https://rdrr.io/r/base/mean.html).
+  Resamples where it returns `NA` are left out, with a warning.
 
 - R:
 
@@ -73,8 +74,13 @@ An `evaluatellm_bootstrap` object with elements `estimate`, `se`,
 ## Details
 
 Resampling clusters rather than items preserves the dependence
-structure, so the resulting interval carries the same protection as
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
+structure. These intervals are still too narrow when there are few
+clusters, because they make no small-sample correction. In simulations
+with equal clusters of 8, the 95% interval for a mean covered 89% of the
+time with 10 clusters, 91% with 20 and 94% with 40, where
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
+covered 94% throughout. With fewer than 20 clusters, or 20 items when
+there are none, the function warns.
 
 ## See also
 
@@ -91,7 +97,7 @@ set.seed(5)
 e <- as_eval(rbeta(300, 6, 3))
 ev_bootstrap(e, statistic = median, R = 500, seed = 1)
 #> 
-#> Cluster bootstrap: model
+#> Bootstrap: model
 #> 
 #>   Estimate   0.6872
 #>   Boot SE    0.0092

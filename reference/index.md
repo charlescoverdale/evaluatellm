@@ -16,7 +16,7 @@
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
   : Variance Decomposition for Repeated Sampling
 - [`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.md)
-  : Cluster Bootstrap for an Arbitrary Statistic
+  : Bootstrap for an Arbitrary Statistic
 
 ## Comparing Models
 

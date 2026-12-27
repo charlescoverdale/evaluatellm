@@ -1,9 +1,8 @@
 # Paired Comparison of Two Models
 
 Tests whether one model outscores another on the same set of questions.
-This is the correct comparison whenever both models were run on the same
-evaluation, and it is materially more powerful than comparing two
-independent means.
+This is the comparison to use whenever both models were run on the same
+evaluation.
 
 ## Usage
 
@@ -35,7 +34,8 @@ ev_paired(
 
 - model_b:
 
-  Name of the second model.
+  Name of the second model. When the data hold two models, either name
+  can be left out.
 
 - level:
 
@@ -75,12 +75,13 @@ An `evaluatellm_paired` object with elements `estimate`, `se`,
 Working with the per-item difference `d_i = score_A - score_B` removes
 the item difficulty that both models face, so the variance of the
 difference is `var_A + var_B - 2 * cov(A, B)` rather than
-`var_A + var_B`. Because model scores on shared questions are usually
-strongly correlated, the paired standard error is routinely half the
-unpaired one or better, which is the difference between detecting a real
-gain and reporting a null result. The function reports the realised gain
-as `variance_reduction`, the variance an unpaired comparison would have
-had over the variance of this one.
+`var_A + var_B`. Miller (2024) expects scores on shared questions to be
+positively correlated, even between unrelated models. With equal
+variances and a correlation of `r`, the paired standard error is
+`sqrt(1 - r)` times the unpaired one: 0.71 times at a correlation of
+0.5, and half at 0.75. The function reports the realised gain as
+`variance_reduction`, the variance an unpaired comparison would have had
+over the variance of this one.
 
 When the data carry a cluster column the standard error of the mean
 difference is cluster-robust, and the test uses `G - 1` degrees of

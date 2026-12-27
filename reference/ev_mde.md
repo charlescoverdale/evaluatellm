@@ -46,7 +46,9 @@ ev_mde(
 - correlation:
 
   Expected correlation between the two models' item scores. Used with
-  `p_a` and `p_b`. Default `0`, which is conservative.
+  `p_a` and `p_b`. Default `0`, which is conservative when the true
+  correlation is positive. A value that two pass or fail scores with
+  those averages cannot reach is an error.
 
 - power:
 
@@ -110,7 +112,7 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #>   A true difference below 0.0441 will usually be missed.
 #> 
 
-# Same questions, but clustered 8 to a passage: the MDE nearly doubles
+# Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
        icc = 0.25, cluster_size = 8)
 #> 

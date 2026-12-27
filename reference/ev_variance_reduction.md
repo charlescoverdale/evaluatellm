@@ -38,7 +38,8 @@ ev_variance_reduction(
 
 - mu_reference:
 
-  The reference model's known mean score on the full question bank.
+  The reference model's known mean score on the full question bank, on
+  the same scale as the scores: 0.63, not 63, for pass or fail grading.
 
 - theta:
 
@@ -76,11 +77,17 @@ accordingly:
 `estimate = mean(y) - theta * (mean(z) - mu_reference)`
 
 The variance-minimising coefficient is `theta = cov(y, z) / var(z)`, and
-the resulting variance is `var(y) * (1 - rho^2) / n`. The adjustment is
-unbiased for any `theta`, so nothing is assumed beyond `mu_reference`
-being correct. Because model scores on shared questions correlate
-strongly, a correlation of 0.8 removes roughly two thirds of the
-variance, which is equivalent to tripling the number of questions.
+in large samples the resulting variance is `var(y) * (1 - rho^2) / n`.
+The adjustment is unbiased for any fixed `theta`, so nothing is assumed
+beyond `mu_reference` being correct. A correlation of 0.8 removes 64% of
+the variance, which is worth 2.8 times as many questions. A correlation
+of 0.5 removes 25%.
+
+When `theta` is estimated the result is the regression of `y` on `z`
+read off at `mu_reference`, and the standard error, on `n - 2` degrees
+of freedom, allows for that estimation. It is the interval that
+`predict(lm(y ~ z), interval = "confidence")` gives. A fixed `theta`
+uses `n - 1`.
 
 `mu_reference` has to come from outside this evaluation: a reference
 model run over the whole bank, or a published score on the full
@@ -112,9 +119,9 @@ ev_variance_reduction(e, model = "new", reference = "ref",
 #> 
 #> Control-variate adjusted score: new
 #> 
-#>   Adjusted     0.6996  [0.6384, 0.7607]
+#>   Adjusted     0.6996  [0.6382, 0.7609]
 #>   Unadjusted   0.7050  (SE 0.0323)
-#>   Std. error   0.0310
+#>   Std. error   0.0311
 #> 
 #>   Reference    ref
 #>     known mean on full bank   0.6300
@@ -122,6 +129,6 @@ ev_variance_reduction(e, model = "new", reference = "ref",
 #>     theta                     0.271 (estimated)
 #>     correlation               0.284
 #> 
-#>   Variance cut 1.09x. 200 items now carry the precision of 218.
+#>   Variance cut 1.08x. 200 items now carry the precision of 216.
 #> 
 ```

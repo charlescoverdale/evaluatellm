@@ -79,7 +79,8 @@ Simultaneous intervals use <code>1 - (1 - level) / k</code>.</p></dd>
     <p>An <code>evaluatellm_multi</code> object with elements <code>tasks</code> (a data frame),
 <code>pooled</code>, <code>pooled_se</code>, <code>pooled_conf_low</code>, <code>pooled_conf_high</code>,
 <code>pooled_p_value</code>, <code>q_statistic</code>, <code>q_p_value</code>, <code>i_squared</code>, <code>n_tasks</code>,
-<code>n_significant</code>, <code>method</code>, and <code>level</code>.</p>
+<code>n_significant</code>, <code>method</code>, and <code>level</code>. The pooled effect and the
+heterogeneity test are <code>NA</code> when the results compare different models.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -94,7 +95,13 @@ rate and is more permissive, appropriate for screening many tasks.</p>
 minimum-variance combination when the tasks estimate a common effect.
 Cochran's Q and <code>i_squared</code> test that assumption: a large <code>i_squared</code> means
 the per-task effects genuinely differ and the pooled number is hiding
-something, so read the per-task rows instead.</p>
+something, so read the per-task rows instead. The pooled interval takes each
+standard error as known. With small tasks it is too narrow: with eight tasks,
+the 95% interval covered 88% of the time at 10 questions a task, 91% at 20 and
+94% at 100.</p>
+<p>Results that compare different pairs of models get adjusted p-values but no
+pooled effect, since an average over different pairs means nothing. The same
+two models taken in opposite directions are an error.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

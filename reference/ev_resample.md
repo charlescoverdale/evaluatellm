@@ -36,8 +36,8 @@ ev_resample(
 
 - k_grid:
 
-  Integer vector of `k` values at which to report the projected standard
-  error. Default `c(1, 2, 4, 8, 16, Inf)`.
+  Numbers of responses per question, 1 or more, at which to report the
+  projected standard error. Default `c(1, 2, 4, 8, 16, Inf)`.
 
 - ...:
 

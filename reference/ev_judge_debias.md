@@ -2,8 +2,7 @@
 
 Combines a large set of judge-scored items with a small set of
 human-labelled items to estimate the score a full human evaluation would
-have produced, with valid confidence intervals. This is
-prediction-powered inference.
+have produced. This is prediction-powered inference.
 
 ## Usage
 
@@ -42,8 +41,8 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 An `evaluatellm_debias` object with elements `estimate`, `se`,
 `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`,
 `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`,
-`n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, and
-`level`.
+`n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`,
+`df`, and `level`.
 
 ## Details
 
@@ -54,16 +53,26 @@ and subtracts the judge's measured error on the human-labelled subset:
 
 `estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)`
 
-This is unbiased for any `lambda`, so no assumption about judge quality
-is being smuggled in. The default tunes `lambda` to minimise variance
+This is unbiased for any fixed `lambda`, so it makes no assumption about
+how good the judge is. The default tunes `lambda` to minimise variance
 (Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is
 never less precise than ignoring the judge and using the human labels
 alone. When the judge is uninformative `lambda` goes to zero and the
 estimator falls back to the human-only mean, though estimating `lambda`
 has a small cost when labels are few: with a useless judge the variance
-is about 6 per cent larger at 20 labels and 2 per cent at 50. When the
-judge is good, a few hundred human labels can carry the precision of
-several thousand.
+is about 6 per cent larger at 20 labels and 2 per cent at 50. With many
+judged items, labels are worth `1 / (1 - r^2)` times their number, where
+`r` is the correlation between judge and human scores: 2.8 times at 0.8
+and 5.3 times at 0.9.
+
+Intervals use the t distribution on the number of human labels less one,
+or less two when `lambda` is tuned, and the standard error allows for
+the tuning. The published interval uses the normal distribution, which
+suits large samples and is too narrow with few labels. In simulations of
+the 95% interval with continuous scores, the normal one covered 88% of
+the time with 10 labels and 93% with 20, and this one 94% and 95%. Pass
+or fail scores with a mean near 0 or 1 need more labels: at a mean of
+0.85 it covered 84% with 20 labels, 91% with 50 and 94% with 100.
 
 The reported `effective_n` is the headline: the number of human labels
 that would have been needed to reach this precision without the judge.
@@ -114,8 +123,8 @@ ev_judge_debias(judge, gold)
 #> 
 #> Prediction-powered evaluation score
 #> 
-#>   Estimate     0.6139  [0.5628, 0.6649]
-#>   Std. error   0.0260
+#>   Estimate     0.6139  [0.5625, 0.6653]
+#>   Std. error   0.0261  (t on 248 df)
 #> 
 #>   For comparison:
 #>     humans only    0.5920  (SE 0.0311)
@@ -125,6 +134,6 @@ ev_judge_debias(judge, gold)
 #>   Lambda       0.533 (tuned)
 #>   Correlation  0.562
 #> 
-#>   Your 250 human labels carry the precision of 357.
+#>   Your 250 human labels carry the precision of 356.
 #> 
 ```

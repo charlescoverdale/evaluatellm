@@ -50,7 +50,8 @@ ev_judge_power(
 
 - sd_judge:
 
-  Standard deviation of the judge scores. Defaults to `sd_gold`.
+  Standard deviation of the judge scores. Defaults to `sd_gold`. It
+  changes `lambda` but not the number of labels.
 
 - pilot:
 
@@ -71,14 +72,14 @@ An `evaluatellm_judge_power` object with elements `n_labels`,
 ## Details
 
 This is the question that actually has a budget attached, since human
-labels are the expensive input. The function evaluates the variance of
-the tuned prediction-powered estimator across candidate label counts and
-returns the smallest one that meets the target, alongside the number of
-labels that would have been needed without a judge.
+labels are the expensive input. With `n` human labels, `N` judged items
+and a correlation of `r`, the variance of the tuned prediction-powered
+estimator is `sd_gold^2 / n * (1 - r^2 * (N - n) / N)`. The function
+returns the smallest `n` that meets the target, alongside the number of
+labels needed without a judge.
 
-A judge correlated at 0.8 with human labels typically cuts the required
-labelling budget by around two thirds. Below about 0.4 the judge is
-barely worth the pipeline.
+With many judged items, a judge correlated at 0.8 with human labels
+saves up to 64% of the labels and one at 0.4 up to 16%.
 
 ## See also
 

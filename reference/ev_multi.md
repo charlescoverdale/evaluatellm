@@ -41,7 +41,8 @@ ev_multi(results, method = "holm", level = 0.95)
 An `evaluatellm_multi` object with elements `tasks` (a data frame),
 `pooled`, `pooled_se`, `pooled_conf_low`, `pooled_conf_high`,
 `pooled_p_value`, `q_statistic`, `q_p_value`, `i_squared`, `n_tasks`,
-`n_significant`, `method`, and `level`.
+`n_significant`, `method`, and `level`. The pooled effect and the
+heterogeneity test are `NA` when the results compare different models.
 
 ## Details
 
@@ -58,7 +59,14 @@ The pooled estimate is inverse-variance weighted, which is the
 minimum-variance combination when the tasks estimate a common effect.
 Cochran's Q and `i_squared` test that assumption: a large `i_squared`
 means the per-task effects genuinely differ and the pooled number is
-hiding something, so read the per-task rows instead.
+hiding something, so read the per-task rows instead. The pooled interval
+takes each standard error as known. With small tasks it is too narrow:
+with eight tasks, the 95% interval covered 88% of the time at 10
+questions a task, 91% at 20 and 94% at 100.
+
+Results that compare different pairs of models get adjusted p-values but
+no pooled effect, since an average over different pairs means nothing.
+The same two models taken in opposite directions are an error.
 
 ## See also
 
