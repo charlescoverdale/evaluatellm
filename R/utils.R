@@ -33,6 +33,26 @@ validate_scores <- function(x, arg = "score") {
   as.numeric(x)
 }
 
+validate_whole <- function(x, arg, min) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < min || x != round(x)) {
+    cli_abort("{.arg {arg}} must be a single whole number of at least {min}.")
+  }
+  x
+}
+
+validate_flag <- function(x, arg) {
+  if (!isTRUE(x) && !isFALSE(x)) cli_abort("{.arg {arg}} must be {.code TRUE} or {.code FALSE}.")
+  x
+}
+
+# A probability typed as a percentage, such as power = 80, is an error.
+validate_prob <- function(x, arg) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x <= 0 || x >= 1) {
+    cli_abort("{.arg {arg}} must be a single number strictly between 0 and 1.")
+  }
+  x
+}
+
 # Cluster-robust variance of a mean (CR1 corrected). Returns the variance,
 # not the standard error.
 crve_mean <- function(score, cluster, correct = TRUE) {

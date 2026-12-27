@@ -73,7 +73,7 @@ test_that("print methods run without error", {
                               model_a = l, model_b = r, winner = w)), "Bradley-Terry")
   expect_output(print(ev_power(delta = 0.02, sd_diff = 0.3)), "Evaluation size")
   expect_output(print(ev_mde(n_items = 500, sd_diff = 0.3)), "Minimum detectable")
-  expect_output(print(ev_bootstrap(e, "a", R = 100)), "bootstrap")
+  expect_output(print(ev_bootstrap(e, "a", R = 100)), "Bootstrap")
   expect_output(print(ev_judge_agreement(rbinom(100, 1, .5), rbinom(100, 1, .5))),
                 "Judge agreement")
   expect_output(print(ev_judge_power(n_total = 5000, correlation = 0.7,

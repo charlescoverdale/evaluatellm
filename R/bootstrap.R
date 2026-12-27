@@ -1,4 +1,4 @@
-#' Cluster Bootstrap for an Arbitrary Statistic
+#' Bootstrap for an Arbitrary Statistic
 #'
 #' Resamples items, or whole clusters of items when a cluster column is present,
 #' and recomputes a user-supplied statistic on each replicate. Use this when the
@@ -6,12 +6,17 @@
 #' in the package do not apply: medians, quantiles, pass rates above a
 #' threshold, or any custom score aggregation.
 #'
-#' Resampling clusters rather than items preserves the dependence structure, so
-#' the resulting interval carries the same protection as [ev_cluster()].
+#' Resampling clusters rather than items preserves the dependence structure.
+#' These intervals are still too narrow when there are few clusters, because they
+#' make no small-sample correction. In simulations with equal clusters of 8, the
+#' 95% interval for a mean covered 89% of the time with 10 clusters, 91% with 20
+#' and 94% with 40, where [ev_cluster()] covered 94% throughout. With fewer than
+#' 20 clusters, or 20 items when there are none, the function warns.
 #'
 #' @inheritParams ev_score
 #' @param statistic A function taking a numeric vector of item scores and
 #'   returning a single number. Default [mean()].
+#'   Resamples where it returns `NA` are left out, with a warning.
 #' @param R Number of bootstrap replicates. Default `2000`.
 #' @param type Interval type, `"percentile"` (default) or `"basic"`.
 #' @param seed Optional integer seed for reproducibility.
@@ -33,10 +38,7 @@ ev_bootstrap <- function(data, model = NULL, statistic = mean, R = 2000,
   level <- validate_level(level)
   type <- match.arg(type)
   if (!is.function(statistic)) cli_abort("{.arg statistic} must be a function.")
-  if (!is.numeric(R) || length(R) != 1L || R < 2) {
-    cli_abort("{.arg R} must be a single number of at least 2.")
-  }
-  R <- as.integer(R)
+  R <- validate_whole(R, "R", 2)
   local_seed(seed)
 
   d <- one_model(x, model)
@@ -67,11 +69,24 @@ ev_bootstrap <- function(data, model = NULL, statistic = mean, R = 2000,
     n_unit <- n
   }
 
+  if (n_unit < 20L) {
+    cli_warn(c(
+      "Only {n_unit} {unit} to resample, so the interval is likely to be too narrow.",
+      i = "For a mean, use {.fn ev_score} or {.fn ev_cluster}."
+    ))
+  }
+  n_bad <- sum(!is.finite(reps))
+  if (n_bad > R - 2L) cli_abort("{.arg statistic} gave no usable value on {n_bad} of {R} resamples.")
+  if (n_bad > 0L) {
+    reps[!is.finite(reps)] <- NA_real_
+    cli_warn("{.arg statistic} gave no usable value on {n_bad} of {R} resamples, which are left out.")
+  }
+
   a <- (1 - level) / 2
   qs <- stats::quantile(reps, c(a, 1 - a), names = FALSE, na.rm = TRUE)
   ci <- if (type == "percentile") qs else c(2 * est - qs[2], 2 * est - qs[1])
   se <- stats::sd(reps, na.rm = TRUE)
-  warn_degenerate_ci(est, se, ci[1], ci[2], reps, n, level, what = "replicate")
+  warn_degenerate_ci(est, se, ci[1], ci[2], reps[!is.na(reps)], n, level, what = "replicate")
 
   out <- list(
     estimate   = est,
@@ -92,7 +107,7 @@ ev_bootstrap <- function(data, model = NULL, statistic = mean, R = 2000,
 
 #' @export
 print.evaluatellm_bootstrap <- function(x, ...) {
-  cat("\nCluster bootstrap", if (!is.null(x$model)) paste0(": ", x$model), "\n\n", sep = "")
+  cat("\nBootstrap", if (!is.null(x$model)) paste0(": ", x$model), "\n\n", sep = "")
   cat("  Estimate   ", fmt(x$estimate), "\n", sep = "")
   cat("  Boot SE    ", fmt(x$se), "\n", sep = "")
   cat("  ", format(100 * x$level), "% CI     ", fmt_ci(x$conf_low, x$conf_high),

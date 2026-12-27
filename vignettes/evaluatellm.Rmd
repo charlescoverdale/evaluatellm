@@ -48,24 +48,32 @@ e <- as_eval(results, score = correct, item = q, model = model,
 e
 ```
 
-Declaring `cluster` is the single most consequential argument in the package.
-Everything downstream uses it.
+If your questions come in groups, always declare `cluster`. `ev_score()`,
+`ev_paired()`, `ev_bootstrap()` and `ev_rank()` then allow for it.
 
 ## Scoring one model
 
 ```{r}
-ev_score(e, "new")
+robust <- ev_score(e, "new")
+robust
 ```
 
-The design effect says the cluster-robust standard error is three times the
-variance of the naive one. Turning the cluster correction off shows what would
-otherwise have been reported:
+The design effect says that the variance is `r round(robust$design_effect, 1)`
+times what it would be if the questions were independent. Turning the cluster
+correction off shows what would otherwise have been reported:
 
 ```{r}
-ev_score(e, "new", cluster = FALSE)
+naive <- ev_score(e, "new", cluster = FALSE)
+naive
 ```
 
-Same estimate, an interval roughly 40 per cent too narrow. `ev_cluster()` breaks
+```{r, include = FALSE}
+narrower <- 1 - (naive$conf_high - naive$conf_low) / (robust$conf_high - robust$conf_low)
+stopifnot(narrower > 0.2)
+```
+
+The estimate is the same and the interval is `r round(100 * narrower)` per cent
+narrower, which is too narrow. `ev_cluster()` breaks
 this down further, and `ev_icc()` returns the intra-cluster correlation on its
 own, which is what you need to plan the next evaluation.
 
@@ -82,8 +90,8 @@ ev_paired(e, model_a = "new", model_b = "old")
 ```
 
 Two things are worth reading here. The correlation between the models' item
-scores drives the variance reduction from pairing: the more alike the models,
-the more pairing buys. And the difference is far less affected by clustering
+scores drives the variance reduction from pairing: the higher it is, the more
+pairing buys. And the difference is far less affected by clustering
 than the level was, because taking the difference has already removed the
 passage difficulty both models faced.
 
@@ -99,8 +107,8 @@ ev_mde(n_items = 400, p_a = 0.72, p_b = 0.70, correlation = 0.7,
        icc = 0.25, cluster_size = 8)
 ```
 
-Four hundred clustered questions cannot resolve a two point gap. A null result
-from this evaluation would say nothing about the models. To find the size that
+Four hundred clustered questions cannot resolve a two point gap. If this
+evaluation found no difference, that would say little about the models. To find the size that
 would work:
 
 ```{r}
@@ -135,7 +143,7 @@ of resampling can beat. Getting below it means writing more questions.
 
 ## Evaluations graded by a model judge
 
-A judge is cheap and biased. Bias does not shrink as you grade more items, so
+A judge is cheap but can be biased. Bias does not shrink as you grade more items, so
 measure it first.
 
 ```{r}
@@ -145,18 +153,17 @@ judge_pilot[truth == 0] <- rbinom(sum(truth == 0), 1, 0.35)
 ev_judge_agreement(judge_pilot, truth)
 ```
 
-Read the kappa rather than the raw agreement, and take the McNemar test
-seriously: a judge whose errors run one way is putting that error into every
-score it grades.
+Raw agreement can be high by chance, which kappa allows for. The McNemar test
+asks whether the judge's errors run one way. If they do, every score it grades
+carries that error.
 
-The fix is not a better prompt. Grade everything with the judge, label a random
-subset by hand, and combine them.
+To correct for it, grade everything with the judge, label a random subset by hand,
+and combine them.
 
 ```{r}
 n_total <- 5000
 truth_all <- rbinom(n_total, 1, 0.62)
-judge <- ifelse(runif(n_total) < 0.87, truth_all, 1 - truth_all)
-judge[truth_all == 0 & runif(n_total) < 0.15] <- 1
+judge <- rbinom(n_total, 1, ifelse(truth_all == 1, 0.95, 0.35))
 
 gold <- rep(NA_real_, n_total)
 labelled <- sample(n_total, 250)
@@ -165,10 +172,10 @@ gold[labelled] <- truth_all[labelled]
 ev_judge_debias(judge, gold)
 ```
 
-The estimator is unbiased for any tuning constant, so no assumption about judge
-quality is being smuggled in, and with more than a few dozen labels the default
-tuning is not noticeably less precise than ignoring the judge, even when the judge
-is useless. To size the labelling budget in advance:
+The estimator is unbiased for any fixed tuning constant `lambda`, so it assumes
+nothing about how good the judge is. The default picks `lambda` from the data.
+With 50 labels or more, that costs at most about 2 per cent more variance than
+ignoring the judge, even when the judge is useless. To size the labelling budget in advance:
 
 ```{r}
 ev_judge_power(n_total = 20000, correlation = 0.8, target_se = 0.01)

@@ -24,8 +24,8 @@
 #' @inheritParams ev_score
 #' @param data An `evaluatellm_eval` object with several rows per item and model, or
 #'   a data frame passed to [as_eval()] along with `...`.
-#' @param k_grid Integer vector of `k` values at which to report the projected
-#'   standard error. Default `c(1, 2, 4, 8, 16, Inf)`.
+#' @param k_grid Numbers of responses per question, 1 or more, at which to report
+#'   the projected standard error. Default `c(1, 2, 4, 8, 16, Inf)`.
 #'
 #' @return An `evaluatellm_resample` object with elements `estimate`, `se`,
 #'   `se_floor`, `var_between`, `var_within`, `share_within`, `n_items`,
@@ -52,6 +52,9 @@ ev_resample <- function(data, model = NULL, level = 0.95,
                         k_grid = c(1, 2, 4, 8, 16, Inf), ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
+  if (!is.numeric(k_grid) || !length(k_grid) || anyNA(k_grid) || any(k_grid < 1)) {
+    cli_abort("{.arg k_grid} must hold numbers of at least 1.")
+  }
   warn_cluster_ignored(x, "ev_resample")
   d <- one_model(x, model)
 

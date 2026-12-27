@@ -1,9 +1,9 @@
 #' Evaluation Score with a Standard Error
 #'
 #' Reports the mean score of a model together with the standard error and
-#' confidence interval implied by treating the questions as a sample. This is
-#' the number that belongs next to every headline evaluation result, and the
-#' one most often omitted.
+#' confidence interval implied by treating the questions as a sample. Few
+#' benchmarks report one: in a review of 445, Bean et al. (2025) found that 16%
+#' used uncertainty estimates or statistical tests to compare results.
 #'
 #' The standard error follows the central limit theorem applied to the item
 #' means: `sd(score) / sqrt(n)`, where `n` counts items, not responses. When
@@ -35,6 +35,9 @@
 #' @references
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 #' Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
+#'
+#' Bean, A. M. et al. (2025). Measuring what Matters: Construct Validity in Large
+#' Language Model Benchmarks. \doi{10.48550/arXiv.2511.04703}
 #'
 #' @examples
 #' set.seed(1)

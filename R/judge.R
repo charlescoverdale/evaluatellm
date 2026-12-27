@@ -178,8 +178,8 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #' Debias a Model Judge with a Small Human Sample
 #'
 #' Combines a large set of judge-scored items with a small set of human-labelled
-#' items to estimate the score a full human evaluation would have produced,
-#' with valid confidence intervals. This is prediction-powered inference.
+#' items to estimate the score a full human evaluation would have produced. This
+#' is prediction-powered inference.
 #'
 #' Grading with a model judge is cheap but biased, and the bias does not shrink
 #' as more items are judged. Grading by hand is unbiased but small. The
@@ -188,15 +188,25 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #'
 #' `estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)`
 #'
-#' This is unbiased for any `lambda`, so no assumption about judge quality is
-#' being smuggled in. The default tunes `lambda` to minimise variance
+#' This is unbiased for any fixed `lambda`, so it makes no assumption about how
+#' good the judge is. The default tunes `lambda` to minimise variance
 #' (Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is never
 #' less precise than ignoring the judge and using the human labels alone. When
 #' the judge is uninformative `lambda` goes to zero and the estimator falls back
 #' to the human-only mean, though estimating `lambda` has a small cost when labels
 #' are few: with a useless judge the variance is about 6 per cent larger at 20
-#' labels and 2 per cent at 50. When the judge is good, a few hundred human labels
-#' can carry the precision of several thousand.
+#' labels and 2 per cent at 50. With many judged items, labels are worth
+#' `1 / (1 - r^2)` times their number, where `r` is the correlation between judge
+#' and human scores: 2.8 times at 0.8 and 5.3 times at 0.9.
+#'
+#' Intervals use the t distribution on the number of human labels less one, or
+#' less two when `lambda` is tuned, and the standard error allows for the tuning.
+#' The published interval uses the normal distribution, which suits large samples
+#' and is too narrow with few labels. In simulations of the 95% interval with
+#' continuous scores, the normal one covered 88% of the time with 10 labels and
+#' 93% with 20, and this one 94% and 95%. Pass or fail scores with a mean near 0
+#' or 1 need more labels: at a mean of 0.85 it covered 84% with 20 labels, 91%
+#' with 50 and 94% with 100.
 #'
 #' The reported `effective_n` is the headline: the number of human labels that
 #' would have been needed to reach this precision without the judge.
@@ -225,8 +235,8 @@ ev_judge_agreement <- function(judge, gold, level = 0.95) {
 #' @return An `evaluatellm_debias` object with elements `estimate`, `se`,
 #'   `conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`,
 #'   `estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`,
-#'   `n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, and
-#'   `level`.
+#'   `n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`, `df`,
+#'   and `level`.
 #'
 #' @references
 #' Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
@@ -309,18 +319,24 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
   mean_fu <- if (nu > 0L) mean(fu) else 0
   est <- lam * mean_fu + mean(y - lam * fl)
 
-  v <- if (nu > 0L) lam^2 * stats::var(fu) / nu else 0
-  v <- v + stats::var(y - lam * fl) / n
-  se <- sqrt(v)
+  # Tuning lambda uses up one more degree of freedom of the labelled sample
+  tuned <- is.null(lambda) && nu > 0L
+  df <- if (tuned) n - 2 else n - 1
+  resid <- y - lam * fl
+  v <- if (nu > 1L) lam^2 * stats::var(fu) / nu else 0
+  v <- v + sum((resid - mean(resid))^2) / df / n
+  se <- drop_rounding(sqrt(v), c(y, fl))
 
-  z <- stats::qnorm(1 - (1 - level) / 2)
+  tcrit <- crit_value(level, df)
+  warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
+                     0, n, level, what = "human label less the judge's score")
   gain <- if (se > 0) (se_classical / se)^2 else NA_real_
 
   out <- list(
     estimate           = est,
     se                 = se,
-    conf_low           = est - z * se,
-    conf_high          = est + z * se,
+    conf_low           = est - tcrit * se,
+    conf_high          = est + tcrit * se,
     lambda             = lam,
     lambda_estimated   = is.null(lambda),
     estimate_classical = mean(y),
@@ -335,6 +351,7 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
     correlation        = if (stats::sd(y) > 0 && stats::sd(fl) > 0) stats::cor(y, fl) else NA_real_,
     sd_gold            = stats::sd(y),
     sd_judge           = stats::sd(judge),
+    df                 = df,
     level              = level
   )
   new_ev_result(out, "evaluatellm_debias")
@@ -347,14 +364,14 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
 #' labels, returns the number of human labels needed to hit a target precision.
 #'
 #' This is the question that actually has a budget attached, since human labels
-#' are the expensive input. The function evaluates the variance of the tuned
-#' prediction-powered estimator across candidate label counts and returns the
-#' smallest one that meets the target, alongside the number of labels that
-#' would have been needed without a judge.
+#' are the expensive input. With `n` human labels, `N` judged items and a
+#' correlation of `r`, the variance of the tuned prediction-powered estimator is
+#' `sd_gold^2 / n * (1 - r^2 * (N - n) / N)`. The function returns the smallest
+#' `n` that meets the target, alongside the number of labels needed without a
+#' judge.
 #'
-#' A judge correlated at 0.8 with human labels typically cuts the required
-#' labelling budget by around two thirds. Below about 0.4 the judge is barely
-#' worth the pipeline.
+#' With many judged items, a judge correlated at 0.8 with human labels saves up
+#' to 64% of the labels and one at 0.4 up to 16%.
 #'
 #' @param n_total Number of items the judge will score.
 #' @param correlation Correlation between judge and human scores, from a pilot.
@@ -366,6 +383,7 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
 #' @param sd_gold Standard deviation of the human scores. Defaults to `0.5`, the
 #'   maximum for a binary score, which is conservative.
 #' @param sd_judge Standard deviation of the judge scores. Defaults to `sd_gold`.
+#'   It changes `lambda` but not the number of labels.
 #' @param pilot Optional [ev_judge_debias()] result to take `correlation`,
 #'   `sd_gold` and `sd_judge` from.
 #' @param power,alpha Used only when `target_mde` is supplied. Defaults `0.8`
@@ -388,9 +406,9 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
 ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
                            target_mde = NULL, sd_gold = 0.5, sd_judge = NULL,
                            pilot = NULL, power = 0.8, alpha = 0.05) {
-  if (!is.numeric(n_total) || length(n_total) != 1L || n_total < 10) {
-    cli_abort("{.arg n_total} must be a single number of at least 10.")
-  }
+  validate_whole(n_total, "n_total", 10)
+  validate_prob(power, "power")
+  validate_prob(alpha, "alpha")
   if (!is.null(pilot)) {
     if (!inherits(pilot, "evaluatellm_debias")) {
       cli_abort("{.arg pilot} must be a result from {.fn ev_judge_debias}.")
@@ -421,36 +439,41 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
     cli_abort("{.arg target_se} must be a single positive number.")
   }
   sd_judge <- sd_judge %||% sd_gold
+  for (s in list(sd_gold, sd_judge)) {
+    if (!is.numeric(s) || length(s) != 1L || !is.finite(s) || s <= 0) {
+      cli_abort("{.arg sd_gold} and {.arg sd_judge} must each be a single positive number.")
+    }
+  }
+  if (target_se >= sd_gold) {
+    cli_abort(c(
+      "A target standard error of {signif(target_se, 3)} is no smaller than the spread of single scores, {signif(sd_gold, 3)}.",
+      i = "Write one percentage point as {.code 0.01}."
+    ))
+  }
   vy <- sd_gold^2
-  vf <- sd_judge^2
-  cyf <- correlation * sd_gold * sd_judge
 
-  # Variance of the tuned estimator at a given number of human labels.
-  var_at <- function(n) {
-    nu <- n_total - n
-    if (nu <= 0) return(vy / n)
-    lam <- if (vf > 0) cyf * nu / (vf * (n + nu)) else 0
-    v_resid <- vy - 2 * lam * cyf + lam^2 * vf
-    lam^2 * vf / nu + v_resid / n
+  # Variance of the tuned estimator with n human labels. It falls as n rises, so
+  # the smallest n that meets the target has a closed form.
+  r2 <- correlation^2
+  var_at <- function(n) vy / n * (1 - r2 * (n_total - n) / n_total)
+  best <- sqrt(var_at(n_total))
+  # ev_judge_debias() needs three labels
+  n_lab <- if (target_se < best * (1 - 1e-12)) NA_integer_ else {
+    n <- vy * (1 - r2) / (target_se^2 - vy * r2 / n_total)
+    min(max(3, ceiling(n - 1e-9)), n_total)
   }
 
-  grid <- seq_len(as.integer(n_total))
-  ses <- sqrt(vapply(grid, var_at, numeric(1)))
-  hit <- which(ses <= target_se)
-  n_lab <- if (length(hit)) grid[hit[1L]] else NA_integer_
-
-  n_plain <- ceiling(vy / target_se^2)
-  nu <- if (is.na(n_lab)) NA_real_ else n_total - n_lab
-  lam <- if (is.na(n_lab) || nu <= 0 || vf <= 0) 0 else {
-    cyf * nu / (vf * (n_lab + nu))
+  n_plain <- max(3, ceiling(vy / target_se^2 - 1e-9))
+  lam <- if (is.na(n_lab)) 0 else {
+    correlation * sd_gold / sd_judge * (n_total - n_lab) / n_total
   }
 
   out <- list(
     n_labels               = n_lab,
     n_labels_without_judge = n_plain,
     saving                 = if (is.na(n_lab)) NA_real_ else 1 - n_lab / n_plain,
-    achieved_se            = if (is.na(n_lab)) min(ses) else ses[hit[1L]],
-    best_possible_se       = min(ses),
+    achieved_se            = if (is.na(n_lab)) best else sqrt(var_at(n_lab)),
+    best_possible_se       = best,
     target_se              = target_se,
     correlation            = correlation,
     lambda                 = lam,
@@ -514,7 +537,7 @@ print.evaluatellm_debias <- function(x, ...) {
   cat("\nPrediction-powered evaluation score\n\n")
   cat("  Estimate     ", fmt(x$estimate), "  ",
       fmt_ci(x$conf_low, x$conf_high), "\n", sep = "")
-  cat("  Std. error   ", fmt(x$se), "\n", sep = "")
+  cat("  Std. error   ", fmt(x$se), "  (t on ", x$df, " df)\n", sep = "")
   cat("\n  For comparison:\n")
   cat("    humans only    ", fmt(x$estimate_classical),
       "  (SE ", fmt(x$se_classical), ")\n", sep = "")

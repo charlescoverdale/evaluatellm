@@ -45,9 +45,9 @@ two responses. Returns each model's strength with a standard error, on both
 the log-odds and the Elo scale.
 }
 \details{
-Elo numbers are usually published bare, which hides how little separates
-adjacent models. Fitting the model properly gives standard errors, so a
-15-point gap can be recognised as noise. The fit is a logistic regression of
+An Elo rating without an interval hides how little may separate two models.
+Fitting the model by maximum likelihood gives standard errors, so a gap inside
+the noise can be recognised as such. The fit is a logistic regression of
 the win indicator on signed model indicators with no intercept, estimated by
 maximum likelihood, with the first model fixed at zero for identification.
 Strengths are centred to sum to zero and Elo is the linear rescaling

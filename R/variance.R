@@ -11,12 +11,17 @@
 #'
 #' `estimate = mean(y) - theta * (mean(z) - mu_reference)`
 #'
-#' The variance-minimising coefficient is `theta = cov(y, z) / var(z)`, and the
-#' resulting variance is `var(y) * (1 - rho^2) / n`. The adjustment is unbiased
-#' for any `theta`, so nothing is assumed beyond `mu_reference` being correct.
-#' Because model scores on shared questions correlate strongly, a correlation of
-#' 0.8 removes roughly two thirds of the variance, which is equivalent to
-#' tripling the number of questions.
+#' The variance-minimising coefficient is `theta = cov(y, z) / var(z)`, and in
+#' large samples the resulting variance is `var(y) * (1 - rho^2) / n`. The
+#' adjustment is unbiased for any fixed `theta`, so nothing is assumed beyond
+#' `mu_reference` being correct. A correlation of 0.8 removes 64% of the variance,
+#' which is worth 2.8 times as many questions. A correlation of 0.5 removes 25%.
+#'
+#' When `theta` is estimated the result is the regression of `y` on `z` read off
+#' at `mu_reference`, and the standard error, on `n - 2` degrees of freedom,
+#' allows for that estimation. It is the interval that
+#' `predict(lm(y ~ z), interval = "confidence")` gives. A fixed `theta` uses
+#' `n - 1`.
 #'
 #' `mu_reference` has to come from outside this evaluation: a reference model run
 #' over the whole bank, or a published score on the full benchmark. Supplying the
@@ -30,7 +35,8 @@
 #'   used, and the rest are left out with a warning.
 #' @param reference The reference model used as the control variate.
 #' @param mu_reference The reference model's known mean score on the full
-#'   question bank.
+#'   question bank, on the same scale as the scores: 0.63, not 63, for pass or
+#'   fail grading.
 #' @param theta Optional fixed coefficient. Default `NULL`, meaning the
 #'   variance-minimising value is estimated from the data.
 #'
@@ -74,6 +80,7 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
     cli_abort("{.arg mu_reference} must be a single finite number.")
   }
 
+  if (length(reference) != 1L) cli_abort("{.arg reference} must name one model, not {length(reference)}.")
   models <- unique(x$model)
   if (is.null(model)) {
     other <- setdiff(models, reference)
@@ -110,6 +117,14 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
       i = "A constant control variate carries no information."
     ))
   }
+  # A mean outside the sample's range can happen by chance, a percentage cannot
+  room <- if (all(z >= 0 & z <= 1)) c(0, 1) else range(z) + c(-1, 1) * diff(range(z))
+  if (mu_reference < room[1] || mu_reference > room[2]) {
+    cli_abort(c(
+      "{.arg mu_reference} is {mu_reference}, but the reference model's scores run from {signif(min(z), 3)} to {signif(max(z), 3)}.",
+      i = "Give its known mean on the same scale as the scores."
+    ))
+  }
   th <- if (is.null(theta)) stats::cov(y, z) / vz else theta
   if (!is.numeric(th) || length(th) != 1L || !is.finite(th)) {
     cli_abort("{.arg theta} must be a single finite number.")
@@ -117,14 +132,17 @@ ev_variance_reduction <- function(data, model = NULL, reference = NULL,
 
   adj <- y - th * z
   est <- mean(adj) + th * mu_reference
-  se  <- drop_rounding(stats::sd(adj) / sqrt(n), c(y, z))
+  # With theta estimated this is a regression prediction at mu_reference
+  df <- if (is.null(theta)) n - 2 else n - 1
+  spread <- 1 / n
+  if (is.null(theta)) spread <- spread + (mean(z) - mu_reference)^2 / ((n - 1) * vz)
+  se <- drop_rounding(sqrt(sum((adj - mean(adj))^2) / df * spread), c(y, z))
 
   est_raw <- mean(y)
   se_raw  <- stats::sd(y) / sqrt(n)
   rho <- stats::cor(y, z)
   vr <- if (se > 0) (se_raw / se)^2 else NA_real_
 
-  df <- n - 1
   tcrit <- crit_value(level, df)
   warn_degenerate_ci(est, se, est - tcrit * se, est + tcrit * se,
                      0, n, level, what = "adjusted score")

@@ -98,7 +98,8 @@ ev_cluster <- function(data, model = NULL, level = 0.95, ...) {
 #' The estimator is
 #' `(MSB - MSW) / (MSB + (m0 - 1) * MSW)`, with `m0` the usual unbalanced-design
 #' correction for average cluster size. Sampling noise can push the raw estimate
-#' below zero, in which case it is reported as zero and a note is attached.
+#' below zero, in which case it is reported as zero and the raw value is kept in
+#' an attribute.
 #'
 #' @inheritParams ev_score
 #' @param data An `evaluatellm_eval` object carrying a cluster column, or a data

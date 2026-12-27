@@ -20,8 +20,8 @@ a data frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 
-\item{k_grid}{Integer vector of \code{k} values at which to report the projected
-standard error. Default \code{c(1, 2, 4, 8, 16, Inf)}.}
+\item{k_grid}{Numbers of responses per question, 1 or more, at which to report
+the projected standard error. Default \code{c(1, 2, 4, 8, 16, Inf)}.}
 
 \item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
 its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps

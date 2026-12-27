@@ -29,7 +29,9 @@ combined with a positive \code{icc}.}
 \item{p_a, p_b}{Expected scores of the two models, for binary grading.}
 
 \item{correlation}{Expected correlation between the two models' item scores.
-Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative.}
+Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative when the true
+correlation is positive. A value that two pass or fail scores with those
+averages cannot reach is an error.}
 
 \item{power}{Target power. Default \code{0.8}.}
 
@@ -64,7 +66,7 @@ equivalent" from "this evaluation was too small to tell".
 # 500 questions, binary scoring, models correlated at 0.7
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 
-# Same questions, but clustered 8 to a passage: the MDE nearly doubles
+# Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
        icc = 0.25, cluster_size = 8)
 

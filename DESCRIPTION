@@ -31,12 +31,14 @@ Imports:
     cli (>= 3.6.0),
     graphics,
     grDevices,
+    rlang (>= 1.1.0),
     stats,
     utils
 Suggests:
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
+    spelling,
     sandwich
 VignetteBuilder: knitr
 Config/testthat/edition: 3

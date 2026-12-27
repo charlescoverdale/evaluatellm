@@ -1,268 +1,276 @@
+
+<!-- README.md is built from README.Rmd. Edit that file. -->
+
 # evaluatellm
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
-[![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Docs](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://charlescoverdale.github.io/evaluatellm/)
+
+[![CRAN
+status](https://www.r-pkg.org/badges/version/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
+[![R-CMD-check](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml)
+[![CRAN
+downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
+[![License:
+MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Language model evaluations are experiments, and experiments have standard
-errors. Almost no published evaluation reports one. `evaluatellm` supplies the
-inference: standard errors that respect how questions were sampled, model
-comparisons that use the pairing you already have, power calculations that tell
-you whether an evaluation can answer its question before you run it, and
-prediction-powered estimators that let a small set of human labels correct a
-large set of model-judge scores.
+Standard errors, comparisons and sample sizes for language model
+evaluations.
 
-It is a pure computation package. It runs no evaluations and calls no APIs: give
-it scores from any harness and it gives you the statistics.
+An evaluation is an experiment, and its score has a standard error. Few
+benchmarks report one: in a review of 445, [Bean et al.
+(2025)](https://doi.org/10.48550/arXiv.2511.04703) found that 16 per
+cent used uncertainty estimates or statistical tests to compare results.
+`evaluatellm` works them out. It runs no evaluations and calls no APIs.
+You give it scores from any harness, and it gives you the statistics.
 
 ## Installation
 
-```r
+``` r
 install.packages("evaluatellm")
-```
 
-Development version:
-
-```r
+# Development version
 # install.packages("pak")
 pak::pak("charlescoverdale/evaluatellm")
 ```
 
-## The problem in one number
+This page describes the development version. The version on CRAN has
+faults that
+[NEWS](https://github.com/charlescoverdale/evaluatellm/blob/main/NEWS.md)
+lists.
 
-Reading comprehension evaluations ask several questions about each passage. Those
-questions are not independent draws, so the usual standard error is wrong. Across
-1,500 simulated evaluations of 30 passages with 10 questions each, nominal 95 per
-cent intervals actually covered the true value:
+## Why it matters
 
-| Method | Coverage | Mean width |
-|---|---|---|
-| Cluster-robust (`ev_score` with a cluster column) | **95.1%** | 0.191 |
-| Ignoring clustering | **74.5%** | 0.112 |
+Reading comprehension evaluations ask several questions about each
+passage. Those questions are not independent draws, so the usual
+standard error is too small.
 
-One evaluation in four was reporting an interval that did not contain the answer.
+We simulated 1,500 evaluations of 30 passages with 10 questions each,
+where passages differ in difficulty, and counted how often a 95 per cent
+interval held the true score:
 
-## Usage
+| Method                             | Held the true score | Mean width |
+|------------------------------------|---------------------|------------|
+| `ev_score()` with a cluster column | **94.5%**           | 0.196      |
+| Ignoring the passages              | **72.1%**           | 0.107      |
 
-```r
+## Use
+
+Two models answer the same 400 questions, eight on each of 50 passages.
+
+``` r
 library(evaluatellm)
 
-e <- as_eval(results, score = correct, item = q, model = model, cluster = passage)
+set.seed(3)
+passage_difficulty <- rnorm(50, 0, 1.3)
+results <- expand.grid(question = 1:400, model = c("new", "old"),
+                       stringsAsFactors = FALSE)
+results$passage <- (results$question - 1) %/% 8 + 1
+skill <- c(new = 0.95, old = 0.72)[results$model]
+results$correct <- rbinom(800, 1, plogis(skill - passage_difficulty[results$passage]))
 
+e <- as_eval(results, score = correct, item = question, model = model,
+             cluster = passage)
 ev_score(e, "new")
+#> 
 #> Evaluation score: new
-#>
-#>   Estimate   0.6950
-#>   Std. error 0.0401
-#>   95% CI     [0.6144, 0.7756]
-#>
+#> 
+#>   Estimate   0.6925
+#>   Std. error 0.0347
+#>   95% CI     [0.6228, 0.7622]
+#> 
 #>   Items      400
 #>   Clusters   50
-#>   Design eff 3.03 (SE is 1.74x the independent estimate)
+#>   Design eff 2.25 (SE is 1.50x the independent estimate)
 #>   Cluster-robust standard error, t on 49 df.
 ```
 
-Comparing two models uses the pairing automatically:
+Comparing the two models uses the fact that they answered the same
+questions:
 
-```r
-ev_paired(e, model_a = "new", model_b = "old")
+``` r
+gain <- ev_paired(e, model_a = "new", model_b = "old")
+gain
+#> 
 #> Paired comparison: new vs old
-#>
-#>   new  0.6950
-#>   old  0.6350
-#>
-#>   Difference   0.0600  [-0.0035, 0.1235] (p = 0.063)
-#>   Std. error   0.0316  (cluster-robust, 50 clusters)
-#>   t = 1.899 on 49 df
+#> 
+#>   new  0.6925
+#>   old  0.6225
+#> 
+#>   Difference   0.0700  [0.0162, 0.1238] (p = 0.012)
+#>   Std. error   0.0268  (cluster-robust, 50 clusters)
+#>   t = 2.615 on 49 df
+#> 
+#>   Items        400
+#>   Correlation  0.286
+#>   Pairing cut the variance by 3.9x versus an unpaired comparison
+#>   (unpaired SE would be 0.0531).
 ```
 
-Run the same comparison without the cluster column and it reports
-`0.0600 [0.0000, 0.1200], p = 0.050`. The naive analysis clears the bar and the
-honest one does not. Note also that clustering inflates the standard error on the
-*level* by 1.74 times but the *difference* by much less, because pairing has
-already removed the passage difficulty both models faced.
+Because questions share passages, the standard error of the score is
+1.50 times what it would otherwise be. The interval for the difference
+is above zero, so on questions like these the new model does better. How
+much better is much less clear.
 
 ## Before you run an evaluation
 
-```r
-ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-       icc = 0.25, cluster_size = 8)
+``` r
+mde <- ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.5,
+              icc = 0.05, cluster_size = 8)
+mde
+#> 
 #> Minimum detectable effect
 #> 
-#>   MDE            0.0742
+#>   MDE            0.0671
 #> 
-#>   Questions      500 (effective 182)
-#>   SD of diff     0.3515 (binary scores)
+#>   Questions      500 (effective 370)
+#>   SD of diff     0.4537 (binary scores)
 #>   Power          80%
 #>   Alpha          0.05 two-sided
 #>   Test           paired t on 62 df
-#>   Design effect  2.75
+#>   Design effect  1.35
 #> 
-#>   A true difference below 0.0742 will usually be missed.
+#>   A true difference below 0.0671 will usually be missed.
 ```
 
-Five hundred clustered questions cannot detect a two point gain. Reporting a null
-result from that evaluation says nothing about the models. Report the minimum
-detectable effect alongside it, or run `ev_power()` first and buy enough
-questions.
+Five hundred questions like these cannot detect a gain of two points. If
+the two models come out level, that says little about them. `ev_power()`
+gives the number of questions that would be enough. The correlation and
+`icc` here are guesses: take both from a pilot with `ev_paired()` and
+`ev_icc()`.
 
 ## Model judges
 
-A judge that is biased stays biased however many items it grades. Measure it,
-then correct it:
+A judge with a bias keeps it however many items it grades. Measure the
+bias, then correct it with a random sample of human labels:
 
-```r
-ev_judge_agreement(judge, human)     # accuracy, Cohen's kappa, McNemar bias test
-ev_judge_debias(judge, gold)         # prediction-powered estimate
-ev_judge_power(n_total = 20000, correlation = 0.8, target_se = 0.01)
+``` r
+set.seed(11)
+truth <- rbinom(5000, 1, 0.62)
+# A generous judge: it passes 30% of wrong answers and fails 5% of right ones
+judge <- rbinom(5000, 1, ifelse(truth == 1, 0.95, 0.30))
+
+human <- rep(NA, 5000)                           # people label 250 at random
+labelled <- sample(5000, 250)
+human[labelled] <- truth[labelled]
+
+fixed <- ev_judge_debias(judge, human)
+fixed
+#> 
+#> Prediction-powered evaluation score
+#> 
+#>   Estimate     0.6288  [0.5844, 0.6731]
+#>   Std. error   0.0225  (t on 248 df)
+#> 
+#>   For comparison:
+#>     humans only    0.6360  (SE 0.0305)
+#>     judge only     0.7022  (biased by 0.0760)
+#> 
+#>   Items        5000 judged, 250 human-labelled
+#>   Lambda       0.700 (tuned)
+#>   Correlation  0.694
+#> 
+#>   Your 250 human labels carry the precision of 459.
 ```
 
-`ev_judge_debias()` takes judge scores for every item and human labels for a
-random subset, marked `NA` elsewhere. It returns an estimate of what a full human
-evaluation would have found, with valid intervals, and reports how many human
-labels the result is worth:
+People would have given these 5,000 answers a pass rate of 0.617.
 
-```
-#>   Your 250 human labels carry the precision of 400.
-```
+`ev_judge_agreement()` compares judge and human labels directly, and
+`ev_judge_power()` says how many human labels to buy.
 
-The estimator is tuned so that, in large samples, it is never less precise than
-using the human labels alone. Including a useless judge costs a little when labels
-are few: the variance is about 6 per cent larger at 20 labels and 2 per cent at 50.
+## Functions
 
-## Function reference
-
-| | |
-|---|---|
-| `as_eval()` | Build the evaluation object |
+|  |  |
+|----|----|
+| `as_eval()` | Name the columns that hold scores, questions, models and clusters |
 | `ev_score()` | Mean score with a standard error and interval |
-| `ev_cluster()`, `ev_icc()` | Cluster-robust inference, design effect, intra-cluster correlation |
-| `ev_resample()` | Split between-item variance from response sampling noise |
-| `ev_bootstrap()` | Cluster bootstrap for statistics that are not means |
+| `ev_cluster()`, `ev_icc()` | Effect of clustering, and the correlation within clusters |
+| `ev_resample()` | Split differences between questions from noise between responses |
+| `ev_bootstrap()` | Intervals for statistics that are not means |
 | `ev_paired()`, `ev_unpaired()` | Compare two models |
-| `ev_variance_reduction()` | Control variate from a reference model |
-| `ev_multi()` | Multiplicity adjustment, pooling and heterogeneity across a suite |
+| `ev_variance_reduction()` | Use a reference model whose true score is known |
+| `ev_multi()` | Adjust for testing many tasks, and pool them |
 | `ev_power()`, `ev_mde()` | Size an evaluation, or find what it can detect |
-| `ev_judge_agreement()` | Judge against a human gold standard |
-| `ev_judge_debias()` | Prediction-powered inference for judge-scored evaluations |
-| `ev_judge_power()` | Size the human labelling budget |
-| `ev_rank()`, `ev_elo()` | Leaderboards with rank intervals and Bradley-Terry ratings |
+| `ev_judge_agreement()`, `ev_judge_debias()`, `ev_judge_power()` | Check and correct a model judge |
+| `ev_rank()`, `ev_elo()` | Leaderboards with intervals, and Bradley-Terry ratings |
 | `ev_table()`, `ev_plot()` | Collect and draw results |
 
-## Validation
+## How it is tested
 
-Every analytic result is checked against an independent implementation or a
-simulation in the test suite:
+- `ev_score()`, `ev_paired()` and `ev_unpaired()` give the same answers
+  as `t.test()`, and `ev_power()` and `ev_mde()` the same as
+  `power.t.test()`, when nothing is clustered.
+- `ev_cluster()` gives the same answer as
+  `sandwich::vcovCL(type = "HC0", cadjust = TRUE)`.
+- `ev_variance_reduction()` gives the interval of a regression
+  prediction from `lm()`.
+- The standard error of kappa (Fleiss, Cohen and Everitt 1969) is
+  checked against a bootstrap, and `ev_judge_debias()` by simulation.
 
-* `ev_score()`, `ev_paired()` and `ev_unpaired()` reproduce `stats::t.test()` to
-  machine precision, including Welch degrees of freedom.
-* `ev_cluster()` reproduces `sandwich::vcovCL(type = "HC0", cadjust = TRUE)`
-  exactly.
-* Cohen's kappa uses the Fleiss, Cohen and Everitt (1969) asymptotic variance,
-  checked against a bootstrap.
-* `ev_resample()` recovers a known between and within variance decomposition.
-* `ev_judge_debias()` is checked over 300 replications for unbiasedness,
-  standard error accuracy and interval coverage.
-* `ev_power()` and `ev_mde()` reproduce `stats::power.t.test()` exactly when
-  there is no clustering.
-* The Bradley-Terry gap standard error matches a direct refit with the other
-  model as the reference level.
+## Limits
 
-## Limitations
+**Pass rates near 0 and 1.** Standard errors and intervals follow Miller
+(2024) in using the central limit theorem, which fails near the ends of
+the scale. A 95 per cent interval for a pass rate of 0.95 on 100
+questions holds the truth 87.7 per cent of the time, and for 0.99 on 500
+questions 87.1 per cent. A Wilson interval holds it 96.6 and 96.2 per
+cent. Near the ends, use
+`prop.test(sum(x), length(x), correct = FALSE)$conf.int`.
 
-**The interval for a pass rate fails near 0 and 1.** Following Miller (2024),
-standard errors and intervals use the central limit theorem on the t
-distribution. That holds for mid-range scores but not near the boundary, which
-is where frontier models now score. In simulation, a nominal 95 per cent
-interval for a pass rate of 0.95 on 100 items covered the truth 87.9 per cent
-of the time, and for 0.99 on 500 items 88.1 per cent. A Wilson interval covered
-96.6 per cent in both cases. For binary scores near the boundary, report a
-Wilson interval alongside, for example
-`prop.test(sum(x), length(x), correct = FALSE)$conf.int`. A slice where every
-item passes collapses the interval to a point, and very few clusters can push it
-outside [0, 1]: both warn.
+**Few or uneven clusters.** Precision depends on the number of clusters,
+not of questions. In simulations with clusters of very different sizes,
+95 per cent intervals covered about 88 per cent with 5 to 12 clusters,
+90 with 20 and 93 with 40. Below about 40 clusters, check against
+[clubSandwich](https://CRAN.R-project.org/package=clubSandwich).
+`ev_unpaired()`, `ev_resample()` and `ev_variance_reduction()` ignore
+the cluster column and warn when there is one. `ev_judge_debias()`
+assumes independent items.
 
-**Cluster-robust inference needs many clusters, and more when they are uneven.**
-The asymptotics are in the number of clusters, not items. With clusters of
-unequal size, the cluster-robust standard error on G - 1 degrees of freedom
-covered about 88 per cent with 5 to 12 clusters, 90 per cent with 20 and 93 per
-cent with 40, where a wild cluster bootstrap held 95 per cent throughout. With
-fewer than about 40 clusters, or very uneven ones, check the interval with a
-small-sample method such as CR2 from
-[clubSandwich](https://CRAN.R-project.org/package=clubSandwich) or a wild cluster
-bootstrap. `ev_unpaired()`, `ev_resample()` and `ev_variance_reduction()` do
-not use the cluster column and warn when one is present; `ev_judge_debias()`
-takes plain vectors and assumes independent items.
+**Close rankings.** Rank intervals from `ev_rank()` are not valid
+confidence sets when models are nearly tied, and `p_best` favours
+whichever model leads in the sample. Test the pair with `ev_paired()`
+before saying that one beats another.
 
-**Leaderboard ranks are descriptive near ties.** Bootstrap rank intervals are
-not valid confidence sets when models are tied or nearly so, and `p_best`
-flatters whichever model leads in the sample: with three models tied for first
-it averages about 0.66 for the observed leader, not one third. Test a specific
-claim with `ev_paired()` and adjust for the number of pairs with `ev_multi()`.
+**Human labels must be random.** If people labelled the cases that
+looked hard, `ev_judge_debias()` gives a confident wrong answer, and it
+cannot tell.
 
-**Prediction-powered inference assumes the labelled subset is random.** If the
-human-labelled items were chosen because they looked hard, or interesting, or
-were the first 200 in the file, `ev_judge_debias()` will produce a confident
-answer to the wrong question. The guarantee comes from the sampling design,
-which the package cannot check.
+## Scores from other tools
 
-**Judge agreement is not judge accuracy.** High kappa between a model judge and
-a human means they agree, including where they are both wrong in the same
-direction. It is a necessary condition for trusting a judge, not a sufficient
-one.
+[vitals](https://vitals.tidyverse.org/) runs evaluations in R. Its
+scorers return an ordered factor (`I`, `P` and `C` for incorrect,
+partial and correct), so turn it into numbers first:
 
-**The package does not run evaluations.** It takes scores that already exist.
-Anything about prompting, sampling temperature, or harness configuration is
-out of scope and upstream of everything here.
-
-## Working with other tools
-
-`evaluatellm` consumes scores, so it sits downstream of whatever produced them. The
-[vitals](https://vitals.tidyverse.org/) package runs evaluations in R. Its
-built-in scorers return an ordered factor (`I`, `P`, `C` for incorrect, partial
-and correct), so convert it to a number first:
-
-```r
+``` r
 s <- task$get_samples()
 s$correct <- c(I = 0, P = 0.5, C = 1)[as.character(s$score)]
 e <- as_eval(s, score = correct, item = id)   # add sample = epoch if epochs > 1
 ```
 
-Scores exported from Inspect, lm-eval-harness or a bespoke pipeline work the
-same way once they are numeric or logical.
-
-## Related packages
-
-| Package | Description |
-|---|---|
-| [`predictset`](https://github.com/charlescoverdale/predictset) | Conformal prediction intervals |
-| [`aieconindex`](https://github.com/charlescoverdale/aieconindex) | Anthropic Economic Index data in R |
-| [`ivcheck`](https://github.com/charlescoverdale/ivcheck) | IV diagnostics and LATE-assumption falsification |
+Scores from Inspect, lm-evaluation-harness or your own pipeline work in
+the same way once they are numeric or logical.
 
 ## References
 
-Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language
-Model Evaluations. <https://doi.org/10.48550/arXiv.2411.00640>
-
-Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
-(2023). Prediction-powered inference. *Science*.
+Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and Zrnic,
+T. (2023). Prediction-powered inference. *Science*, 382(6671).
 <https://doi.org/10.1126/science.adi6000>
 
-Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient
-Prediction-Powered Inference. *The Annals of Applied Statistics*, 20(3),
+Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
+prediction-powered inference. *The Annals of Applied Statistics*, 20(3),
 2235-2252. <https://doi.org/10.1214/26-AOAS2215>
 
-Bradley, R. A. and Terry, M. E. (1952). Rank Analysis of Incomplete Block
-Designs: I. The Method of Paired Comparisons. *Biometrika*.
-<https://doi.org/10.2307/2334029>
+Bean, A. M. et al. (2025). Measuring what Matters: Construct Validity in
+Large Language Model Benchmarks.
+<https://doi.org/10.48550/arXiv.2511.04703>
 
-Fleiss, J. L., Cohen, J., and Everitt, B. S. (1969). Large sample standard errors
-of kappa and weighted kappa. *Psychological Bulletin*.
+Bradley, R. A. and Terry, M. E. (1952). Rank analysis of incomplete
+block designs: I. The method of paired comparisons. *Biometrika*,
+39(3/4), 324. <https://doi.org/10.2307/2334029>
 
-## Licence
+Fleiss, J. L., Cohen, J. and Everitt, B. S. (1969). Large sample
+standard errors of kappa and weighted kappa. *Psychological Bulletin*,
+72(5), 323-327. <https://doi.org/10.1037/h0028106>
 
-MIT
+Miller, E. (2024). Adding error bars to evals: a statistical approach to
+language model evaluations. <https://doi.org/10.48550/arXiv.2411.00640>

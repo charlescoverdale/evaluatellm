@@ -26,13 +26,13 @@ against the human labels needs it below 0.}
 An \code{evaluatellm_debias} object with elements \code{estimate}, \code{se},
 \code{conf_low}, \code{conf_high}, \code{lambda}, \code{estimate_classical}, \code{se_classical},
 \code{estimate_judge}, \code{judge_bias}, \code{effective_n}, \code{precision_gain},
-\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, \code{sd_gold}, \code{sd_judge}, and
-\code{level}.
+\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, \code{sd_gold}, \code{sd_judge}, \code{df},
+and \code{level}.
 }
 \description{
 Combines a large set of judge-scored items with a small set of human-labelled
-items to estimate the score a full human evaluation would have produced,
-with valid confidence intervals. This is prediction-powered inference.
+items to estimate the score a full human evaluation would have produced. This
+is prediction-powered inference.
 }
 \details{
 Grading with a model judge is cheap but biased, and the bias does not shrink
@@ -42,15 +42,25 @@ subtracts the judge's measured error on the human-labelled subset:
 
 \code{estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)}
 
-This is unbiased for any \code{lambda}, so no assumption about judge quality is
-being smuggled in. The default tunes \code{lambda} to minimise variance
+This is unbiased for any fixed \code{lambda}, so it makes no assumption about how
+good the judge is. The default tunes \code{lambda} to minimise variance
 (Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is never
 less precise than ignoring the judge and using the human labels alone. When
 the judge is uninformative \code{lambda} goes to zero and the estimator falls back
 to the human-only mean, though estimating \code{lambda} has a small cost when labels
 are few: with a useless judge the variance is about 6 per cent larger at 20
-labels and 2 per cent at 50. When the judge is good, a few hundred human labels
-can carry the precision of several thousand.
+labels and 2 per cent at 50. With many judged items, labels are worth
+\code{1 / (1 - r^2)} times their number, where \code{r} is the correlation between judge
+and human scores: 2.8 times at 0.8 and 5.3 times at 0.9.
+
+Intervals use the t distribution on the number of human labels less one, or
+less two when \code{lambda} is tuned, and the standard error allows for the tuning.
+The published interval uses the normal distribution, which suits large samples
+and is too narrow with few labels. In simulations of the 95\% interval with
+continuous scores, the normal one covered 88\% of the time with 10 labels and
+93\% with 20, and this one 94\% and 95\%. Pass or fail scores with a mean near 0
+or 1 need more labels: at a mean of 0.85 it covered 84\% with 20 labels, 91\%
+with 50 and 94\% with 100.
 
 The reported \code{effective_n} is the headline: the number of human labels that
 would have been needed to reach this precision without the judge.

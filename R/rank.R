@@ -58,10 +58,8 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
                     seed = NULL, ...) {
   x <- as_eval(data, ...)
   level <- validate_level(level)
-  if (!is.numeric(R) || length(R) != 1L || R < 2) {
-    cli_abort("{.arg R} must be a single number of at least 2.")
-  }
-  R <- as.integer(R)
+  R <- validate_whole(R, "R", 2)
+  validate_flag(higher_better, "higher_better")
   local_seed(seed)
 
   models <- unique(x$model)
@@ -150,9 +148,9 @@ ev_rank <- function(data, R = 2000, level = 0.95, higher_better = TRUE,
 #' two responses. Returns each model's strength with a standard error, on both
 #' the log-odds and the Elo scale.
 #'
-#' Elo numbers are usually published bare, which hides how little separates
-#' adjacent models. Fitting the model properly gives standard errors, so a
-#' 15-point gap can be recognised as noise. The fit is a logistic regression of
+#' An Elo rating without an interval hides how little may separate two models.
+#' Fitting the model by maximum likelihood gives standard errors, so a gap inside
+#' the noise can be recognised as such. The fit is a logistic regression of
 #' the win indicator on signed model indicators with no intercept, estimated by
 #' maximum likelihood, with the first model fixed at zero for identification.
 #' Strengths are centred to sum to zero and Elo is the linear rescaling
@@ -220,6 +218,9 @@ ev_elo <- function(data, model_a, model_b, winner, ties = c("drop", "split"),
   ties <- match.arg(ties)
   level <- validate_level(level)
   if (!is.data.frame(data)) cli_abort("{.arg data} must be a data frame.")
+  if (!is.numeric(anchor) || length(anchor) != 1L || !is.finite(anchor)) {
+    cli_abort("{.arg anchor} must be a single number.")
+  }
 
   a_nm <- col_name(substitute(model_a), "model_a", data, required = TRUE)
   b_nm <- col_name(substitute(model_b), "model_b", data, required = TRUE)

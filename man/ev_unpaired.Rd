@@ -20,7 +20,8 @@ passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 \item{model_a}{Name of the first model. The reported difference is
 \code{model_a - model_b}.}
 
-\item{model_b}{Name of the second model.}
+\item{model_b}{Name of the second model. When the data hold two models, either
+name can be left out.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 

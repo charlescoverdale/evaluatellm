@@ -31,7 +31,8 @@ that determines how much \code{\link[=ev_cluster]{ev_cluster()}} will widen an i
 The estimator is
 \code{(MSB - MSW) / (MSB + (m0 - 1) * MSW)}, with \code{m0} the usual unbalanced-design
 correction for average cluster size. Sampling noise can push the raw estimate
-below zero, in which case it is reported as zero and a note is attached.
+below zero, in which case it is reported as zero and the raw value is kept in
+an attribute.
 }
 \examples{
 set.seed(3)

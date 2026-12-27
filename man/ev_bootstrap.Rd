@@ -2,7 +2,7 @@
 % Please edit documentation in R/bootstrap.R
 \name{ev_bootstrap}
 \alias{ev_bootstrap}
-\title{Cluster Bootstrap for an Arbitrary Statistic}
+\title{Bootstrap for an Arbitrary Statistic}
 \usage{
 ev_bootstrap(
   data,
@@ -22,7 +22,8 @@ bare numeric or logical vector of scores.}
 \item{model}{Which model to score. Optional when the data holds only one.}
 
 \item{statistic}{A function taking a numeric vector of item scores and
-returning a single number. Default \code{\link[=mean]{mean()}}.}
+returning a single number. Default \code{\link[=mean]{mean()}}.
+Resamples where it returns \code{NA} are left out, with a warning.}
 
 \item{R}{Number of bootstrap replicates. Default \code{2000}.}
 
@@ -49,8 +50,12 @@ in the package do not apply: medians, quantiles, pass rates above a
 threshold, or any custom score aggregation.
 }
 \details{
-Resampling clusters rather than items preserves the dependence structure, so
-the resulting interval carries the same protection as \code{\link[=ev_cluster]{ev_cluster()}}.
+Resampling clusters rather than items preserves the dependence structure.
+These intervals are still too narrow when there are few clusters, because they
+make no small-sample correction. In simulations with equal clusters of 8, the
+95\% interval for a mean covered 89\% of the time with 10 clusters, 91\% with 20
+and 94\% with 40, where \code{\link[=ev_cluster]{ev_cluster()}} covered 94\% throughout. With fewer than
+20 clusters, or 20 items when there are none, the function warns.
 }
 \examples{
 set.seed(5)

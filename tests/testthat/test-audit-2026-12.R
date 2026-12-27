@@ -256,7 +256,8 @@ test_that("a zero-width interval always comes with a warning", {
   expect_warning(r <- ev_paired(e, "a", "b"), "Every difference is identical")
   expect_equal(c(r$conf_low, r$conf_high), c(1, 1))
   expect_warning(ev_unpaired(e, "a", "b"), "interval has no width")
-  expect_warning(ev_bootstrap(e, "a", R = 20), "interval has no width")
+  w <- testthat::capture_warnings(ev_bootstrap(e, "a", R = 20))
+  expect_match(w, "interval has no width", all = FALSE)
 })
 
 test_that("a standard error made of rounding error is zero", {

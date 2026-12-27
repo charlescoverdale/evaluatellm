@@ -18,7 +18,8 @@ ev_power(
 )
 }
 \arguments{
-\item{delta}{The difference worth detecting, on the score scale.}
+\item{delta}{The difference worth detecting, on the score scale: 0.02 for two
+percentage points of pass or fail scores.}
 
 \item{sd_diff}{Standard deviation of the per-item difference.}
 
@@ -29,7 +30,9 @@ combined with a positive \code{icc}.}
 \item{p_a, p_b}{Expected scores of the two models, for binary grading.}
 
 \item{correlation}{Expected correlation between the two models' item scores.
-Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative.}
+Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative when the true
+correlation is positive. A value that two pass or fail scores with those
+averages cannot reach is an error.}
 
 \item{power}{Target power. Default \code{0.8}.}
 
@@ -70,7 +73,8 @@ the per-question difference, not of the scores, and it is much smaller than
 people expect because the two models face the same questions. The reliable
 way to get it is a pilot run passed through \code{\link[=ev_paired]{ev_paired()}} and handed back here
 as \code{pilot}. Failing that, supply \code{p_a}, \code{p_b} and a correlation for binary
-scoring: a correlation of 0.7 is typical for models of similar capability.
+scoring. The correlation matters: at 0.7 an evaluation needs less than half the
+questions it needs at 0.3. Take it from a pilot if you can.
 }
 \examples{
 # Detect a 2 point gain, binary scoring, models correlated at 0.7

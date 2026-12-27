@@ -31,7 +31,8 @@ error at the given \code{power} and \code{alpha}.}
 \item{sd_gold}{Standard deviation of the human scores. Defaults to \code{0.5}, the
 maximum for a binary score, which is conservative.}
 
-\item{sd_judge}{Standard deviation of the judge scores. Defaults to \code{sd_gold}.}
+\item{sd_judge}{Standard deviation of the judge scores. Defaults to \code{sd_gold}.
+It changes \code{lambda} but not the number of labels.}
 
 \item{pilot}{Optional \code{\link[=ev_judge_debias]{ev_judge_debias()}} result to take \code{correlation},
 \code{sd_gold} and \code{sd_judge} from.}
@@ -51,14 +52,14 @@ labels, returns the number of human labels needed to hit a target precision.
 }
 \details{
 This is the question that actually has a budget attached, since human labels
-are the expensive input. The function evaluates the variance of the tuned
-prediction-powered estimator across candidate label counts and returns the
-smallest one that meets the target, alongside the number of labels that
-would have been needed without a judge.
+are the expensive input. With \code{n} human labels, \code{N} judged items and a
+correlation of \code{r}, the variance of the tuned prediction-powered estimator is
+\code{sd_gold^2 / n * (1 - r^2 * (N - n) / N)}. The function returns the smallest
+\code{n} that meets the target, alongside the number of labels needed without a
+judge.
 
-A judge correlated at 0.8 with human labels typically cuts the required
-labelling budget by around two thirds. Below about 0.4 the judge is barely
-worth the pipeline.
+With many judged items, a judge correlated at 0.8 with human labels saves up
+to 64\% of the labels and one at 0.4 up to 16\%.
 }
 \examples{
 # 20,000 judge-scored items, judge correlates 0.8 with humans,

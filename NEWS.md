@@ -1,5 +1,46 @@
 # evaluatellm (development version)
 
+## Intervals and checks
+
+* `ev_judge_debias()` uses the t distribution and allows for tuning `lambda`.
+  **Results change**: intervals are wider with few human labels. The old 95%
+  interval covered 88% of the time with 10 labels and 93% with 20, on continuous
+  scores. Results gain `df`.
+
+* `ev_variance_reduction()` allows for estimating `theta`, and gives the interval
+  of a regression prediction from `lm()`. **Results change** slightly: the old 95%
+  interval covered 92% of the time with 10 questions. A `mu_reference` typed as a
+  percentage, such as 63 for 0.63, is an error.
+
+* `ev_multi()` stops when results compare the same two models in opposite
+  directions. Pooling `new - old` with `old - new` cancelled them out and gave 0.
+  Results for different pairs of models get adjusted p-values but no pooled
+  effect.
+
+* `ev_power()` and `ev_mde()` stop when `correlation` is impossible for `p_a` and
+  `p_b`. Pass or fail scores averaging 0.9 and 0.5 cannot have a correlation above
+  0.33. A value of 0.7 was accepted, and gave a sample size that was too small. A
+  `delta` of 2, meant as two percentage points, is also an error.
+
+* `ev_judge_power()` works from a formula, so a large `n_total` is no longer slow.
+  It checks `power`, `alpha`, `sd_gold` and `sd_judge`, and never returns fewer
+  than the 3 labels that `ev_judge_debias()` needs.
+
+* `ev_bootstrap()` warns with fewer than 20 clusters or items, where its intervals
+  are too narrow, and when `statistic` gives no value on some resamples. The help
+  said its intervals protect as well as those of `ev_cluster()`. They do not with
+  few clusters: 89% coverage against 94% with 10.
+
+* `ev_paired()` and `ev_unpaired()` accept either model name alone when the data
+  hold two models. `ev_multi()` accepts a single result.
+
+* `rlang` is declared as a dependency. Without it, every error message was
+  replaced by one about a missing package.
+
+* The README is built from code. The help and the guide no longer say that pairing
+  usually halves the standard error, that a correlation of 0.7 is typical, or that
+  Elo ratings are usually published without intervals. None had a source.
+
 ## Bug fixes
 
 These came from an audit of every exported function against independent

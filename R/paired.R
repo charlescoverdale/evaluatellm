@@ -1,18 +1,17 @@
 #' Paired Comparison of Two Models
 #'
 #' Tests whether one model outscores another on the same set of questions. This
-#' is the correct comparison whenever both models were run on the same
-#' evaluation, and it is materially more powerful than comparing two independent
-#' means.
+#' is the comparison to use whenever both models were run on the same evaluation.
 #'
 #' Working with the per-item difference `d_i = score_A - score_B` removes the
 #' item difficulty that both models face, so the variance of the difference is
-#' `var_A + var_B - 2 * cov(A, B)` rather than `var_A + var_B`. Because model
-#' scores on shared questions are usually strongly correlated, the paired
-#' standard error is routinely half the unpaired one or better, which is the
-#' difference between detecting a real gain and reporting a null result. The
-#' function reports the realised gain as `variance_reduction`, the variance an
-#' unpaired comparison would have had over the variance of this one.
+#' `var_A + var_B - 2 * cov(A, B)` rather than `var_A + var_B`. Miller (2024)
+#' expects scores on shared questions to be positively correlated, even between
+#' unrelated models. With equal variances and a correlation of `r`, the paired
+#' standard error is `sqrt(1 - r)` times the unpaired one: 0.71 times at a
+#' correlation of 0.5, and half at 0.75. The function reports the realised gain
+#' as `variance_reduction`, the variance an unpaired comparison would have had
+#' over the variance of this one.
 #'
 #' When the data carry a cluster column the standard error of the mean
 #' difference is cluster-robust, and the test uses `G - 1` degrees of freedom.
@@ -24,7 +23,8 @@
 #'   passed to [as_eval()] along with `...`.
 #' @param model_a Name of the first model. The reported difference is
 #'   `model_a - model_b`.
-#' @param model_b Name of the second model.
+#' @param model_b Name of the second model. When the data hold two models, either
+#'   name can be left out.
 #' @param cluster Logical. Use cluster-robust standard errors when a cluster
 #'   column is present. Default `TRUE`.
 #' @param model Column identifying the model, when `data` is a plain data frame.
@@ -60,20 +60,9 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
   level <- validate_level(level)
   cluster <- validate_cluster_switch(cluster)
 
-  models <- unique(x$model)
-  if (is.null(model_a) || is.null(model_b)) {
-    if (length(models) != 2L) {
-      cli_abort(c(
-        "{.arg model_a} and {.arg model_b} must be supplied when the data hold {length(models)} models.",
-        i = "Models present: {.val {models}}."
-      ))
-    }
-    model_a <- model_a %||% models[1L]
-    model_b <- model_b %||% models[2L]
-  }
-  if (identical(model_a, model_b)) {
-    cli_abort("{.arg model_a} and {.arg model_b} must differ.")
-  }
+  pair <- two_models(unique(x$model), model_a, model_b)
+  model_a <- pair[[1L]]
+  model_b <- pair[[2L]]
 
   a <- item_level(one_model(x, model_a, "model_a"))
   b <- item_level(one_model(x, model_b, "model_b"))
@@ -181,20 +170,9 @@ ev_unpaired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
   level <- validate_level(level)
   warn_cluster_ignored(x, "ev_unpaired")
 
-  models <- unique(x$model)
-  if (is.null(model_a) || is.null(model_b)) {
-    if (length(models) != 2L) {
-      cli_abort(c(
-        "{.arg model_a} and {.arg model_b} must be supplied when the data hold {length(models)} models.",
-        i = "Models present: {.val {models}}."
-      ))
-    }
-    model_a <- model_a %||% models[1L]
-    model_b <- model_b %||% models[2L]
-  }
-  if (identical(model_a, model_b)) {
-    cli_abort("{.arg model_a} and {.arg model_b} must differ.")
-  }
+  pair <- two_models(unique(x$model), model_a, model_b)
+  model_a <- pair[[1L]]
+  model_b <- pair[[2L]]
 
   sa <- item_level(one_model(x, model_a, "model_a"))$score
   sb <- item_level(one_model(x, model_b, "model_b"))$score

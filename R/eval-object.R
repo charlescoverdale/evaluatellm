@@ -167,6 +167,7 @@ col_name <- function(sub, arg, data, required = FALSE) {
 # Extract a single model's item-level scores from an eval object.
 one_model <- function(x, model = NULL, arg = "model") {
   models <- unique(x$model)
+  if (length(model) > 1L) cli_abort("{.arg {arg}} must name one model, not {length(model)}.")
   if (is.null(model)) {
     if (length(models) > 1L) {
       cli_abort(c(
@@ -187,6 +188,28 @@ one_model <- function(x, model = NULL, arg = "model") {
     ))
   }
   x[x$model == model, , drop = FALSE]
+}
+
+# The two models a comparison is between. One may be left out when there are two.
+two_models <- function(models, model_a, model_b) {
+  if (is.null(model_a) || is.null(model_b)) {
+    if (length(models) != 2L) {
+      cli_abort(c(
+        "{.arg model_a} and {.arg model_b} must be supplied when the data hold {length(models)} model{?s}.",
+        i = "Models present: {.val {models}}."
+      ))
+    }
+    if (is.null(model_a) && is.null(model_b)) return(as.list(models))
+    given <- model_a %||% model_b
+    other <- setdiff(models, given)
+    if (length(other) != 1L) one_model(data.frame(model = models), given)
+    model_a <- model_a %||% other
+    model_b <- model_b %||% other
+  }
+  if (identical(model_a, model_b)) {
+    cli_abort("{.arg model_a} and {.arg model_b} must differ.")
+  }
+  list(model_a, model_b)
 }
 
 # Collapse repeated samples to one row per item, carrying cluster through.

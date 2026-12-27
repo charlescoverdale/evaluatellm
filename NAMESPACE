@@ -47,6 +47,7 @@ importFrom(graphics,
   points,
   segments
 )
+importFrom(rlang,abort)
 importFrom(stats,
   binomial,
   coef,

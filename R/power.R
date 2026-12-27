@@ -17,10 +17,14 @@ resolve_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
   }
   if (!is.null(p_a) && !is.null(p_b)) {
     rho <- correlation %||% 0
-    if (any(c(p_a, p_b) < 0) || any(c(p_a, p_b) > 1)) {
-      cli_abort("{.arg p_a} and {.arg p_b} must lie between 0 and 1.")
+    p <- c(p_a, p_b)
+    if (!is.numeric(p) || length(p) != 2L || anyNA(p) || any(p < 0) || any(p > 1)) {
+      cli_abort("{.arg p_a} and {.arg p_b} must each be a single number between 0 and 1.")
     }
-    if (rho < -1 || rho > 1) cli_abort("{.arg correlation} must lie between -1 and 1.")
+    if (!is.numeric(rho) || length(rho) != 1L || is.na(rho) || rho < -1 || rho > 1) {
+      cli_abort("{.arg correlation} must be a single number between -1 and 1.")
+    }
+    check_binary_correlation(p_a, p_b, rho)
     va <- p_a * (1 - p_a)
     vb <- p_b * (1 - p_b)
     v <- va + vb - 2 * rho * sqrt(va * vb)
@@ -31,6 +35,23 @@ resolve_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
     "Cannot determine the standard deviation of the per-item difference.",
     i = "Supply one of {.arg sd_diff}, {.arg pilot}, or {.arg p_a} and {.arg p_b}."
   ))
+}
+
+# Two pass or fail scores with different means cannot be perfectly correlated.
+# Both pass on at most min(p_a, p_b) of the questions and at least p_a + p_b - 1.
+check_binary_correlation <- function(p_a, p_b, rho) {
+  s <- sqrt(p_a * (1 - p_a) * p_b * (1 - p_b))
+  if (s == 0) return(invisible(NULL))
+  top <- (min(p_a, p_b) - p_a * p_b) / s
+  bottom <- (max(0, p_a + p_b - 1) - p_a * p_b) / s
+  if (rho > top + 1e-9 || rho < bottom - 1e-9) {
+    range <- paste(formatC(c(bottom, top), digits = 2, format = "f"), collapse = " to ")
+    cli_abort(c(
+      "Pass or fail scores averaging {p_a} and {p_b} cannot have a correlation of {rho}.",
+      i = "The possible range is {range}. An impossible value makes the evaluation look more precise than it can be."
+    ))
+  }
+  invisible(NULL)
 }
 
 design_effect <- function(icc, cluster_size) {
@@ -112,16 +133,20 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #' people expect because the two models face the same questions. The reliable
 #' way to get it is a pilot run passed through [ev_paired()] and handed back here
 #' as `pilot`. Failing that, supply `p_a`, `p_b` and a correlation for binary
-#' scoring: a correlation of 0.7 is typical for models of similar capability.
+#' scoring. The correlation matters: at 0.7 an evaluation needs less than half the
+#' questions it needs at 0.3. Take it from a pilot if you can.
 #'
-#' @param delta The difference worth detecting, on the score scale.
+#' @param delta The difference worth detecting, on the score scale: 0.02 for two
+#'   percentage points of pass or fail scores.
 #' @param sd_diff Standard deviation of the per-item difference.
 #' @param pilot A result from [ev_paired()] to take `sd_diff` from. A
 #'   cluster-robust pilot already includes the design effect, so it cannot be
 #'   combined with a positive `icc`.
 #' @param p_a,p_b Expected scores of the two models, for binary grading.
 #' @param correlation Expected correlation between the two models' item scores.
-#'   Used with `p_a` and `p_b`. Default `0`, which is conservative.
+#'   Used with `p_a` and `p_b`. Default `0`, which is conservative when the true
+#'   correlation is positive. A value that two pass or fail scores with those
+#'   averages cannot reach is an error.
 #' @param power Target power. Default `0.8`.
 #' @param alpha Two-sided significance level. Default `0.05`.
 #' @param icc Intra-cluster correlation of the per-item *differences* between
@@ -161,12 +186,14 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   if (!is.numeric(delta) || length(delta) != 1L || !is.finite(delta) || delta == 0) {
     cli_abort("{.arg delta} must be a single non-zero number.")
   }
-  if (!is.numeric(power) || length(power) != 1L || power <= 0 || power >= 1) {
-    cli_abort("{.arg power} must be a single number strictly between 0 and 1.")
+  if (is.null(sd_diff) && is.null(pilot) && abs(delta) > 1) {
+    cli_abort(c(
+      "{.arg delta} is {delta}, but pass or fail scores cannot differ by more than 1.",
+      i = "Write two percentage points as {.code 0.02}."
+    ))
   }
-  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
-    cli_abort("{.arg alpha} must be a single number strictly between 0 and 1.")
-  }
+  validate_prob(power, "power")
+  validate_prob(alpha, "alpha")
 
   s <- resolve_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
   deff <- design_effect(icc, cluster_size)
@@ -212,7 +239,7 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
 #' # 500 questions, binary scoring, models correlated at 0.7
 #' ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #'
-#' # Same questions, but clustered 8 to a passage: the MDE nearly doubles
+#' # Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
 #' ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 #'        icc = 0.25, cluster_size = 8)
 #'
@@ -224,12 +251,8 @@ ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   if (!is.numeric(n_items) || length(n_items) != 1L || n_items < 2) {
     cli_abort("{.arg n_items} must be a single number of at least 2.")
   }
-  if (!is.numeric(power) || length(power) != 1L || power <= 0 || power >= 1) {
-    cli_abort("{.arg power} must be a single number strictly between 0 and 1.")
-  }
-  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
-    cli_abort("{.arg alpha} must be a single number strictly between 0 and 1.")
-  }
+  validate_prob(power, "power")
+  validate_prob(alpha, "alpha")
 
   s <- resolve_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
   deff <- design_effect(icc, cluster_size)

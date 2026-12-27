@@ -21,7 +21,8 @@ passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
 \item{model_a}{Name of the first model. The reported difference is
 \code{model_a - model_b}.}
 
-\item{model_b}{Name of the second model.}
+\item{model_b}{Name of the second model. When the data hold two models, either
+name can be left out.}
 
 \item{level}{Confidence level. Default \code{0.95}.}
 
@@ -44,19 +45,18 @@ and \code{level}.
 }
 \description{
 Tests whether one model outscores another on the same set of questions. This
-is the correct comparison whenever both models were run on the same
-evaluation, and it is materially more powerful than comparing two independent
-means.
+is the comparison to use whenever both models were run on the same evaluation.
 }
 \details{
 Working with the per-item difference \code{d_i = score_A - score_B} removes the
 item difficulty that both models face, so the variance of the difference is
-\code{var_A + var_B - 2 * cov(A, B)} rather than \code{var_A + var_B}. Because model
-scores on shared questions are usually strongly correlated, the paired
-standard error is routinely half the unpaired one or better, which is the
-difference between detecting a real gain and reporting a null result. The
-function reports the realised gain as \code{variance_reduction}, the variance an
-unpaired comparison would have had over the variance of this one.
+\code{var_A + var_B - 2 * cov(A, B)} rather than \code{var_A + var_B}. Miller (2024)
+expects scores on shared questions to be positively correlated, even between
+unrelated models. With equal variances and a correlation of \code{r}, the paired
+standard error is \code{sqrt(1 - r)} times the unpaired one: 0.71 times at a
+correlation of 0.5, and half at 0.75. The function reports the realised gain
+as \code{variance_reduction}, the variance an unpaired comparison would have had
+over the variance of this one.
 
 When the data carry a cluster column the standard error of the mean
 difference is cluster-robust, and the test uses \code{G - 1} degrees of freedom.

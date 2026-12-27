@@ -24,7 +24,8 @@ used, and the rest are left out with a warning.}
 \item{reference}{The reference model used as the control variate.}
 
 \item{mu_reference}{The reference model's known mean score on the full
-question bank.}
+question bank, on the same scale as the scores: 0.63, not 63, for pass or
+fail grading.}
 
 \item{theta}{Optional fixed coefficient. Default \code{NULL}, meaning the
 variance-minimising value is estimated from the data.}
@@ -54,12 +55,17 @@ average, and the new model's score corrected accordingly:
 
 \code{estimate = mean(y) - theta * (mean(z) - mu_reference)}
 
-The variance-minimising coefficient is \code{theta = cov(y, z) / var(z)}, and the
-resulting variance is \code{var(y) * (1 - rho^2) / n}. The adjustment is unbiased
-for any \code{theta}, so nothing is assumed beyond \code{mu_reference} being correct.
-Because model scores on shared questions correlate strongly, a correlation of
-0.8 removes roughly two thirds of the variance, which is equivalent to
-tripling the number of questions.
+The variance-minimising coefficient is \code{theta = cov(y, z) / var(z)}, and in
+large samples the resulting variance is \code{var(y) * (1 - rho^2) / n}. The
+adjustment is unbiased for any fixed \code{theta}, so nothing is assumed beyond
+\code{mu_reference} being correct. A correlation of 0.8 removes 64\% of the variance,
+which is worth 2.8 times as many questions. A correlation of 0.5 removes 25\%.
+
+When \code{theta} is estimated the result is the regression of \code{y} on \code{z} read off
+at \code{mu_reference}, and the standard error, on \code{n - 2} degrees of freedom,
+allows for that estimation. It is the interval that
+\code{predict(lm(y ~ z), interval = "confidence")} gives. A fixed \code{theta} uses
+\code{n - 1}.
 
 \code{mu_reference} has to come from outside this evaluation: a reference model run
 over the whole bank, or a published score on the full benchmark. Supplying the

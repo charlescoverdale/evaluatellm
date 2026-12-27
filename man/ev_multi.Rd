@@ -23,7 +23,8 @@ Simultaneous intervals use \code{1 - (1 - level) / k}.}
 An \code{evaluatellm_multi} object with elements \code{tasks} (a data frame),
 \code{pooled}, \code{pooled_se}, \code{pooled_conf_low}, \code{pooled_conf_high},
 \code{pooled_p_value}, \code{q_statistic}, \code{q_p_value}, \code{i_squared}, \code{n_tasks},
-\code{n_significant}, \code{method}, and \code{level}.
+\code{n_significant}, \code{method}, and \code{level}. The pooled effect and the
+heterogeneity test are \code{NA} when the results compare different models.
 }
 \description{
 Takes the per-task comparisons that make up a benchmark suite and reports
@@ -44,7 +45,14 @@ The pooled estimate is inverse-variance weighted, which is the
 minimum-variance combination when the tasks estimate a common effect.
 Cochran's Q and \code{i_squared} test that assumption: a large \code{i_squared} means
 the per-task effects genuinely differ and the pooled number is hiding
-something, so read the per-task rows instead.
+something, so read the per-task rows instead. The pooled interval takes each
+standard error as known. With small tasks it is too narrow: with eight tasks,
+the 95\% interval covered 88\% of the time at 10 questions a task, 91\% at 20 and
+94\% at 100.
+
+Results that compare different pairs of models get adjusted p-values but no
+pooled effect, since an average over different pairs means nothing. The same
+two models taken in opposite directions are an error.
 }
 \examples{
 set.seed(9)
