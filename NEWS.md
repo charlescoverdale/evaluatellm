@@ -1,9 +1,9 @@
 # evaluatellm (development version)
 
-## Cut to fifteen functions
+## Cut to fourteen functions
 
-The package had 19 functions. The four that went gave weak margins of error, or did
-what other packages do better. Each of the 15 that stay now has a check of how often
+The package had 19 functions. The five that went gave weak margins of error, had no
+published source, or did what other packages do better. Each of the 14 that stay now has a check of how often
 its interval or test is right, and the help pages give the results.
 
 | Removed | Use instead |
@@ -11,6 +11,7 @@ its interval or test is right, and the help pages give the results.
 | `ev_bootstrap()` | `boot()` in the boot package. With groups, resample the groups: `boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)` |
 | `ev_rank()` | `ev_paired()` for each pair and `ev_multi()` for all the pairs together, or `csranks()` in the csranks package for margins of error on ranks |
 | `ev_elo()` | `BTm()` and `BTabilities()` in the BradleyTerry2 package |
+| `ev_variance_reduction()` | With one row for each question, `predict(lm(new ~ reference), data.frame(reference = known), interval = "confidence")`, where `known` is the reference model's score on the full benchmark |
 | `ev_judge_agreement()` | `kappa2()` and `agree()` in the irr package, and `mcnemar.test()`. Or the judgeaudit package |
 
 ## If you used a removed function
@@ -25,6 +26,9 @@ These faults are in version 0.1.0, the one on CRAN:
   a 95% interval held the truth about 90% of the time.
 * `ev_rank()` gave rank intervals that are not valid when models are nearly level,
   and dropped questions that not every model had answered without a message.
+* `ev_variance_reduction()` did not allow for estimating `theta`, so its interval was
+  too narrow with few questions: a 95% interval held the truth 92% of the time with
+  10. It also left the cluster column out.
 * `ev_judge_agreement()` treated marks such as 0, 0.5 and 1 as measurements and not
   as categories. Its McNemar statistic was 0.1 instead of 0 when the disagreements
   were balanced. Limits of agreement were always at 95%, whatever `level` said.
@@ -54,16 +58,12 @@ These faults are in version 0.1.0, the one on CRAN:
   freedom, and give the same answer as the clubSandwich package. Nothing changes
   when clusters are the same size.
 
-* `ev_unpaired()`, `ev_resample()` and `ev_variance_reduction()` now allow for
-  clusters. They left the cluster column out.
+* `ev_unpaired()` and `ev_resample()` now allow for clusters. They left the cluster
+  column out.
 
 * `ev_judge_debias()` uses the t distribution and allows for tuning `lambda`, so
   intervals are wider with few human labels. The old 95% interval held the truth 88%
   of the time with 10 labels and 93% with 20, on continuous scores.
-
-* `ev_variance_reduction()` allows for estimating `theta`, and gives the interval of
-  a regression prediction from `lm()`. The old 95% interval held the truth 92% of the
-  time with 10 questions.
 
 * `ev_resample()` no longer understates luck when some questions have one response.
   In one example, with half of them at one response, the variance between questions

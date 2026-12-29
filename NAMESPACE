@@ -11,7 +11,6 @@ S3method(print,evaluatellm_power)
 S3method(print,evaluatellm_resample)
 S3method(print,evaluatellm_score)
 S3method(print,evaluatellm_unpaired)
-S3method(print,evaluatellm_vr)
 export(as_eval)
 export(ev_cluster)
 export(ev_icc)
@@ -26,7 +25,6 @@ export(ev_resample)
 export(ev_score)
 export(ev_table)
 export(ev_unpaired)
-export(ev_variance_reduction)
 importFrom(cli,
   cli_abort,
   cli_warn

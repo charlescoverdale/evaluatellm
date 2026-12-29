@@ -69,7 +69,6 @@ Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 Other scores:
 \code{\link[=ev_cluster]{ev_cluster()}},
 \code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_score]{ev_score()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{scores}

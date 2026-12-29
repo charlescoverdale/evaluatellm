@@ -19,9 +19,9 @@ Turns one or more results into a plain data frame, one row each.
 }
 \details{
 It takes any result that is one estimate with a standard error: from
-\code{\link[=ev_score]{ev_score()}}, \code{\link[=ev_cluster]{ev_cluster()}}, \code{\link[=ev_resample]{ev_resample()}}, \code{\link[=ev_variance_reduction]{ev_variance_reduction()}},
-\code{\link[=ev_paired]{ev_paired()}}, \code{\link[=ev_unpaired]{ev_unpaired()}} and \code{\link[=ev_judge_debias]{ev_judge_debias()}}. The result of
-\code{\link[=ev_multi]{ev_multi()}} has a table of its own, in \verb{$tasks}.
+\code{\link[=ev_score]{ev_score()}}, \code{\link[=ev_cluster]{ev_cluster()}}, \code{\link[=ev_resample]{ev_resample()}}, \code{\link[=ev_paired]{ev_paired()}}, \code{\link[=ev_unpaired]{ev_unpaired()}}
+and \code{\link[=ev_judge_debias]{ev_judge_debias()}}. The result of \code{\link[=ev_multi]{ev_multi()}} has a table of its own, in
+\verb{$tasks}.
 }
 \examples{
 # Simulated: two models, 300 questions

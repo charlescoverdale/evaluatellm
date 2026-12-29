@@ -22,7 +22,6 @@ Version: 0.1.1.9000. License: MIT.
 - [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.html): A Model's Score, with its Margin of Error
 - [`ev_table()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_table.html): Put Results in a Table
 - [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.html): Is One Model Better, on Different Questions?
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.html): A Sharper Score, with Help from a Model Whose Score Is Known
 
 ## Guides
 

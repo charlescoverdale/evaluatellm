@@ -36,7 +36,6 @@ test_that("results print", {
   expect_output(print(ev_paired(e)), "Same questions: a against b")
   expect_output(print(ev_unpaired(e)), "16 and 16")
   expect_output(print(ev_resample(as_eval(d, score = s, item = q))), "any number")
-  expect_output(print(quiet(ev_variance_reduction(e, "a", "b", mu_reference = 0.4))), "as precise as")
   expect_output(print(ev_multi(list(x = ev_paired(e)))), "Average")
   expect_output(print(ev_power(0.1, sd_diff = 0.5)), "Questions needed: 199")
   expect_output(print(ev_mde(199, sd_diff = 0.5)), "0.0998")

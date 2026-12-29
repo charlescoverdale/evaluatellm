@@ -9,17 +9,16 @@
 
 ## Submission notes
 
-Some results change, and four functions are removed. NEWS.md lists each change and
+Some results change, and five functions are removed. NEWS.md lists each change and
 why.
 
 - Standard errors were too small for questions in clusters of uneven size. They now
   use the CR2 variance with Satterthwaite degrees of freedom.
-- `ev_unpaired()`, `ev_resample()` and `ev_variance_reduction()` now allow for
-  clusters.
+- `ev_unpaired()` and `ev_resample()` now allow for clusters.
 - `ev_power()`, `ev_mde()` and `ev_judge_power()` asked for too few questions or
   labels in some cases.
-- `ev_bootstrap()`, `ev_rank()`, `ev_elo()` and `ev_judge_agreement()` are removed.
-  NEWS.md names a replacement for each.
+- `ev_bootstrap()`, `ev_rank()`, `ev_elo()`, `ev_judge_agreement()` and
+  `ev_variance_reduction()` are removed. NEWS.md names a replacement for each.
 
 There are no API calls, no network access and no bundled data.
 

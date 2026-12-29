@@ -48,7 +48,6 @@ ev_icc(as_eval(d, score = correct, item = q, cluster = passage))
 Other scores:
 \code{\link[=as_eval]{as_eval()}},
 \code{\link[=ev_cluster]{ev_cluster()}},
-\code{\link[=ev_score]{ev_score()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{scores}

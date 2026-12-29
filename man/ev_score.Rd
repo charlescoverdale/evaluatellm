@@ -75,7 +75,6 @@ Language Model Benchmarks. \doi{10.48550/arXiv.2511.04703}
 Other scores:
 \code{\link[=as_eval]{as_eval()}},
 \code{\link[=ev_cluster]{ev_cluster()}},
-\code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_icc]{ev_icc()}}
 }
 \concept{scores}

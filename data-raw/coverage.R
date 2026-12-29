@@ -88,22 +88,6 @@ if ("clusters2" %in% part) {
   }
 }
 
-if ("reference" %in% part) {
-  cat("\nev_variance_reduction(): coverage\n"); set.seed(3)
-  t1 <- rate(1); t2 <- rate(0.6)
-  run <- function(n, cl = NULL) {
-    h <- if (is.null(cl)) rnorm(n) else rnorm(max(cl))[cl]
-    s <- c(rbinom(n, 1, plogis(1 + h)), rbinom(n, 1, plogis(0.6 + h)))
-    if (length(unique(s[-seq_len(n)])) < 2) return(NA)
-    e <- ev(s, if (!is.null(cl)) c(cl, cl), rep(c("a", "b"), each = n), rep(seq_len(n), 2))
-    hold(q(ev_variance_reduction(e, "a", "b", mu_reference = t2)), t1)
-  }
-  for (n in c(10, 20, 50, 200)) cat(n, "questions", pct(mean(replicate(1000, run(n)), na.rm = TRUE)), "\n")
-  for (nm in names(sizes)) for (G in c(5, 10, 40)) {
-    cat(nm, G, pct(mean(replicate(700, { m <- sizes[[nm]](G); run(sum(m), rep(seq_len(G), m)) }), na.rm = TRUE)), "\n")
-  }
-}
-
 if ("useless" %in% part) {
   cat("\nev_judge_debias() with a useless judge: variance against the human labels alone\n"); set.seed(9)
   for (n in c(20, 50)) {

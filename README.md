@@ -52,8 +52,10 @@ is enough, and gives the same answer as this package:
 t.test(new, old, paired = TRUE)
 ```
 
-`evaluatellm` is for when they are not. Name the columns once, and every
-function that follows allows for the groups and the repeated answers:
+Often it isn’t that simple: the questions come in groups, or each is
+asked several times. We built `evaluatellm` for that. You name the
+columns once, and every function that follows allows for the groups and
+the repeated answers:
 
 ``` r
 e <- as_eval(results, score = correct, item = question, model = model, cluster = passage)
@@ -274,7 +276,6 @@ gain.
 | `ev_cluster()` | The same, with how much the groups matter |
 | `ev_icc()` | How alike the questions in a group are |
 | `ev_resample()` | How much of the spread is luck in the answers, and what more answers would buy |
-| `ev_variance_reduction()` | A sharper score, using a model whose score on the full benchmark is known |
 
 ### Two models or more
 

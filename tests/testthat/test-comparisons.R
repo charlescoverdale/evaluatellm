@@ -49,29 +49,6 @@ test_that("the paired test holds its size when models rarely disagree", {
   expect_lt(size, 0.055)
 })
 
-test_that("ev_variance_reduction() is the prediction of a regression", {
-  y <- uneven$s[1:16] + 0:15 / 50; z <- uneven$s[17:32]
-  e <- pair(c(y, z))
-  r <- ev_variance_reduction(e, "a", "b", mu_reference = 0.6)
-  p <- predict(lm(y ~ z), data.frame(z = 0.6), interval = "confidence", se.fit = TRUE)
-  expect_equal(c(r$estimate, r$conf_low, r$conf_high, r$se), c(p$fit, p$se.fit))
-  # A fixed theta is an ordinary mean of adjusted scores
-  k <- ev_variance_reduction(e, "a", "b", mu_reference = 0.6, theta = 0.3)
-  expect_equal(c(k$conf_low, k$conf_high), as.numeric(t.test(y - 0.3 * (z - 0.6))$conf.int))
-  # One question in each cluster changes nothing
-  one <- ev_variance_reduction(pair(c(y, z), cl = 1:16), "a", "b", mu_reference = 0.6)
-  expect_equal(one[c("se", "df")], r[c("se", "df")])
-  # A fixed theta of 0 with clusters is the clustered mean
-  cl <- pair(c(y, z), cl = uneven$cl[1:16])
-  expect_equal(ev_variance_reduction(cl, "a", "b", mu_reference = 0.6, theta = 0)[c("se", "df")],
-               ev_score(cl, "a")[c("se", "df")])
-
-  expect_error(ev_variance_reduction(e, "a", "b"), "outside these data")
-  expect_error(ev_variance_reduction(e, "a", "b", mu_reference = 63), "same scale")
-  expect_error(ev_variance_reduction(e, "a", mu_reference = 0.6), "`reference`")
-  expect_error(ev_variance_reduction(pair(c(y, rep(1, 16))), "a", "b", mu_reference = 1), "same on every")
-})
-
 test_that("ev_multi() gives the figures of metafor 's fixed-effect model", {
   # rma(estimate, sei = se, method = "FE")
   m <- ev_multi(data.frame(estimate = c(0.02, 0.05, -0.01, 0.08), se = c(0.02, 0.03, 0.015, 0.04)))

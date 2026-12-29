@@ -78,7 +78,6 @@ Models. \emph{Journal of Business & Economic Statistics}, 36(4), 672-683.
 Other scores:
 \code{\link[=as_eval]{as_eval()}},
 \code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_score]{ev_score()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_score]{ev_score()}}
 }
 \concept{scores}

@@ -14,7 +14,6 @@ reference:
       - ev_cluster
       - ev_icc
       - ev_resample
-      - ev_variance_reduction
 
   - title: "Two models or more"
     contents:
