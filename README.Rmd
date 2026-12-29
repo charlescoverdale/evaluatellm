@@ -197,7 +197,7 @@ fixed
 
 ```{r, include = FALSE}
 stopifnot(fixed$conf_low < mean(truth), fixed$conf_high > mean(truth), mean(judge) > fixed$conf_high,
-          fixed$se < fixed$gold_se)
+          fixed$se < fixed$se_classical)
 ```
 
 The right answer is `r num(mean(truth), 4)`. The judge alone is well above it, however many answers it marks. Together, the judge and the 250 human marks land close to it, with a smaller margin than the human marks alone. `ev_judge_power()` says how many human marks to pay for.

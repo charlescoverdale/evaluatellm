@@ -53,6 +53,9 @@ if ("exact" %in% part) {
   }
   for (n in list(c(50, 50), c(100, 100), c(500, 50), c(200, 20)))
     cat(n, pct(sapply(c(0.5, 0.8, 0.9, 0.95), size2, n1 = n[1], n2 = n[2])), "\n")
+  worst <- sapply(c(8, 25, 30:60, 80, 100), function(n) c(n, max(sapply(seq(0.05, 0.95, 0.05), size2, n1 = n, n2 = n))))
+  cat("as many questions for each model, the largest at any rate:", paste0(worst[1, 1:2], ": ", pct(worst[2, 1:2])),
+      " above 6% last at", max(worst[1, worst[2, ] > 0.06]), "\n")
 }
 
 if ("clusters" %in% part) {
@@ -65,6 +68,10 @@ if ("clusters" %in% part) {
       c(hold(q(ev_score(ev(y, cl))), truth), abs(mean(y) - truth) <= qt(0.975, G - 1) * plain) })
     cat(nm, G, pct(mean(h[1, ])), " uncorrected", pct(mean(h[2, ])), "\n")
   }
+  # A high pass rate: each cluster draws its own rate from a beta distribution, icc 0.3
+  cat("rate 0.9, icc 0.3, 8 questions in each of 20, 40 and 100 clusters", pct(sapply(c(20, 40, 100), function(G)
+    mean(replicate(4000, { cl <- rep(seq_len(G), each = 8)
+      hold(q(ev_score(ev(rbinom(8 * G, 1, rbeta(G, 0.9 * 7 / 3, 0.1 * 7 / 3)[cl]), cl))), 0.9) })))), "\n")
 }
 
 if ("clusters2" %in% part) {
@@ -123,6 +130,8 @@ if ("judge" %in% part) {
     mean(replicate(1000, hold(judge_run(n, 1e5, 0.6, 1, 0.05), 0.6))))), "\n")
   cat("continuous scores, 10 and 20 labels", pct(sapply(c(10, 20), function(n) mean(replicate(2000, {
     t <- rnorm(1000); hold(q(ev_judge_debias(0.8 * t + 0.6 * rnorm(1000), replace(t, (n + 1):1000, NA))), 0) })))), "\n")
+  cat("passes 95% of right and 10% of wrong answers, 0.9", pct(sapply(c(20, 50, 100, 200), function(n)
+    mean(replicate(2000, hold(judge_run(n, 3000, 0.9, 0.95, 0.1), 0.9))))), "\n")
 }
 if ("judge2" %in% part) {
   cat("\nev_judge_debias() with 100 groups of 10 answers, 20 groups labelled: coverage\n"); set.seed(5); truth <- rate(0.6)
@@ -140,6 +149,20 @@ if ("judge2" %in% part) {
     n <- ev_judge_power(5000, 0.8, target_se = se, sd_gold = 1)$n_labels
     est <- replicate(10000, { t <- rnorm(5000); q(ev_judge_debias(0.8 * t + 0.6 * rnorm(5000), replace(t, (n + 1):5000, NA)))$estimate })
     cat(se, "labels", n, "actual", round(sd(est), 4), "\n")
+  }
+  cat("\nev_judge_power(target_mde = ): the power that comes out, asking for 80%\n")
+  finds <- function(j, gold, value) { r <- q(ev_judge_debias(j, gold)); !hold(r, value) }
+  for (z in list(c(0.8, 0.8), c(0.8, 0.4), c(0.5, 0.5), c(0.8, 0.2))) {
+    n <- ev_judge_power(5000, z[1], target_mde = z[2], sd_gold = 1)$n_labels
+    cat("scale, correlation", z[1], "difference", z[2], "labels", n, pct(mean(replicate(4000, { t <- rnorm(5000)
+      finds(z[1] * t + sqrt(1 - z[1]^2) * rnorm(5000), replace(t, (n + 1):5000, NA), z[2]) }))), "\n")
+  }
+  for (z in list(c(0.62, 0.2), c(0.62, 0.1), c(0.8, 0.1))) {   # a judge that passes 95% of right and 30% of wrong answers
+    p <- z[1]; pass <- 0.95 * p + 0.3 * (1 - p); r <- 0.65 * sqrt(p * (1 - p) / (pass * (1 - pass)))
+    n <- ev_judge_power(5000, r, target_mde = z[2], sd_gold = sqrt(p * (1 - p)))$n_labels
+    x <- replicate(4000, { t <- rbinom(5000, 1, p); j <- rbinom(5000, 1, ifelse(t == 1, 0.95, 0.3)); g <- replace(t, (n + 1):5000, NA)
+      c(finds(j, g, p - z[2]), finds(j, g, p + z[2])) })
+    cat("pass or fail, rate", p, "difference", z[2], "labels", n, "from below", pct(mean(x[1, ])), " from above", pct(mean(x[2, ])), "\n")
   }
 }
 
@@ -160,6 +183,10 @@ if ("multi" %in% part) {
     r <- ev_multi(data.frame(estimate = z[1, ], se = z[2, ], df = z[3, ])); c(r$i_squared, r$pooled_conf_low, r$pooled_conf_high) })
   truth <- mean(replicate(4000, task(2000, rnorm(1, 0.3, 0.3))[1]))
   cat("average I2", round(mean(x[1, ]), 2), "coverage", pct(mean(x[2, ] <= truth & x[3, ] >= truth)), "\n")
+  cat("four marks on the same 200 questions, alike at about 0.6: coverage of the average", pct(mean(replicate(1500, {
+    a <- rnorm(200) - rnorm(200)
+    z <- replicate(4, { d <- 0.77 * a + 0.64 * (rnorm(200) - rnorm(200)); c(mean(d), sd(d) / sqrt(200)) })
+    r <- ev_multi(data.frame(estimate = z[1, ], se = z[2, ], df = 199)); r$pooled_conf_low <= 0 && r$pooled_conf_high >= 0 }))), "\n")
 }
 
 if ("power" %in% part) {
@@ -183,6 +210,29 @@ if ("power" %in% part) {
   both <- 0.75 * 0.65 + 0.5 * sqrt(0.75 * 0.25 * 0.65 * 0.35)
   z <- replicate(2000, { k <- rmultinom(1, n, c(0.75 - both, 0.65 - both, 1 - 1.4 + 2 * both)); d <- rep(c(1, -1, 0), k); t.test(d)$p.value < 0.05 })
   cat(n, "questions", pct(mean(z)), "\n")
+}
+
+if ("pilot" %in% part) {
+  # Plan from a pilot whose clusters are not the size of the planned ones, then run the plan.
+  cat("\nev_power(pilot = ): the power that comes out, asking for 80%, true gap 0.2 and spread 1\n"); set.seed(10)
+  uneven <- function(G, mean) { m <- exp(rnorm(G, 0, 0.8)); pmax(1, round(m * mean * G / sum(m))) }
+  made <- function(m, icc) { cl <- rep(seq_along(m), m); n <- length(cl)
+    d <- 0.2 + rnorm(length(m), 0, sqrt(icc))[cl] + rnorm(n, 0, sqrt(1 - icc))
+    ev(c(d, rep(0, n)), c(cl, cl), rep(c("a", "b"), each = n), rep(seq_len(n), 2)) }
+  # For equal clusters the test is a t test on their means, so its power is known exactly
+  known <- function(G, m, icc) { tc <- qt(0.975, G - 1); d <- 0.2 / sqrt((icc + (1 - icc) / m) / G)
+    pt(tc, G - 1, d, lower.tail = FALSE) + pt(-tc, G - 1, d) }
+  for (z in list(c(40, 8, 8), c(40, 8, 16), c(300, 2, 16), c(100, 2, 16), c(40, 16, 4))) for (icc in c(0.1, 0.3)) {
+    x <- replicate(500, { p <- q(ev_power(0.2, pilot = q(ev_paired(made(rep(z[2], z[1]), icc), "a", "b")), cluster_size = z[3]))
+      known(p$n_clusters, z[3], icc) })
+    cat("pilot of", z[1], "clusters of", z[2], ", plan of", z[3], ", icc", icc, ": average", pct(mean(x)), " 1 in 10 below", pct(quantile(x, 0.1)), "\n")
+  }
+  cat("uneven clusters in the pilot and in the evaluation, icc 0.2\n")
+  for (z in list(c(40, 8, 8), c(40, 4, 12))) {
+    x <- replicate(700, { p <- q(ev_power(0.2, pilot = q(ev_paired(made(uneven(z[1], z[2]), 0.2), "a", "b")), cluster_size = z[3]))
+      q(ev_paired(made(uneven(p$n_clusters, z[3]), 0.2), "a", "b"))$p_value < 0.05 })
+    cat("pilot of", z[1], "clusters of about", z[2], ", plan of about", z[3], ": average", pct(mean(x)), "\n")
+  }
 }
 
 if ("icc" %in% part) {

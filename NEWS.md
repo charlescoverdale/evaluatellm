@@ -31,6 +31,22 @@ These faults are in version 0.1.0, the one on CRAN:
 
 ## Corrections: results change
 
+* **Planning from a pilot with clusters.** `ev_power()` and `ev_mde()` took the
+  pilot's clusters to be the size of the planned ones, without saying so. With 2
+  questions to a passage in the pilot and 16 in the plan, `ev_power()` could ask for
+  about half of the questions needed: in one simulation the power was 47% instead of
+  80%. They now work out from the pilot how alike the questions in a cluster are, and
+  apply that to `cluster_size`. Left out, `cluster_size` is the average in the pilot.
+  With clusters of the same size in both, the answer is as before, up to rounding.
+
+* `ev_power()` rounds up to whole clusters. It said 133 clusters of 8 and 1,058
+  questions, which is now 1,064.
+
+* `ev_judge_power(target_mde = )` asked for too few labels, because it used the normal
+  distribution where `ev_judge_debias()` uses t. The power was 51% with 5 labels and
+  75% with 18, instead of 80%. It now asks for 7 and 20 in those cases. With about 70
+  labels or more it adds two. Plans made with `target_se` don't change.
+
 * **Clusters of different sizes.** `ev_score()`, `ev_cluster()` and `ev_paired()`
   gave standard errors that were too small. In a simulation with 20 clusters, one
   of them holding half the questions, a 95% interval held the truth about 76% of
@@ -85,7 +101,9 @@ Each of these used to give a wrong or empty answer without saying so.
   and on `ev_score()` results.
 * `ev_power()` and `ev_mde()` stop when given more than one source for the spread of
   the difference, when `correlation` is impossible for `p_a` and `p_b`, and when
-  `delta` looks like a percentage. They warn when `icc` has no effect.
+  `delta` looks like a percentage. They warn when `icc` has no effect, when
+  `cluster_size` is given without `icc`, and when a pilot is too small to show that
+  the questions in a cluster are alike.
 * `ev_judge_power()` stops when given both `target_se` and `target_mde`, and warns
   when no number of labels will do.
 * `ev_icc()` stops when there is nothing to work it out from. It returned `NA`.
@@ -105,6 +123,9 @@ Each of these used to give a wrong or empty answer without saying so.
 * `ev_plot()` passes settings such as `xlim` on, as documented, and joins its axes.
 * `ev_mde()` works with very few questions and a small `alpha`.
 * `ev_judge_power()` is no longer slow for a large `n_total`.
+* The help says more about when not to trust a result: `ev_multi()` for several marks
+  on the same answers, `ev_unpaired()` with few questions, and `ev_cluster()` and
+  `ev_judge_debias()` at high pass rates.
 * The package needs rlang and now says so. Without it, every error message was
   replaced by one about a missing package.
 * The description credited Miller (2024) with the adjustment for a reference model

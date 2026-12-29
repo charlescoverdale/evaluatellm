@@ -208,7 +208,7 @@ ev_judge_power(
 
 **Returns**
 
-An `evaluatellm_judge_power` object: a list with `n_labels`, `n_labels_without_judge`, `saving`, `achieved_se`, `best_possible_se` (with a human label on every answer), `target_se`, `correlation`, `lambda`, `sd_gold`, `sd_judge` and `n_total`. If no number of labels reaches the target, `n_labels` is `NA` and a warning says so.
+An `evaluatellm_judge_power` object: a list with `n_labels`, `n_labels_without_judge`, `saving`, `achieved_se`, `best_possible_se` (with a human label on every answer), `target_se`, `target_mde`, `correlation`, `lambda`, `sd_gold`, `sd_judge` and `n_total`. With `target_mde`, `target_se` is the standard error that finds it with this many labels. If no number of labels reaches the target, `n_labels` is `NA` and a warning says so.
 
 **Example**
 
@@ -237,8 +237,8 @@ ev_mde(
   correlation = NULL,
   power = 0.8,
   alpha = 0.05,
-  icc = 0,
-  cluster_size = 1
+  icc = NULL,
+  cluster_size = NULL
 )
 ```
 
@@ -251,8 +251,8 @@ ev_mde(
 - `correlation`: Correlation between the two models' scores, used with `p_a` and `p_b`. The default, 0, is the cautious choice. At 0.7 you need less than half the questions you need at 0.3, so take it from a pilot if you can.
 - `power`: Chance of finding the difference if it is real.
 - `alpha`: Chance of finding one that is not there (two-sided).
-- `icc`: How alike the differences are within a cluster. It can be much lower than for the scores themselves. Work it out from a pilot with `ev_icc()`, as in the examples.
-- `cluster_size`: Questions in each cluster.
+- `icc`: How alike the differences are within a cluster. It can be much lower than for the scores themselves. Leave it out when `pilot` has clusters. To work it out yourself, use `ev_icc()` as in the examples.
+- `cluster_size`: Questions in each cluster of the evaluation you plan. Left out, it is the average in `pilot` if that has clusters, and otherwise 1.
 
 **Returns**
 
@@ -343,7 +343,7 @@ ev_paired(
 
 **Returns**
 
-An `evaluatellm_paired` object: a list with `estimate`, `se`, `se_unpaired`, `conf_low`, `conf_high`, `statistic`, `p_value`, `correlation`, `variance_reduction`, `mean_a`, `mean_b`, `model_a`, `model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`.
+An `evaluatellm_paired` object: a list with `estimate`, `se`, `se_unpaired`, `conf_low`, `conf_high`, `statistic`, `p_value`, `correlation`, `variance_reduction`, `mean_a`, `mean_b`, `model_a`, `model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`. Three more are for planning with `ev_power()`: `sd_diff`, the standard deviation of the difference on one question, and with clusters `icc`, how alike the differences are within one, and `cluster_sizes`, the number of questions in each.
 
 **Example**
 
@@ -429,8 +429,8 @@ ev_power(
   correlation = NULL,
   power = 0.8,
   alpha = 0.05,
-  icc = 0,
-  cluster_size = 1
+  icc = NULL,
+  cluster_size = NULL
 )
 ```
 
@@ -443,12 +443,12 @@ ev_power(
 - `correlation`: Correlation between the two models' scores, used with `p_a` and `p_b`. The default, 0, is the cautious choice. At 0.7 you need less than half the questions you need at 0.3, so take it from a pilot if you can.
 - `power`: Chance of finding the difference if it is real.
 - `alpha`: Chance of finding one that is not there (two-sided).
-- `icc`: How alike the differences are within a cluster. It can be much lower than for the scores themselves. Work it out from a pilot with `ev_icc()`, as in the examples.
-- `cluster_size`: Questions in each cluster.
+- `icc`: How alike the differences are within a cluster. It can be much lower than for the scores themselves. Leave it out when `pilot` has clusters. To work it out yourself, use `ev_icc()` as in the examples.
+- `cluster_size`: Questions in each cluster of the evaluation you plan. Left out, it is the average in `pilot` if that has clusters, and otherwise 1.
 
 **Returns**
 
-An `evaluatellm_power` object: a list with `n_items`, `n_clusters` (`NA` without clusters), `df`, `delta`, `sd_diff`, `sd_source`, `power`, `alpha`, `design_effect`, `icc` and `cluster_size`.
+An `evaluatellm_power` object: a list with `n_items`, `n_clusters` (`NA` without clusters), `df`, `delta`, `sd_diff`, `sd_source`, `power`, `alpha`, `design_effect` (how many times as many questions the clusters take), `icc` and `cluster_size`.
 
 **Example**
 
