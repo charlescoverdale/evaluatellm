@@ -2,5 +2,5 @@
 
 ### All vignettes
 
-- [Getting started with
-  evaluatellm](https://charlescoverdale.github.io/evaluatellm/articles/evaluatellm.md):
+- [An evaluation from start to
+  finish](https://charlescoverdale.github.io/evaluatellm/articles/evaluatellm.md):

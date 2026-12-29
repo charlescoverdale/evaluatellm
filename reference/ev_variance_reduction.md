@@ -1,8 +1,9 @@
-# Variance Reduction with a Reference Model
+# A Sharper Score, with Help from a Model Whose Score Is Known
 
-Uses a reference model whose score on the full question bank is already
-known to shrink the standard error of a new model's score, without
-changing what is being estimated.
+Suppose you can only afford to run a new model on some of the questions
+in a large benchmark, but an older model has been run on all of them. If
+the older model does better than usual on your questions, they are
+probably easy ones, and the new model's score can be adjusted to match.
 
 ## Usage
 
@@ -22,113 +23,107 @@ ev_variance_reduction(
 
 - data:
 
-  An `evaluatellm_eval` object holding both models, or a data frame
-  passed to
-  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  along with `...`.
+  The result of
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+  with both models in it.
 
 - model:
 
-  The model being scored. Only questions answered by both models are
-  used, and the rest are left out with a warning.
+  The model to score. Only questions that both models answered are used.
+  The rest are left out with a warning.
 
 - reference:
 
-  The reference model used as the control variate.
+  The model whose score on the full benchmark is known.
 
 - mu_reference:
 
-  The reference model's known mean score on the full question bank, on
-  the same scale as the scores: 0.63, not 63, for pass or fail grading.
+  That score, on the same scale as the data: 0.63, not 63, for pass or
+  fail scores.
 
 - theta:
 
-  Optional fixed coefficient. Default `NULL`, meaning the
-  variance-minimising value is estimated from the data.
+  A fixed value to use instead of the estimate. The estimate is unbiased
+  for any fixed value.
 
 - level:
 
-  Confidence level. Default `0.95`.
+  Confidence level.
 
 - ...:
 
-  Passed to
+  Columns of a plain data frame, passed to
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+  such as `score = correct, item = q`. An argument listed above keeps
+  its own meaning, so to name a `model` or `cluster` column, call
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame, to name its columns: `score = `,
-  `item = ` and so on. An argument listed above keeps its own meaning,
-  so where `model` or `cluster` is one of them, use
-  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  first to name that column.
+  first.
 
 ## Value
 
-An `evaluatellm_vr` object with elements `estimate`, `se`, `conf_low`,
-`conf_high`, `estimate_raw`, `se_raw`, `theta`, `correlation`,
-`variance_reduction`, `effective_n`, `n_items`, `df`, and `level`.
+An `evaluatellm_vr` object: a list with `estimate`, `se`, `conf_low`,
+`conf_high`, `estimate_raw` and `se_raw` (without the adjustment),
+`theta`, `theta_estimated`, `correlation`, `mu_reference`,
+`mean_reference`, `variance_reduction` (the old variance over the new),
+`effective_n` (how many questions would do as well without the
+adjustment), `n_items`, `n_clusters`, `df`, `level`, `model` and
+`reference`.
 
 ## Details
 
-The idea is the control variate. If a reference model scores `z_i` on
-the same questions and its population mean `mu_reference` is known, then
-the questions this evaluation happened to draw can be recognised as
-easier or harder than average, and the new model's score corrected
-accordingly:
+`estimate = mean(new) - theta * (mean(reference) - mu_reference)`
 
-`estimate = mean(y) - theta * (mean(z) - mu_reference)`
+`theta` is estimated as `cov(new, reference) / var(reference)`. The
+result is then the prediction of a regression of the new model's scores
+on the reference model's, read off at `mu_reference`, as
+`predict(lm(new ~ reference), interval = "confidence")` gives. The
+variance falls by about the square of the correlation between the two
+models' scores: 25% at a correlation of 0.5 and 64% at 0.8. With a
+cluster column, the standard error allows for the clusters, as in
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
 
-The variance-minimising coefficient is `theta = cov(y, z) / var(z)`, and
-in large samples the resulting variance is `var(y) * (1 - rho^2) / n`.
-The adjustment is unbiased for any fixed `theta`, so nothing is assumed
-beyond `mu_reference` being correct. A correlation of 0.8 removes 64% of
-the variance, which is worth 2.8 times as many questions. A correlation
-of 0.5 removes 25%.
+`mu_reference` has to come from outside your data, such as the reference
+model's published score on the full benchmark. Its mean on your own
+questions would adjust nothing. It must be the score on the same
+questions your sample was drawn from: if it is wrong by some amount, the
+estimate is wrong by `theta` times that.
 
-When `theta` is estimated the result is the regression of `y` on `z`
-read off at `mu_reference`, and the standard error, on `n - 2` degrees
-of freedom, allows for that estimation. It is the interval that
-`predict(lm(y ~ z), interval = "confidence")` gives. A fixed `theta`
-uses `n - 1`.
+## How far to trust the interval
 
-`mu_reference` has to come from outside this evaluation: a reference
-model run over the whole bank, or a published score on the full
-benchmark. Supplying the reference model's mean on these same questions
-would make the correction identically zero.
+For pass or fail scores the 95% interval held the truth 94 to 97% of the
+time with 10 to 200 questions, and 93 to 98% with 5 to 40 clusters, even
+or not.
 
 ## See also
 
-Other comparison:
-[`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md),
-[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md),
-[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
+Other scores:
+[`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
+[`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
 
 ## Examples
 
 ``` r
+# Simulated: the reference model is known to score 0.63 on the full benchmark
 set.seed(8)
-difficulty <- rnorm(200)
+hard <- rnorm(200)
 d <- data.frame(
   q = rep(1:200, 2),
   m = rep(c("new", "ref"), each = 200),
-  correct = rbinom(400, 1,
-    plogis(c(1.0, 0.6)[rep(1:2, each = 200)] - rep(difficulty, 2)))
+  correct = rbinom(400, 1, plogis(rep(c(1.0, 0.6), each = 200) - rep(hard, 2)))
 )
 e <- as_eval(d, score = correct, item = q, model = m)
-# The reference model is known to score 0.63 on the full bank
-ev_variance_reduction(e, model = "new", reference = "ref",
-                      mu_reference = 0.63)
+ev_variance_reduction(e, model = "new", reference = "ref", mu_reference = 0.63)
 #> 
-#> Control-variate adjusted score: new
+#> Adjusted score: new
 #> 
-#>   Adjusted     0.6996  [0.6382, 0.7609]
-#>   Unadjusted   0.7050  (SE 0.0323)
-#>   Std. error   0.0311
+#>   Adjusted     0.6996  95% CI [0.6382, 0.7609]
+#>   Unadjusted   0.7050
+#>   Std. error   0.0311  (unadjusted: 0.0323)
 #> 
-#>   Reference    ref
-#>     known mean on full bank   0.6300
-#>     observed mean here        0.6500
-#>     theta                     0.271 (estimated)
-#>     correlation               0.284
-#> 
-#>   Variance cut 1.08x. 200 items now carry the precision of 216.
+#>   ref scored 0.6500 on these 200 questions and 0.6300 on the full benchmark.
+#>   Theta 0.27 (estimated), correlation 0.28
+#>   This is as precise as 216 questions without the adjustment.
 #> 
 ```

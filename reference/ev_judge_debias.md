@@ -1,8 +1,10 @@
-# Debias a Model Judge with a Small Human Sample
+# Correct a Model Judge with a Few Human Labels
 
-Combines a large set of judge-scored items with a small set of
-human-labelled items to estimate the score a full human evaluation would
-have produced. This is prediction-powered inference.
+Marking answers with another model is cheap, but the judge may be too
+generous or too harsh, and marking more answers does not make that go
+away. Marking by hand is right but slow. This combines the two: the
+judge's average over everything, corrected by its average error on the
+answers that people also marked.
 
 ## Usage
 
@@ -14,126 +16,123 @@ ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 
 - judge:
 
-  Numeric or logical vector of judge scores for every item.
+  The judge's score for every answer: numbers, or `TRUE` and `FALSE`.
 
 - gold:
 
-  Numeric or logical vector of human scores, the same length as `judge`,
-  with `NA` where no human label exists.
+  The human score for the same answers, in the same order, with `NA`
+  where nobody marked it.
 
 - lambda:
 
-  Optional fixed tuning coefficient. Default `NULL`, meaning the
-  variance-minimising value is estimated. `lambda = 1` gives the
-  original prediction-powered estimator, `lambda = 0` the human-only
-  mean. Any real value gives an unbiased estimator. The tuned value is
-  not restricted to `[0, 1]`: a judge that reports probabilities or
-  works on a compressed scale needs `lambda` above 1 to use its
-  information fully, and a judge that runs against the human labels
-  needs it below 0.
+  A fixed weight for the judge. Left out, it is estimated. `1` gives the
+  2023 estimator and `0` the human labels alone. It can be above 1, for
+  a judge that uses only part of the scale, or below 0, for one that
+  runs against the human labels.
 
 - level:
 
-  Confidence level. Default `0.95`.
+  Confidence level.
 
 ## Value
 
-An `evaluatellm_debias` object with elements `estimate`, `se`,
-`conf_low`, `conf_high`, `lambda`, `estimate_classical`, `se_classical`,
-`estimate_judge`, `judge_bias`, `effective_n`, `precision_gain`,
-`n_labelled`, `n_unlabelled`, `correlation`, `sd_gold`, `sd_judge`,
-`df`, and `level`.
+An `evaluatellm_debias` object: a list with `estimate`, `se`,
+`conf_low`, `conf_high`, `lambda`, `lambda_estimated`,
+`estimate_classical` and `se_classical` (human labels alone),
+`estimate_judge` (judge alone), `judge_bias` (its average error on the
+labelled answers), `effective_n` (how many human labels alone would do
+as well), `precision_gain`, `n_total`, `n_labelled`, `n_unlabelled`,
+`correlation`, `sd_gold`, `sd_judge`, `df` and `level`.
 
 ## Details
 
-Grading with a model judge is cheap but biased, and the bias does not
-shrink as more items are judged. Grading by hand is unbiased but small.
-The prediction-powered estimator takes the judge's mean over everything
-and subtracts the judge's measured error on the human-labelled subset:
-
 `estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)`
 
-This is unbiased for any fixed `lambda`, so it makes no assumption about
-how good the judge is. The default tunes `lambda` to minimise variance
-(Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is
-never less precise than ignoring the judge and using the human labels
-alone. When the judge is uninformative `lambda` goes to zero and the
-estimator falls back to the human-only mean, though estimating `lambda`
-has a small cost when labels are few: with a useless judge the variance
-is about 6 per cent larger at 20 labels and 2 per cent at 50. With many
-judged items, labels are worth `1 / (1 - r^2)` times their number, where
-`r` is the correlation between judge and human scores: 2.8 times at 0.8
-and 5.3 times at 0.9.
+With `lambda = 1` this is prediction-powered inference (Angelopoulos and
+others 2023). `lambda` says how much weight the judge gets. Choosing it
+from the data, to make the variance as small as possible, is PPI++
+(Angelopoulos, Duchi and Zrnic 2026: example 6.1 in the version on
+arXiv, 2311.01453). The estimate is unbiased for any fixed `lambda`, so
+nothing is assumed about how good the judge is. A useless judge gets a
+`lambda` near zero. Then the result is close to the human labels alone,
+with a variance about 6% larger at 20 labels and 2% at 50.
 
-Intervals use the t distribution on the number of human labels less one,
-or less two when `lambda` is tuned, and the standard error allows for
-the tuning. The published interval uses the normal distribution, which
-suits large samples and is too narrow with few labels. In simulations of
-the 95% interval with continuous scores, the normal one covered 88% of
-the time with 10 labels and 93% with 20, and this one 94% and 95%. Pass
-or fail scores with a mean near 0 or 1 need more labels: at a mean of
-0.85 it covered 84% with 20 labels, 91% with 50 and 94% with 100.
+Two details differ from the papers. They use the normal distribution,
+which gives intervals that are too narrow with few labels. This uses the
+t distribution on the number of labels less two, or less one if you fix
+`lambda`. And PPI++ measures the spread of the judge's scores on all the
+answers, where this uses the labelled ones, as a regression does.
 
-The reported `effective_n` is the headline: the number of human labels
-that would have been needed to reach this precision without the judge.
+## How far to trust the interval
 
-`gold` is expected to be `NA` for items that were not labelled by a
-human. The labelled items must be a random sample of the evaluated
-items. If humans were asked to label the cases the judge found hard,
-this estimator is not valid.
+**Labels must be a random sample.** If people marked the answers that
+looked hard, the result is wrong. The function warns when the judge's
+scores on labelled and unlabelled answers are too different to be
+chance, but it cannot see every way of choosing.
 
-The standard error treats items as independent. If items come in
-clusters, such as several questions about one passage, it will be too
-small, and by a wide margin when clusters are large: treat the interval
-as a lower bound on the uncertainty.
+**You need to see the judge make mistakes.** Suppose the judge never
+fails a right answer but passes 5% of wrong ones, and the true pass rate
+is 0.6. With 20 labels, people will often see no mistake at all. If the
+judge marked 3,000 answers, the 95% interval held the truth only 62% of
+the time. It was 78% with 50 labels, 91% with 100 and 94% with 200.
+**More answers make this worse:** the interval gets narrower, but not
+better. With 100,000 answers the four figures were 33%, 63%, 86% and
+91%. With a judge that errs more often, or both ways, it was 90 to 97%
+from 20 labels up. As a rough guide, five disagreements give about 90%,
+and ten give 93%. The function warns when people disagreed with the
+judge on fewer than five labels.
+
+**Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, the
+interval held the truth 75% of the time with 20 labels, 89% with 50, 92%
+with 100 and 94% with 200.
+
+**Answers are taken as independent.** If they come in groups, such as
+several about one passage, the interval is too narrow. With 100 groups
+of 10 and 20 groups marked, it held the truth 81% of the time. For
+groups of equal size, mark whole groups and give the function each
+group's average, in both `judge` and `gold`: that brought it to 95%.
 
 ## References
 
-Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic,
-T. (2023). Prediction-powered inference. *Science*.
+Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and Zrnic,
+T. (2023). Prediction-powered inference. *Science*, 382(6671), 669-674.
 [doi:10.1126/science.adi6000](https://doi.org/10.1126/science.adi6000)
 
-Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++:
-Efficient Prediction-Powered Inference. *The Annals of Applied
-Statistics*, 20(3), 2235-2252.
+Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
+prediction-powered inference. *The Annals of Applied Statistics*, 20(3),
+2235-2252.
 [doi:10.1214/26-AOAS2215](https://doi.org/10.1214/26-AOAS2215)
 
 ## See also
 
-Other judge:
-[`ev_judge_agreement()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_agreement.md),
+Other judge functions:
 [`ev_judge_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.md)
 
 ## Examples
 
 ``` r
+# Simulated: a judge that passes 30% of wrong answers and fails 5% of right ones
 set.seed(11)
-n_total <- 5000
-truth <- rbinom(n_total, 1, 0.62)
-# Judge agrees 88 per cent of the time and leans generous
-judge <- ifelse(runif(n_total) < 0.88, truth, 1 - truth)
-judge[truth == 0 & runif(n_total) < 0.12] <- 1
+truth <- rbinom(5000, 1, 0.62)
+judge <- rbinom(5000, 1, ifelse(truth == 1, 0.95, 0.30))
 
-# Humans labelled a random 250 of them
-gold <- rep(NA_real_, n_total)
-idx <- sample(n_total, 250)
-gold[idx] <- truth[idx]
+# People mark a random 250 of the 5,000
+gold <- rep(NA, 5000)
+marked <- sample(5000, 250)
+gold[marked] <- truth[marked]
 
 ev_judge_debias(judge, gold)
 #> 
-#> Prediction-powered evaluation score
+#> Judge corrected with human labels
 #> 
-#>   Estimate     0.6139  [0.5625, 0.6653]
-#>   Std. error   0.0261  (t on 248 df)
+#>   Corrected     0.6288  95% CI [0.5844, 0.6731]
+#>   Judge alone   0.7022
+#>   Humans alone  0.6360
+#>   Std. error    0.0225  (humans alone: 0.0305)
 #> 
-#>   For comparison:
-#>     humans only    0.5920  (SE 0.0311)
-#>     judge only     0.6270  (biased by -0.0040)
-#> 
-#>   Items        5000 judged, 250 human-labelled
-#>   Lambda       0.533 (tuned)
-#>   Correlation  0.562
-#> 
-#>   Your 250 human labels carry the precision of 356.
+#>   5000 answers, 250 with a human label
+#>   On those, the judge scored 0.0760 above people on average.
+#>   Weight on the judge (lambda) 0.70
+#>   This is as precise as 459 human labels alone.
 #> 
 ```

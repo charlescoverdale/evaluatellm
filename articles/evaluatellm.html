@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Getting started with evaluatellm • evaluatellm</title>
+<title>An evaluation from start to finish • evaluatellm</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Getting started with evaluatellm">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="An evaluation from start to finish">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -50,7 +50,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Getting started with evaluatellm</h1>
+      <h1>An evaluation from start to finish</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/charlescoverdale/evaluatellm/blob/main/vignettes/evaluatellm.Rmd" class="external-link"><code>vignettes/evaluatellm.Rmd</code></a></small>
@@ -59,334 +59,229 @@
 
     
     
+<p>This guide takes one evaluation from the first trial run to the final
+table. The README answers single questions. Here they come in the order
+you would meet them.</p>
+<p>The evaluation asks 8 questions about each of a set of passages, and
+compares a new model with an old one. The data are simulated, so we know
+the truth: the new model is a little better.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/evaluatellm/">evaluatellm</a></span><span class="op">)</span></span></code></pre></div>
-<p>An evaluation is an experiment. It draws a sample of questions from
-the much larger set of questions someone could have written, runs a
-model on them, and reports a mean. Like any experiment it has a standard
-error, and like any experiment it can be too small to answer the
-question it was built to answer.</p>
-<p>This vignette walks through the workflow on a simulated reading
-comprehension evaluation: 50 passages, 8 questions each, two models.</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/evaluatellm/">evaluatellm</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Answers of two models to 8 questions on each passage. Hard passages are hard</span></span>
+<span><span class="co"># for both models.</span></span>
+<span><span class="va">simulate</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">passages</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">8</span> <span class="op">*</span> <span class="va">passages</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>question <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">n</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="va">d</span><span class="op">$</span><span class="va">passage</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">question</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">8</span> <span class="op">+</span> <span class="fl">1</span></span>
+<span>  <span class="va">hard</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">passages</span>, sd <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span><span class="op">[</span><span class="va">d</span><span class="op">$</span><span class="va">passage</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span>  <span class="va">d</span><span class="op">$</span><span class="va">correct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">n</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">model</span> <span class="op">==</span> <span class="st">"new"</span>, <span class="fl">1.25</span>, <span class="fl">0.85</span><span class="op">)</span> <span class="op">-</span> <span class="va">hard</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">d</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 <div class="section level2">
-<h2 id="building-the-evaluation-object">Building the evaluation object<a class="anchor" aria-label="anchor" href="#building-the-evaluation-object"></a>
+<h2 id="start-with-a-small-trial">Start with a small trial<a class="anchor" aria-label="anchor" href="#start-with-a-small-trial"></a>
 </h2>
-<p>Passages differ in difficulty, and every question about a passage
-inherits that difficulty. This is what makes the questions
-dependent.</p>
+<p>Forty passages are too few to settle anything. They are enough to
+show how much the results vary, which is what you need to plan the real
+thing.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">passage_difficulty</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">0</span>, <span class="fl">1.3</span><span class="op">)</span></span>
-<span><span class="va">item_difficulty</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">passage_difficulty</span>, each <span class="op">=</span> <span class="fl">8</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">400</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">skill</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>new <span class="op">=</span> <span class="fl">0.95</span>, old <span class="op">=</span> <span class="fl">0.72</span><span class="op">)</span></span>
-<span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">skill</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    q       <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">400</span>,</span>
-<span>    passage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">50</span>, each <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span>
-<span>    model   <span class="op">=</span> <span class="va">m</span>,</span>
-<span>    correct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">400</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">skill</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span> <span class="op">-</span> <span class="va">item_difficulty</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">results</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">q</span>, model <span class="op">=</span> <span class="va">model</span>,</span>
-<span>             cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
-<span><span class="va">e</span></span>
+<code class="sourceCode R"><span><span class="va">trial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="fl">40</span><span class="op">)</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">question</span>, model <span class="op">=</span> <span class="va">model</span>,</span>
+<span>                 cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
+<span><span class="va">trial</span></span>
 <span><span class="co">#&gt; &lt;evaluatellm_eval&gt;</span></span>
-<span><span class="co">#&gt;   rows    800</span></span>
-<span><span class="co">#&gt;   items   400</span></span>
-<span><span class="co">#&gt;   models  2 (new, old)</span></span>
-<span><span class="co">#&gt;   clusters 50</span></span></code></pre></div>
-<p>If your questions come in groups, always declare
-<code>cluster</code>. <code><a href="../reference/ev_score.html">ev_score()</a></code>, <code><a href="../reference/ev_paired.html">ev_paired()</a></code>,
-<code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_rank.html">ev_rank()</a></code> then allow for
-it.</p>
+<span><span class="co">#&gt;   rows      640</span></span>
+<span><span class="co">#&gt;   questions 320</span></span>
+<span><span class="co">#&gt;   models    2 (new, old)</span></span>
+<span><span class="co">#&gt;   clusters  40</span></span>
+<span><span class="va">pilot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">trial</span>, <span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span></span>
+<span><span class="va">pilot</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Same questions: new against old</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   new          0.7250</span></span>
+<span><span class="co">#&gt;   old          0.6750</span></span>
+<span><span class="co">#&gt;   Difference   0.0500  95% CI [-0.0152, 0.1152] (p = 0.129)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Std. error   0.0322  (allowing for clusters)</span></span>
+<span><span class="co">#&gt;   t = 1.55 on 39 degrees of freedom</span></span>
+<span><span class="co">#&gt;   Questions    320 in 40 clusters</span></span>
+<span><span class="co">#&gt;   Correlation  0.33</span></span>
+<span><span class="co">#&gt;   On different questions the standard error would be 0.0566</span></span></code></pre></div>
+<p><code>cluster = passage</code> is the important part. Questions on
+one passage tend to go right or wrong together, and from here on every
+comparison allows for it.</p>
 </div>
 <div class="section level2">
-<h2 id="scoring-one-model">Scoring one model<a class="anchor" aria-label="anchor" href="#scoring-one-model"></a>
+<h2 id="decide-how-many-questions-to-ask">Decide how many questions to ask<a class="anchor" aria-label="anchor" href="#decide-how-many-questions-to-ask"></a>
 </h2>
+<p>Say that a gain of 5 points would matter to you. The trial says how
+much the difference varies, so pass it on:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">robust</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">e</span>, <span class="st">"new"</span><span class="op">)</span></span>
-<span><span class="va">robust</span></span>
+<code class="sourceCode R"><span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_power.html">ev_power</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.05</span>, pilot <span class="op">=</span> <span class="va">pilot</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<span><span class="va">plan</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Evaluation score: new</span></span>
+<span><span class="co">#&gt; Questions needed: 1,058</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Estimate   0.6950</span></span>
-<span><span class="co">#&gt;   Std. error 0.0401</span></span>
-<span><span class="co">#&gt;   95% CI     [0.6144, 0.7756]</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Items      400</span></span>
-<span><span class="co">#&gt;   Clusters   50</span></span>
-<span><span class="co">#&gt;   Design eff 3.03 (SE is 1.74x the independent estimate)</span></span>
-<span><span class="co">#&gt;   Cluster-robust standard error, t on 49 df.</span></span></code></pre></div>
-<p>The design effect says that the variance is 3 times what it would be
-if the questions were independent. Turning the cluster correction off
-shows what would otherwise have been reported:</p>
+<span><span class="co">#&gt;   Clusters                 133 of 8</span></span>
+<span><span class="co">#&gt;   Spread of the difference 0.5762 (pilot comparison)</span></span>
+<span><span class="co">#&gt;   Power                    80%, at the 5% level</span></span>
+<span><span class="co">#&gt;   To find a difference of  0.0500</span></span></code></pre></div>
+<p>If you can only afford half as many, ask what you could still
+find:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">e</span>, <span class="st">"new"</span>, cluster <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">naive</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_mde.html">ev_mde</a></span><span class="op">(</span>n_items <span class="op">=</span> <span class="fl">8</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">passages</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>, pilot <span class="op">=</span> <span class="va">pilot</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Evaluation score: new</span></span>
+<span><span class="co">#&gt; Smallest difference you can expect to find: 0.0713</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Estimate   0.6950</span></span>
-<span><span class="co">#&gt;   Std. error 0.0230</span></span>
-<span><span class="co">#&gt;   95% CI     [0.6497, 0.7403]</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Items      400</span></span>
-<span><span class="co">#&gt;   Independent standard error, t on 399 df.</span></span></code></pre></div>
-<p>The estimate is the same and the interval is 44 per cent narrower,
-which is too narrow. <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> breaks this down further,
-and <code><a href="../reference/ev_icc.html">ev_icc()</a></code> returns the intra-cluster correlation on its
-own, which is what you need to plan the next evaluation.</p>
+<span><span class="co">#&gt;   Questions                528</span></span>
+<span><span class="co">#&gt;   Clusters                 66 of 8</span></span>
+<span><span class="co">#&gt;   Spread of the difference 0.5762 (pilot comparison)</span></span>
+<span><span class="co">#&gt;   Power                    80%, at the 5% level</span></span></code></pre></div>
+<p>If that is more than you expect to gain, save the money, or find
+questions that separate the models better.</p>
+</div>
+<div class="section level2">
+<h2 id="run-it-and-compare">Run it and compare<a class="anchor" aria-label="anchor" href="#run-it-and-compare"></a>
+</h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_icc.html">ev_icc</a></span><span class="op">(</span><span class="va">e</span>, <span class="st">"new"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.287668</span></span>
-<span><span class="co">#&gt; attr(,"raw")</span></span>
-<span><span class="co">#&gt; [1] 0.287668</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="comparing-two-models">Comparing two models<a class="anchor" aria-label="anchor" href="#comparing-two-models"></a>
-</h2>
-<p>Both models answered the same questions, so the comparison should be
-paired.</p>
+<code class="sourceCode R"><span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">passages</span><span class="op">)</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">question</span>, model <span class="op">=</span> <span class="va">model</span>,</span>
+<span>                cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
+<span><span class="va">gain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span></span>
+<span><span class="va">gain</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Same questions: new against old</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   new          0.7237</span></span>
+<span><span class="co">#&gt;   old          0.6560</span></span>
+<span><span class="co">#&gt;   Difference   0.0677  95% CI [0.0345, 0.1008] (p &lt; 0.001)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Std. error   0.0167  (allowing for clusters)</span></span>
+<span><span class="co">#&gt;   t = 4.04 on 132 degrees of freedom</span></span>
+<span><span class="co">#&gt;   Questions    1064 in 133 clusters</span></span>
+<span><span class="co">#&gt;   Correlation  0.27</span></span>
+<span><span class="co">#&gt;   On different questions the standard error would be 0.0306</span></span></code></pre></div>
+<p>The whole interval is above zero, so the new model is better on
+questions like these. How much better is less certain: anywhere from 3
+to 10 points.</p>
+<p>The score of one model is less certain than the gap between two:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">e</span>, model_a <span class="op">=</span> <span class="st">"new"</span>, model_b <span class="op">=</span> <span class="st">"old"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_cluster.html">ev_cluster</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"new"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Paired comparison: new vs old</span></span>
+<span><span class="co">#&gt; Score allowing for clusters: new</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   new  0.6950</span></span>
-<span><span class="co">#&gt;   old  0.6350</span></span>
+<span><span class="co">#&gt;   Estimate       0.7237</span></span>
+<span><span class="co">#&gt;   Std. error     0.0201  (ignoring clusters: 0.0137)</span></span>
+<span><span class="co">#&gt;   95% CI         [0.6839, 0.7635]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Difference   0.0600  [-0.0035, 0.1235] (p = 0.063)</span></span>
-<span><span class="co">#&gt;   Std. error   0.0316  (cluster-robust, 50 clusters)</span></span>
-<span><span class="co">#&gt;   t = 1.899 on 49 df</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Items        400</span></span>
-<span><span class="co">#&gt;   Correlation  0.163</span></span>
-<span><span class="co">#&gt;   Pairing cut the variance by 3.1x versus an unpaired comparison</span></span>
-<span><span class="co">#&gt;   (unpaired SE would be 0.0554).</span></span></code></pre></div>
-<p>Two things are worth reading here. The correlation between the
-models’ item scores drives the variance reduction from pairing: the
-higher it is, the more pairing buys. And the difference is far less
-affected by clustering than the level was, because taking the difference
-has already removed the passage difficulty both models faced.</p>
-<p>For models run on different question sets, <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>
-gives a Welch interval, at a real cost in power.</p>
+<span><span class="co">#&gt;   Questions      1064</span></span>
+<span><span class="co">#&gt;   Clusters       133 (8.0 questions each on average)</span></span>
+<span><span class="co">#&gt;   Design effect  2.15  (the interval is 1.47 times as wide)</span></span>
+<span><span class="co">#&gt;   Correlation within clusters  0.16</span></span>
+<span><span class="co">#&gt;   t distribution on 132 degrees of freedom</span></span></code></pre></div>
+<p>A design effect of 2.15 means that these questions say as much as a
+list of unrelated ones 2.15 times shorter. Much of that cancels out in
+the comparison, because both models saw the same passages.</p>
 </div>
 <div class="section level2">
-<h2 id="sizing-an-evaluation-before-running-it">Sizing an evaluation before running it<a class="anchor" aria-label="anchor" href="#sizing-an-evaluation-before-running-it"></a>
+<h2 id="ask-again-or-ask-something-new">Ask again, or ask something new?<a class="anchor" aria-label="anchor" href="#ask-again-or-ask-something-new"></a>
 </h2>
-<p>Run this first, not last.</p>
+<p>Models give different answers to the same question. Here each of 200
+questions is asked 6 times:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_mde.html">ev_mde</a></span><span class="op">(</span>n_items <span class="op">=</span> <span class="fl">400</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>       icc <span class="op">=</span> <span class="fl">0.25</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">chance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">0.7</span>, <span class="fl">1.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">repeated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>question <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>, run <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="fl">200</span><span class="op">)</span>,</span>
+<span>                       correct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">1200</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">chance</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">again</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_resample.html">ev_resample</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">repeated</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">question</span>, sample <span class="op">=</span> <span class="va">run</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">again</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Minimum detectable effect</span></span>
+<span><span class="co">#&gt; Repeated responses: model</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   MDE            0.0833</span></span>
+<span><span class="co">#&gt;   Estimate    0.5925  95% CI [0.5514, 0.6336]</span></span>
+<span><span class="co">#&gt;   Std. error  0.0209</span></span>
+<span><span class="co">#&gt;   Questions   200, with 6.0 responses each on average</span></span>
+<span><span class="co">#&gt;   Luck in the responses is 36% of the variance of the score.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Questions      400 (effective 145)</span></span>
-<span><span class="co">#&gt;   SD of diff     0.3515 (binary scores)</span></span>
-<span><span class="co">#&gt;   Power          80%</span></span>
-<span><span class="co">#&gt;   Alpha          0.05 two-sided</span></span>
-<span><span class="co">#&gt;   Test           paired t on 49 df</span></span>
-<span><span class="co">#&gt;   Design effect  2.75</span></span>
+<span><span class="co">#&gt;   Responses to each question    Std. error</span></span>
+<span><span class="co">#&gt;                            1    0.0348</span></span>
+<span><span class="co">#&gt;                            2    0.0273</span></span>
+<span><span class="co">#&gt;                            4    0.0226</span></span>
+<span><span class="co">#&gt;                            8    0.0199</span></span>
+<span><span class="co">#&gt;                           16    0.0184</span></span>
+<span><span class="co">#&gt;                   any number    0.0167</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   A true difference below 0.0833 will usually be missed.</span></span></code></pre></div>
-<p>Four hundred clustered questions cannot resolve a two point gap. If
-this evaluation found no difference, that would say little about the
-models. To find the size that would work:</p>
+<span><span class="co">#&gt;   Only more questions can take it below 0.0167.</span></span></code></pre></div>
+<p>Asking many more times would take the standard error no lower than
+0.017. After a few repeats, new questions are the better buy.</p>
+</div>
+<div class="section level2">
+<h2 id="when-a-model-does-the-marking">When a model does the marking<a class="anchor" aria-label="anchor" href="#when-a-model-does-the-marking"></a>
+</h2>
+<p>Pass or fail is easy to mark for multiple choice, and slow for
+essays, so you might use a second model. Let it mark everything, and
+have people mark a random sample. First, how many should people
+mark?</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_power.html">ev_power</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.02</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>         icc <span class="op">=</span> <span class="fl">0.25</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_judge_power.html">ev_judge_power</a></span><span class="op">(</span>n_total <span class="op">=</span> <span class="fl">5000</span>, correlation <span class="op">=</span> <span class="fl">0.7</span>, target_se <span class="op">=</span> <span class="fl">0.02</span>, sd_gold <span class="op">=</span> <span class="fl">0.48</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Evaluation size required</span></span>
+<span><span class="co">#&gt; Human labels needed</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Questions      6682</span></span>
-<span><span class="co">#&gt;   Clusters       836 of 8</span></span>
+<span><span class="co">#&gt;   With the judge     312</span></span>
+<span><span class="co">#&gt;   Without it         576</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   To detect      0.0200</span></span>
-<span><span class="co">#&gt;   SD of diff     0.3515 (binary scores)</span></span>
-<span><span class="co">#&gt;   Power          80%</span></span>
-<span><span class="co">#&gt;   Alpha          0.05 two-sided</span></span>
-<span><span class="co">#&gt;   Test           paired t on 834 df</span></span>
-<span><span class="co">#&gt;   Design effect  2.75 (ICC 0.25, 8 per cluster)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Clustering costs 4253 extra questions.</span></span></code></pre></div>
-<p>The best source for <code>sd_diff</code> is a pilot run passed back
-through <code>pilot =</code>. The <code>icc</code> to plan with is that
-of the per-item differences between the two models, which is usually
-well below the ICC of either model’s scores, since pairing removes the
-passage difficulty both models face. The 0.25 above is deliberately
-cautious.</p>
-</div>
-<div class="section level2">
-<h2 id="several-responses-per-question">Several responses per question<a class="anchor" aria-label="anchor" href="#several-responses-per-question"></a>
-</h2>
-<p>Sampling <code>k</code> responses per question splits the observed
-spread into genuine variation between questions and noise in the model’s
-own sampling.</p>
+<span><span class="co">#&gt;   For a standard error of 0.0200, with 5,000 answers and a correlation of 0.70</span></span></code></pre></div>
+<p>The correlation, between the judge’s marks and people’s, is a guess
+here. Once you have some marks from both, take it from them with
+<code>pilot</code>. Then combine the two:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">p_i</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">0.7</span>, <span class="fl">1.1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">rep_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  q    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
-<span>  draw <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, times <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>,</span>
-<span>  s    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">1200</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">p_i</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/ev_resample.html">ev_resample</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">rep_d</span>, score <span class="op">=</span> <span class="va">s</span>, item <span class="op">=</span> <span class="va">q</span>, sample <span class="op">=</span> <span class="va">draw</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">1</span>, <span class="fl">0.62</span><span class="op">)</span></span>
+<span><span class="va">judge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">truth</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fl">0.95</span>, <span class="fl">0.35</span><span class="op">)</span><span class="op">)</span>   <span class="co"># too generous</span></span>
+<span></span>
+<span><span class="va">people</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">5000</span><span class="op">)</span></span>
+<span><span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="fl">400</span><span class="op">)</span></span>
+<span><span class="va">people</span><span class="op">[</span><span class="va">sampled</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">truth</span><span class="op">[</span><span class="va">sampled</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_judge_debias.html">ev_judge_debias</a></span><span class="op">(</span><span class="va">judge</span>, <span class="va">people</span><span class="op">)</span></span>
+<span><span class="va">fixed</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Repeated-sampling variance decomposition: model</span></span>
+<span><span class="co">#&gt; Judge corrected with human labels</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Estimate     0.6825</span></span>
-<span><span class="co">#&gt;   Std. error   0.0193</span></span>
-<span><span class="co">#&gt;   95% CI       [0.6444, 0.7206]</span></span>
+<span><span class="co">#&gt;   Corrected     0.6123  95% CI [0.5728, 0.6519]</span></span>
+<span><span class="co">#&gt;   Judge alone   0.7284</span></span>
+<span><span class="co">#&gt;   Humans alone  0.6150</span></span>
+<span><span class="co">#&gt;   Std. error    0.0201  (humans alone: 0.0244)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Items        200</span></span>
-<span><span class="co">#&gt;   Responses    1200 (mean k = 6.0)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Var between  0.0462</span></span>
-<span><span class="co">#&gt;   Var within   0.171</span></span>
-<span><span class="co">#&gt;   Share of observed spread that is sampling noise: 38%</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Projected standard error by responses per item:</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     k =    1   SE 0.0329   (200 responses)</span></span>
-<span><span class="co">#&gt;     k =    2   SE 0.0257   (400 responses)</span></span>
-<span><span class="co">#&gt;     k =    4   SE 0.0211   (800 responses)</span></span>
-<span><span class="co">#&gt;     k =    8   SE 0.0184   (1600 responses)</span></span>
-<span><span class="co">#&gt;     k =   16   SE 0.0169   (3200 responses)</span></span>
-<span><span class="co">#&gt;     k =  Inf   SE 0.0152   (floor)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   More responses per item cannot beat SE 0.0152.</span></span>
-<span><span class="co">#&gt;   Going below that requires more items.</span></span></code></pre></div>
-<p>The projection table is the useful part: more responses per question
-buys precision only against the within-question term, and there is a
-floor no amount of resampling can beat. Getting below it means writing
-more questions.</p>
+<span><span class="co">#&gt;   5000 answers, 400 with a human label</span></span>
+<span><span class="co">#&gt;   On those, the judge scored 0.1175 above people on average.</span></span>
+<span><span class="co">#&gt;   Weight on the judge (lambda) 0.60</span></span>
+<span><span class="co">#&gt;   This is as precise as 587 human labels alone.</span></span></code></pre></div>
+<p>People would have passed 63 per cent of all 5,000 answers. The judge
+passed 73.</p>
+<p>If the answers come in groups of the same size, mark whole groups,
+and give the function each group’s average instead of each answer. The
+help page of <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> explains why.</p>
 </div>
 <div class="section level2">
-<h2 id="evaluations-graded-by-a-model-judge">Evaluations graded by a model judge<a class="anchor" aria-label="anchor" href="#evaluations-graded-by-a-model-judge"></a>
+<h2 id="report-it">Report it<a class="anchor" aria-label="anchor" href="#report-it"></a>
 </h2>
-<p>A judge is cheap but can be biased. Bias does not shrink as you grade
-more items, so measure it first.</p>
+<p><code><a href="../reference/ev_table.html">ev_table()</a></code> puts results of any kind side by side, with
+the margin of error next to every score. <code><a href="../reference/ev_plot.html">ev_plot()</a></code> draws
+them.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">1</span>, <span class="fl">0.55</span><span class="op">)</span></span>
-<span><span class="va">judge_pilot</span> <span class="op">&lt;-</span> <span class="va">truth</span></span>
-<span><span class="va">judge_pilot</span><span class="op">[</span><span class="va">truth</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">truth</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fl">0.35</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/ev_judge_agreement.html">ev_judge_agreement</a></span><span class="op">(</span><span class="va">judge_pilot</span>, <span class="va">truth</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Judge agreement (binary, n = 500)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Mean judge   0.6820</span></span>
-<span><span class="co">#&gt;   Mean human   0.5460</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Agreement    0.864  [0.831, 0.891]</span></span>
-<span><span class="co">#&gt;   Kappa        0.719  [0.659, 0.778]</span></span>
-<span><span class="co">#&gt;   Sensitivity  1.000</span></span>
-<span><span class="co">#&gt;   Specificity  0.700</span></span>
-<span><span class="co">#&gt;   Correlation  0.749</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Bias         0.1360  [0.1059, 0.1661] (p &lt; 0.001)</span></span>
-<span><span class="co">#&gt;   McNemar      chi-sq 66.01 (p &lt; 0.001)</span></span>
-<span><span class="co">#&gt;                judge higher on 68 items, lower on 0</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   The judge is systematically generous. Every score it grades inherits this.</span></span>
-<span><span class="co">#&gt;   Correct it with ev_judge_debias() rather than reprompting.</span></span></code></pre></div>
-<p>Raw agreement can be high by chance, which kappa allows for. The
-McNemar test asks whether the judge’s errors run one way. If they do,
-every score it grades carries that error.</p>
-<p>To correct for it, grade everything with the judge, label a random
-subset by hand, and combine them.</p>
+<code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_table.html">ev_table</a></span><span class="op">(</span><span class="st">"New model"</span> <span class="op">=</span> <span class="fu"><a href="../reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"new"</span><span class="op">)</span>, <span class="st">"Old model"</span> <span class="op">=</span> <span class="fu"><a href="../reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"old"</span><span class="op">)</span>,</span>
+<span>                    <span class="st">"Gain"</span> <span class="op">=</span> <span class="va">gain</span><span class="op">)</span></span>
+<span><span class="va">results</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"label"</span>, <span class="st">"estimate"</span>, <span class="st">"conf_low"</span>, <span class="st">"conf_high"</span>, <span class="st">"p_value"</span>, <span class="st">"n"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;       label   estimate   conf_low conf_high      p_value    n</span></span>
+<span><span class="co">#&gt; 1 New model 0.72368421 0.68391715 0.7634513           NA 1064</span></span>
+<span><span class="co">#&gt; 2 Old model 0.65601504 0.61034930 0.7016808           NA 1064</span></span>
+<span><span class="co">#&gt; 3      Gain 0.06766917 0.03454721 0.1007911 8.977101e-05 1064</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">n_total</span> <span class="op">&lt;-</span> <span class="fl">5000</span></span>
-<span><span class="va">truth_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_total</span>, <span class="fl">1</span>, <span class="fl">0.62</span><span class="op">)</span></span>
-<span><span class="va">judge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_total</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">truth_all</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fl">0.95</span>, <span class="fl">0.35</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">gold</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA_real_</span>, <span class="va">n_total</span><span class="op">)</span></span>
-<span><span class="va">labelled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">n_total</span>, <span class="fl">250</span><span class="op">)</span></span>
-<span><span class="va">gold</span><span class="op">[</span><span class="va">labelled</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">truth_all</span><span class="op">[</span><span class="va">labelled</span><span class="op">]</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/ev_judge_debias.html">ev_judge_debias</a></span><span class="op">(</span><span class="va">judge</span>, <span class="va">gold</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Prediction-powered evaluation score</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Estimate     0.6367  [0.5888, 0.6846]</span></span>
-<span><span class="co">#&gt;   Std. error   0.0243  (t on 248 df)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   For comparison:</span></span>
-<span><span class="co">#&gt;     humans only    0.6440  (SE 0.0303)</span></span>
-<span><span class="co">#&gt;     judge only     0.7170  (biased by 0.0840)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Items        5000 judged, 250 human-labelled</span></span>
-<span><span class="co">#&gt;   Lambda       0.629 (tuned)</span></span>
-<span><span class="co">#&gt;   Correlation  0.616</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Your 250 human labels carry the precision of 389.</span></span></code></pre></div>
-<p>The estimator is unbiased for any fixed tuning constant
-<code>lambda</code>, so it assumes nothing about how good the judge is.
-The default picks <code>lambda</code> from the data. With 50 labels or
-more, that costs at most about 2 per cent more variance than ignoring
-the judge, even when the judge is useless. To size the labelling budget
-in advance:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_judge_power.html">ev_judge_power</a></span><span class="op">(</span>n_total <span class="op">=</span> <span class="fl">20000</span>, correlation <span class="op">=</span> <span class="fl">0.8</span>, target_se <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Human labels required</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Human labels     979</span></span>
-<span><span class="co">#&gt;   Without a judge  2500</span></span>
-<span><span class="co">#&gt;   Saving           61%</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Target SE        0.0100</span></span>
-<span><span class="co">#&gt;   Achieved SE      0.0100</span></span>
-<span><span class="co">#&gt;   Judge-scored     20000</span></span>
-<span><span class="co">#&gt;   Correlation      0.80</span></span>
-<span><span class="co">#&gt;   Lambda           0.761</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="suites-and-leaderboards">Suites and leaderboards<a class="anchor" aria-label="anchor" href="#suites-and-leaderboards"></a>
-</h2>
-<p>Reporting the tasks a model won, out of the tasks it was tried on,
-needs a multiplicity adjustment. <code><a href="../reference/ev_multi.html">ev_multi()</a></code> applies one,
-pools the tasks by inverse variance, and tests whether they are telling
-the same story.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">suite</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1</span>, <span class="fl">0.72</span><span class="op">)</span></span>
-<span>  <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1</span>, <span class="fl">0.68</span><span class="op">)</span></span>
-<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>q <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">250</span>, <span class="fl">2</span><span class="op">)</span>, m <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">250</span><span class="op">)</span>,</span>
-<span>                  s <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="../reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">d</span>, score <span class="op">=</span> <span class="va">s</span>, item <span class="op">=</span> <span class="va">q</span>, model <span class="op">=</span> <span class="va">m</span><span class="op">)</span>, <span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">suite</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"task_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/ev_multi.html">ev_multi</a></span><span class="op">(</span><span class="va">suite</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Benchmark suite: 6 tasks</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   task    estimate       95% CI        p     p.adj</span></span>
-<span><span class="co">#&gt;   task_1    0.0880  [0.0052, 0.1708]    0.037  0.224</span></span>
-<span><span class="co">#&gt;   task_2   -0.0040  [-0.0879, 0.0799]   0.925  1.000</span></span>
-<span><span class="co">#&gt;   task_3    0.0400  [-0.0356, 0.1156]   0.298  1.000</span></span>
-<span><span class="co">#&gt;   task_4    0.0120  [-0.0696, 0.0936]   0.772  1.000</span></span>
-<span><span class="co">#&gt;   task_5    0.0200  [-0.0646, 0.1046]   0.642  1.000</span></span>
-<span><span class="co">#&gt;   task_6    0.0600  [-0.0213, 0.1413]   0.147  0.737</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Adjustment    holm (0 of 6 survive, 1 nominal)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Pooled        0.0364  [0.0033, 0.0695] (p = 0.031)</span></span>
-<span><span class="co">#&gt;   Heterogeneity Q = 3.23 on 5 df (p = 0.664), I2 = 0%</span></span></code></pre></div>
-<p>For leaderboards, <code><a href="../reference/ev_rank.html">ev_rank()</a></code> bootstraps the ordering so
-you can see which positions the data actually support, and
-<code><a href="../reference/ev_elo.html">ev_elo()</a></code> fits Bradley-Terry ratings with standard errors on
-pairwise preference data.</p>
-</div>
-<div class="section level2">
-<h2 id="reporting">Reporting<a class="anchor" aria-label="anchor" href="#reporting"></a>
-</h2>
-<p><code><a href="../reference/ev_table.html">ev_table()</a></code> flattens results into a data frame and
-<code><a href="../reference/ev_plot.html">ev_plot()</a></code> draws them.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_plot.html">ev_plot</a></span><span class="op">(</span><span class="va">suite</span>, reference <span class="op">=</span> <span class="fl">0</span>, xlab <span class="op">=</span> <span class="st">"accuracy gain"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="evaluatellm_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="672"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_plot.html">ev_plot</a></span><span class="op">(</span><span class="va">results</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span>, xlab <span class="op">=</span> <span class="st">"Share of questions right"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="evaluatellm_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="Dots with margins of error for the new model's score and the old model's score" width="672"></p>
+<p>The two intervals overlap, and yet the gain is clear. That is no
+contradiction: much of the doubt about each score comes from which
+passages were picked, and both models got the same ones. To compare
+models, look at the gain and not at whether the bars overlap.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

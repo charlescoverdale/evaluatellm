@@ -8,11 +8,8 @@
 <url><loc>https://charlescoverdale.github.io/evaluatellm/index.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/news/index.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/as_eval.html</loc></url>
-<url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.html</loc></url>
-<url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_elo.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.html</loc></url>
-<url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_agreement.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.html</loc></url>
@@ -20,7 +17,6 @@
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_plot.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_power.html</loc></url>
-<url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_score.html</loc></url>
 <url><loc>https://charlescoverdale.github.io/evaluatellm/reference/ev_table.html</loc></url>

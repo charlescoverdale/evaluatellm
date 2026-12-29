@@ -1,9 +1,9 @@
-# How Many Human Labels a Debiased Evaluation Needs
+# How Many Human Labels Are Needed?
 
-Sizes the human-labelling budget for an evaluation graded by a model
-judge. Given how many items the judge will score and how well it tracks
-human labels, returns the number of human labels needed to hit a target
-precision.
+Human labels cost time and money. This says how many
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
+needs for the precision you want, given how closely the judge follows
+people.
 
 ## Usage
 
@@ -25,101 +25,89 @@ ev_judge_power(
 
 - n_total:
 
-  Number of items the judge will score.
+  Number of answers the judge will score.
 
 - correlation:
 
-  Correlation between judge and human scores, from a pilot. A fitted
-  [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
-  result may be passed instead via `pilot`.
+  Correlation between judge and human scores, from a pilot.
 
 - target_se:
 
-  Target standard error for the final estimate. Supply this or
-  `target_mde`.
+  The standard error you want.
 
 - target_mde:
 
-  Target minimum detectable effect, converted to a standard error at the
-  given `power` and `alpha`.
+  Instead of `target_se`: the smallest difference from a fixed value
+  that you want to be able to detect, given `power` and `alpha`.
 
 - sd_gold:
 
-  Standard deviation of the human scores. Defaults to `0.5`, the maximum
-  for a binary score, which is conservative.
+  Standard deviation of the human scores. The default, 0.5, is the
+  largest it can be for pass or fail scores.
 
 - sd_judge:
 
-  Standard deviation of the judge scores. Defaults to `sd_gold`. It
-  changes `lambda` but not the number of labels.
+  Standard deviation of the judge's scores, if it differs. It changes
+  `lambda` but not the number of labels.
 
 - pilot:
 
-  Optional
+  A result from
   [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
-  result to take `correlation`, `sd_gold` and `sd_judge` from.
+  to take the correlation and the standard deviations from. Values you
+  give yourself come first.
 
 - power, alpha:
 
-  Used only when `target_mde` is supplied. Defaults `0.8` and `0.05`.
+  Used only with `target_mde`.
 
 ## Value
 
-An `evaluatellm_judge_power` object with elements `n_labels`,
-`n_labels_without_judge`, `saving`, `achieved_se`, `target_se`,
-`correlation`, `lambda`, and `n_total`.
+An `evaluatellm_judge_power` object: a list with `n_labels`,
+`n_labels_without_judge`, `saving`, `achieved_se`, `best_possible_se`
+(with a human label on every answer), `target_se`, `correlation`,
+`lambda`, `sd_gold`, `sd_judge` and `n_total`. If no number of labels
+reaches the target, `n_labels` is `NA` and a warning says so.
 
 ## Details
 
-This is the question that actually has a budget attached, since human
-labels are the expensive input. With `n` human labels, `N` judged items
-and a correlation of `r`, the variance of the tuned prediction-powered
-estimator is `sd_gold^2 / n * (1 - r^2 * (N - n) / N)`. The function
-returns the smallest `n` that meets the target, alongside the number of
-labels needed without a judge.
+With `n` labels among `N` answers and a correlation of `r` between judge
+and human scores, the variance of the estimate is about
+`sd_gold^2 / n * (1 - r^2 * (N - n) / N)`. This follows from the best
+`lambda` in PPI++ (Angelopoulos, Duchi and Zrnic 2026: example 6.1 in
+the version on arXiv, 2311.01453). The function returns the smallest `n`
+that reaches the target. When `N` is large, a judge with a correlation
+of 0.8 saves up to 64% of the labels, and one with 0.4 up to 16%.
 
-With many judged items, a judge correlated at 0.8 with human labels
-saves up to 64% of the labels and one at 0.4 up to 16%.
+The formula leaves out the small cost of estimating `lambda`: about 1.5%
+of the standard error with 37 labels, and less with more. The advice in
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
+matters more: have enough labels to see the judge make several mistakes,
+whatever this says.
+
+## References
+
+Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
+prediction-powered inference. *The Annals of Applied Statistics*, 20(3),
+2235-2252.
+[doi:10.1214/26-AOAS2215](https://doi.org/10.1214/26-AOAS2215)
 
 ## See also
 
-Other judge:
-[`ev_judge_agreement()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_agreement.md),
+Other judge functions:
 [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
 
 ## Examples
 
 ``` r
-# 20,000 judge-scored items, judge correlates 0.8 with humans,
-# want a standard error of 0.01
+# 20,000 answers, a judge with a correlation of 0.8, a standard error of 0.01
 ev_judge_power(n_total = 20000, correlation = 0.8, target_se = 0.01)
 #> 
-#> Human labels required
+#> Human labels needed
 #> 
-#>   Human labels     979
-#>   Without a judge  2500
-#>   Saving           61%
+#>   With the judge     979
+#>   Without it         2500
 #> 
-#>   Target SE        0.0100
-#>   Achieved SE      0.0100
-#>   Judge-scored     20000
-#>   Correlation      0.80
-#>   Lambda           0.761
-#> 
-
-# A weaker judge needs far more human labels
-ev_judge_power(n_total = 20000, correlation = 0.4, target_se = 0.01)
-#> 
-#> Human labels required
-#> 
-#>   Human labels     2143
-#>   Without a judge  2500
-#>   Saving           14%
-#> 
-#>   Target SE        0.0100
-#>   Achieved SE      0.0100
-#>   Judge-scored     20000
-#>   Correlation      0.40
-#>   Lambda           0.357
+#>   For a standard error of 0.0100, with 20,000 answers and a correlation of 0.80
 #> 
 ```

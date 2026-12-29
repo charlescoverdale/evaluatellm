@@ -1,9 +1,10 @@
-# Multiplicity Adjustment Across a Benchmark Suite
+# Many Tasks at Once
 
-Takes the per-task comparisons that make up a benchmark suite and
-reports them together: multiplicity-adjusted p-values, simultaneous
-confidence intervals, a pooled effect, and a heterogeneity check on
-whether the tasks are telling the same story.
+Run a model on twelve tasks and look for the ones it wins, and luck will
+give you some. With no true difference anywhere, twelve separate tests
+at the 5% level find at least one 46% of the time (`1 - 0.95^12`). This
+puts the comparisons in one table, adjusts the p-values for how many
+there are, and averages the differences.
 
 ## Usage
 
@@ -15,98 +16,92 @@ ev_multi(results, method = "holm", level = 0.95)
 
 - results:
 
-  A list of objects from
+  A list of results from
   [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
   or
   [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
-  optionally named by task. A score is not a comparison, so results from
-  [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
-  and the like are an error. Alternatively a data frame with columns
-  `estimate` and `se`, and optionally `task` and `df`.
+  with the names of the tasks. Or a data frame with columns `estimate`
+  and `se`, and if you like `task` and `df`.
 
 - method:
 
-  Multiplicity adjustment passed to
-  [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html). One of
-  `"holm"` (default), `"BH"`, `"bonferroni"`, `"hochberg"`, `"BY"`,
-  `"hommel"`, or `"none"`.
+  How to adjust the p-values: `"holm"`, `"BH"`, `"bonferroni"`,
+  `"hochberg"`, `"hommel"`, `"BY"`, `"fdr"` or `"none"`.
 
 - level:
 
-  Confidence level for the per-task intervals. Default `0.95`.
-  Simultaneous intervals use `1 - (1 - level) / k`.
+  Confidence level.
 
 ## Value
 
-An `evaluatellm_multi` object with elements `tasks` (a data frame),
-`pooled`, `pooled_se`, `pooled_conf_low`, `pooled_conf_high`,
-`pooled_p_value`, `q_statistic`, `q_p_value`, `i_squared`, `n_tasks`,
-`n_significant`, `method`, and `level`. The pooled effect and the
-heterogeneity test are `NA` when the results compare different models.
+An `evaluatellm_multi` object: a list with `tasks`, `pooled`,
+`pooled_se`, `pooled_conf_low`, `pooled_conf_high`, `pooled_p_value`,
+`q_statistic`, `q_df`, `q_p_value`, `i_squared`, `n_tasks`,
+`n_significant` (after adjustment), `n_nominal` (before), `method` and
+`level`. `tasks` is a data frame with one row for each task: `task`,
+`estimate`, `se`, `df`, `p_value`, `p_adjusted`, `conf_low`,
+`conf_high`, and `sim_low` and `sim_high`, wider intervals that hold for
+all tasks at once (Bonferroni). The average and the test of variation
+are `NA` when the results compare different pairs of models.
 
 ## Details
 
-Running a model against twelve tasks and reporting the two that reached
-significance is a recipe for false positives: at the five per cent
-level, twelve independent tasks with no true difference produce at least
-one spurious win 46 per cent of the time (`1 - 0.95^12`). Adjustment
-fixes this. Holm controls the family-wise error rate and is the default,
-appropriate when a single false win would be embarrassing.
-Benjamini-Hochberg controls the false discovery rate and is more
-permissive, appropriate for screening many tasks.
+Holm's method, the default, keeps the chance of any false win at 5%.
+`"BH"` (Benjamini and Hochberg) allows more: it limits the share of wins
+that are false. Both come from
+[`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html).
 
-The pooled estimate is inverse-variance weighted, which is the
-minimum-variance combination when the tasks estimate a common effect.
-Cochran's Q and `i_squared` test that assumption: a large `i_squared`
-means the per-task effects genuinely differ and the pooled number is
-hiding something, so read the per-task rows instead. The pooled interval
-takes each standard error as known. With small tasks it is too narrow:
-with eight tasks, the 95% interval covered 88% of the time at 10
-questions a task, 91% at 20 and 94% at 100.
+The average gives more weight to tasks measured more precisely
+(`1 / se^2`). It makes sense if the true difference is about the same on
+every task. `i_squared` is the share of the variation between tasks that
+is more than chance, and `q_p_value` tests whether there is any. When
+`i_squared` is large, read the tasks one by one. The interval for the
+average takes the difference to be the same on every task. When it
+varies, the interval is too narrow: with 8 tasks and an average
+`i_squared` of 0.68, the 95% interval held the mean difference 67% of
+the time. `rma()` in the metafor package allows for that. With few
+questions it is a little narrow too: 90% with 10 questions a task, and
+95% with 100.
 
-Results that compare different pairs of models get adjusted p-values but
-no pooled effect, since an average over different pairs means nothing.
-The same two models taken in opposite directions are an error.
+Comparisons of different pairs of models get adjusted p-values but no
+average, which would mean nothing. The same two models taken in opposite
+directions are an error.
 
 ## See also
 
-Other comparison:
+Other comparisons:
 [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md),
-[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
-[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+[`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
 
 ## Examples
 
 ``` r
+# Simulated: six tasks, and a small true gain on each
 set.seed(9)
-# Six tasks, a small true gain on each
 runs <- lapply(1:6, function(i) {
-  difficulty <- rnorm(250)
+  hard <- rnorm(250)
   d <- data.frame(
     q = rep(1:250, 2),
     m = rep(c("new", "old"), each = 250),
-    correct = rbinom(500, 1,
-      plogis(c(0.8, 0.65)[rep(1:2, each = 250)] - rep(difficulty, 2)))
+    correct = rbinom(500, 1, plogis(rep(c(0.8, 0.55), each = 250) - rep(hard, 2)))
   )
-  ev_paired(as_eval(d, score = correct, item = q, model = m),
-            model_a = "new", model_b = "old")
+  ev_paired(as_eval(d, score = correct, item = q, model = m), "new", "old")
 })
-names(runs) <- paste0("task_", 1:6)
+names(runs) <- paste("task", 1:6)
 ev_multi(runs)
 #> 
-#> Benchmark suite: 6 tasks
+#> 6 tasks
 #> 
-#>   task    estimate       95% CI        p     p.adj
-#>   task_1   -0.0040  [-0.0825, 0.0745]   0.920  1.000
-#>   task_2    0.0120  [-0.0608, 0.0848]   0.746  1.000
-#>   task_3    0.1000  [0.0225, 0.1775]    0.012  0.070
-#>   task_4   -0.0200  [-0.0977, 0.0577]   0.613  1.000
-#>   task_5   -0.0200  [-0.0961, 0.0561]   0.605  1.000
-#>   task_6    0.0480  [-0.0266, 0.1226]   0.207  1.000
+#>          difference            95% CI      p adjusted p
+#>   task 1     0.0200 [-0.0593, 0.0993]  0.620      1.000
+#>   task 2     0.0280 [-0.0455, 0.1015]  0.454      1.000
+#>   task 3     0.1280  [0.0532, 0.2028] <0.001      0.005
+#>   task 4    -0.0200 [-0.0985, 0.0585]  0.616      1.000
+#>   task 5     0.0080 [-0.0685, 0.0845]  0.837      1.000
+#>   task 6     0.0360 [-0.0392, 0.1112]  0.346      1.000
 #> 
-#>   Adjustment    holm (0 of 6 survive, 1 nominal)
-#> 
-#>   Pooled        0.0194  [-0.0115, 0.0503] (p = 0.219)
-#>   Heterogeneity Q = 7.18 on 5 df (p = 0.207), I2 = 30%
+#>   Significant: 1 before adjustment, 1 after (holm)
+#>   Average 0.0346  95% CI [0.0036, 0.0655] (p = 0.029)
+#>   Variation between tasks beyond chance (I2): 42% (p = 0.128)
 #> 
 ```

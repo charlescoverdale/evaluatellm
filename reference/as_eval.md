@@ -1,8 +1,8 @@
-# Build an Evaluation Object
+# Name the Columns of an Evaluation
 
-Wraps evaluation scores in the long-format structure the `ev_*()`
-functions expect: one row per scored response, identified by item,
-model, and optionally cluster and sample.
+Says which columns of your results hold the scores, the questions, the
+models and the groups. Every other function starts from the object this
+returns.
 
 ## Usage
 
@@ -21,57 +21,50 @@ as_eval(
 
 - data:
 
-  A data frame of evaluation results, one row per scored response.
-  Alternatively a bare numeric or logical vector of scores, in which
-  case items are numbered sequentially and a single model is assumed.
+  A data frame with one row for each scored response. Or a plain vector
+  of scores from one model, one for each question.
 
 - score:
 
-  Column holding the score. Numeric, or logical for pass or fail
-  grading. Given unquoted, or as a string.
+  Column with the score: a number, or `TRUE` and `FALSE`. Give the
+  column's name, with or without quotes.
 
 - item:
 
-  Column identifying the question. Defaults to `NULL`, meaning row
-  order, which is correct only when each row is a distinct question. An
-  id stands for one question everywhere, so it may not appear in two
-  clusters. If questions are numbered afresh within each cluster, paste
-  the cluster and the number together first.
+  Column that identifies the question. Left out, each row counts as a
+  question of its own. An id stands for one question everywhere. If
+  questions are numbered afresh in each cluster, paste the cluster and
+  the number together first.
 
 - model:
 
-  Column identifying the model. Defaults to `NULL`, meaning a single
-  unnamed model.
+  Column that identifies the model. Leave it out for a single model.
 
 - cluster:
 
-  Column identifying groups of items that share structure, for example
-  several questions asked about one reading passage, or several
-  paraphrases of one prompt. Supply this whenever it exists: ignoring it
-  understates standard errors, often severely. Every row needs a
-  cluster: give a question that belongs to none a cluster of its own.
+  Column that identifies groups of related questions, such as those
+  about one passage or versions of one prompt. Give it whenever there is
+  one: without it, standard errors are too small, often by a lot. Every
+  row needs a value. Give a question that stands alone a cluster of its
+  own.
 
 - sample:
 
-  Column identifying repeated draws for the same item and model. Only
-  needed if the same item and model appear on several rows and you want
-  [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
-  to decompose the variance.
+  Column that numbers repeated responses to the same question. It is
+  only used to check that no response appears twice.
 
 ## Value
 
-An `evaluatellm_eval` object: a data frame with columns `item`, `model`,
-`score`, and, when supplied, `cluster` and `sample`. Missing scores,
-items, models or clusters are an error.
+An `evaluatellm_eval` object: a data frame with columns `item`, `model`
+and `score`, and `cluster` and `sample` if you named them.
 
 ## Details
 
-Every function in this package treats the *item* as the sampling unit,
-on the view that an evaluation is a sample of questions drawn from an
-unseen super-population of questions someone could have written (Miller
-2024). Repeated responses to the same item are averaged within the item
-before inference, so drawing more responses per item never inflates the
-apparent sample size.
+The *question* is the unit that counts. An evaluation is treated as a
+sample from all the questions someone could have written (Miller 2024).
+Several responses to one question are averaged first, so asking a model
+the same thing ten times does not make the evaluation look ten times as
+big.
 
 ## References
 
@@ -79,18 +72,19 @@ Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations.
 [doi:10.48550/arXiv.2411.00640](https://doi.org/10.48550/arXiv.2411.00640)
 
+## See also
+
+Other scores:
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
+[`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
+[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+
 ## Examples
 
 ``` r
-# A bare vector of pass or fail results
+# Simulated: 100 questions about 20 passages, answered by two models
 set.seed(1)
-as_eval(rbinom(200, 1, 0.7))
-#> <evaluatellm_eval>
-#>   rows    200
-#>   items   200
-#>   models  1 (model)
-
-# A full evaluation with clustered questions and two models
 d <- data.frame(
   q       = rep(1:100, times = 2),
   passage = rep(rep(1:20, each = 5), times = 2),
@@ -99,8 +93,8 @@ d <- data.frame(
 )
 as_eval(d, score = correct, item = q, model = m, cluster = passage)
 #> <evaluatellm_eval>
-#>   rows    200
-#>   items   100
-#>   models  2 (a, b)
-#>   clusters 20 
+#>   rows      200
+#>   questions 100
+#>   models    2 (a, b)
+#>   clusters  20
 ```

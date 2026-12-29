@@ -1,9 +1,10 @@
-# Variance Decomposition for Repeated Sampling
+# Would Asking Each Question More Often Help?
 
-When an evaluation draws several responses per question, the observed
-spread of question means mixes two sources: genuine variation between
-questions, and sampling noise in the model's own responses. This
-function separates them, and reports how far more sampling can take you.
+Models do not always give the same answer twice. When you have several
+responses to each question, this splits the spread of the scores in two:
+real differences between questions, and luck in the responses. It then
+shows what the standard error would be with more or fewer responses to
+each question.
 
 ## Usage
 
@@ -21,58 +22,56 @@ ev_resample(
 
 - data:
 
-  An `evaluatellm_eval` object with several rows per item and model, or
-  a data frame passed to
-  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  along with `...`.
+  The result of
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+  with several responses to at least some questions, or a data frame
+  with its columns named in `...`.
 
 - model:
 
-  Which model to score. Optional when the data holds only one.
+  Which model. Not needed when there is only one.
 
 - level:
 
-  Confidence level. Default `0.95`.
+  Confidence level.
 
 - k_grid:
 
-  Numbers of responses per question, 1 or more, at which to report the
-  projected standard error. Default `c(1, 2, 4, 8, 16, Inf)`.
+  Numbers of responses to each question to work out the standard error
+  for. `Inf` gives the floor.
 
 - ...:
 
-  Passed to
+  Columns of a plain data frame, passed to
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+  such as `score = correct, item = q`. An argument listed above keeps
+  its own meaning, so to name a `model` or `cluster` column, call
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame, to name its columns: `score = `,
-  `item = ` and so on. An argument listed above keeps its own meaning,
-  so where `model` or `cluster` is one of them, use
-  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  first to name that column.
+  first.
 
 ## Value
 
-An `evaluatellm_resample` object with elements `estimate`, `se`,
-`se_floor`, `var_between`, `var_within`, `share_within`, `n_items`,
-`k_mean`, `projection`, `df`, and `level`.
+An `evaluatellm_resample` object: a list with `estimate`, `se`,
+`se_floor`, `conf_low`, `conf_high`, `var_between`, `var_between_raw`
+(before a negative value is set to zero), `var_within`, `share_within`
+(the share of the variance of the mean that is luck), `n_items`,
+`n_responses`, `n_clusters`, `k_mean`, `projection` (a data frame with
+`k`, `se` and `responses`), `df`, `level` and `model`.
 
 ## Details
 
-Writing `s_ij` for the score of response `j` to item `i`, the estimator
-is the equal-weighted mean of item means. Its variance is
-`var(item means) / n`, which is unbiased whatever `k` is. The
-decomposition uses
-`E[var(item means)] = var_between + E[var_within / k]`, so
+More responses only reduce the luck. There is a floor that no number of
+responses can beat, and going below it takes more questions (Miller
+2024, section 3.1).
 
-`var_between = var(item means) - mean(var_within / k)`
-
-An item with a single response shows no spread of its own, so it is
-given the average `var_within` of the other items.
-
-The practical consequence is that more responses per question buys
-precision only against the within-question term, and there is a floor at
-`sqrt(var_between / n)` that no amount of resampling can beat. Reaching
-below it requires more questions. Sampling noise can push the estimated
-between component below zero, in which case it is reported as zero.
+The variance of the mean over `n` questions with `k` responses each is
+`(var_between + var_within / k) / n`. `var_within` is the average
+variance of responses to one question. `var_between` is what is left of
+the variance of the question means once `var_within / k` is taken out,
+or zero if that is negative. A question with one response shows no
+spread of its own, so it is given the average of the others. With a
+cluster column, the standard errors allow for the clusters, as in
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
 
 ## References
 
@@ -82,48 +81,35 @@ Language Model Evaluations.
 
 ## See also
 
-Other single model:
-[`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.md),
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
-[`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
+Other planning:
+[`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.md),
+[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md)
 
 ## Examples
 
 ``` r
+# Simulated: 150 questions, some harder than others, 8 responses to each
 set.seed(4)
-# 150 questions, 8 sampled responses each, item difficulty varies
-diff <- plogis(rnorm(150, 0.8, 1.1))
-d <- data.frame(
-  q       = rep(1:150, each = 8),
-  draw    = rep(1:8, times = 150),
-  correct = rbinom(1200, 1, rep(diff, each = 8))
-)
-ev_resample(as_eval(d, score = correct, item = q, sample = draw))
+chance <- plogis(rnorm(150, 0.8, 1.1))
+d <- data.frame(q = rep(1:150, each = 8),
+                correct = rbinom(1200, 1, rep(chance, each = 8)))
+ev_resample(as_eval(d, score = correct, item = q))
 #> 
-#> Repeated-sampling variance decomposition: model
+#> Repeated responses: model
 #> 
-#>   Estimate     0.6667
-#>   Std. error   0.0219
-#>   95% CI       [0.6234, 0.7099]
+#>   Estimate    0.6667  95% CI [0.6234, 0.7099]
+#>   Std. error  0.0219
+#>   Questions   150, with 8.0 responses each on average
+#>   Luck in the responses is 30% of the variance of the score.
 #> 
-#>   Items        150
-#>   Responses    1200 (mean k = 8.0)
+#>   Responses to each question    Std. error
+#>                            1    0.0385
+#>                            2    0.0302
+#>                            4    0.0250
+#>                            8    0.0219
+#>                           16    0.0202
+#>                   any number    0.0183
 #> 
-#>   Var between  0.0503
-#>   Var within   0.172
-#>   Share of observed spread that is sampling noise: 30%
-#> 
-#>   Projected standard error by responses per item:
-#> 
-#>     k =    1   SE 0.0385   (150 responses)
-#>     k =    2   SE 0.0302   (300 responses)
-#>     k =    4   SE 0.0250   (600 responses)
-#>     k =    8   SE 0.0219   (1200 responses)
-#>     k =   16   SE 0.0202   (2400 responses)
-#>     k =  Inf   SE 0.0183   (floor)
-#> 
-#>   More responses per item cannot beat SE 0.0183.
-#>   Going below that requires more items.
+#>   Only more questions can take it below 0.0183.
 #> 
 ```

@@ -1,8 +1,8 @@
-# Number of Questions Needed to Detect a Difference
+# How Many Questions Are Needed?
 
-Plans a paired model comparison: given the size of the gain worth
-detecting and the variability of the per-item difference, returns how
-many questions the evaluation needs.
+Works out how many questions two models must both answer for a real
+difference of a given size to be found. Do this before you run the
+evaluation.
 
 ## Usage
 
@@ -25,128 +25,114 @@ ev_power(
 
 - delta:
 
-  The difference worth detecting, on the score scale: 0.02 for two
-  percentage points of pass or fail scores.
+  The difference you want to find, on the scale of the scores: 0.02 for
+  two percentage points of pass or fail scores.
 
 - sd_diff:
 
-  Standard deviation of the per-item difference.
+  Standard deviation of the difference on one question. Give this, or
+  `pilot`, or `p_a` and `p_b`.
 
 - pilot:
 
   A result from
-  [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-  to take `sd_diff` from. A cluster-robust pilot already includes the
-  design effect, so it cannot be combined with a positive `icc`.
+  [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md).
 
 - p_a, p_b:
 
-  Expected scores of the two models, for binary grading.
+  Pass rates you expect. They are only used to work out how much the
+  difference varies.
 
 - correlation:
 
-  Expected correlation between the two models' item scores. Used with
-  `p_a` and `p_b`. Default `0`, which is conservative when the true
-  correlation is positive. A value that two pass or fail scores with
-  those averages cannot reach is an error.
+  Correlation between the two models' scores, used with `p_a` and `p_b`.
+  The default, 0, is the cautious choice. At 0.7 you need less than half
+  the questions you need at 0.3, so take it from a pilot if you can.
 
 - power:
 
-  Target power. Default `0.8`.
+  Chance of finding the difference if it is real.
 
 - alpha:
 
-  Two-sided significance level. Default `0.05`.
+  Chance of finding one that is not there (two-sided).
 
 - icc:
 
-  Intra-cluster correlation of the per-item *differences* between the
-  two models. Default `0`. This is usually much smaller than the ICC of
-  either model's scores, because pairing removes the difficulty both
-  models share. Estimate it by passing the differences from a pilot
-  through
+  How alike the *differences* are within a cluster. It can be much lower
+  than for the scores themselves. Work it out from a pilot with
   [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-  as in the examples; using the score ICC overstates the cost of
-  clustering.
+  as in the examples.
 
 - cluster_size:
 
-  Questions per cluster. Default `1`, meaning no clustering, in which
-  case `icc` has no effect and a positive value gives a warning.
+  Questions in each cluster.
 
 ## Value
 
-An `evaluatellm_power` object with elements `n_items`, `n_clusters`,
-`df`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+An `evaluatellm_power` object: a list with `n_items`, `n_clusters` (`NA`
+without clusters), `df`, `delta`, `sd_diff`, `sd_source`, `power`,
+`alpha`, `design_effect`, `icc` and `cluster_size`.
 
 ## Details
 
-The calculation finds the smallest number of questions at which a
-two-sided paired t test reaches the target power, using the non-central
-t distribution exactly as
-[`stats::power.t.test()`](https://rdrr.io/r/stats/power.t.test.html)
-does, applied to the effective sample size `n / design_effect` with
-design effect `1 + (cluster_size - 1) * icc`. The degrees of freedom are
-`n - 1`, or the number of clusters minus one when questions come in
-clusters, matching
-[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md).
-With few clusters this asks for noticeably more questions than the
-normal approximation
-`(z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2 * design_effect`, which
-versions before 0.1.1 used.
-
-Getting `sd_diff` right is the whole exercise. It is the standard
-deviation of the per-question difference, not of the scores, and it is
-much smaller than people expect because the two models face the same
-questions. The reliable way to get it is a pilot run passed through
+It finds the smallest number at which the test in
 [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-and handed back here as `pilot`. Failing that, supply `p_a`, `p_b` and a
-correlation for binary scoring. The correlation matters: at 0.7 an
-evaluation needs less than half the questions it needs at 0.3. Take it
-from a pilot if you can.
+has the power you ask for, as
+[`stats::power.t.test()`](https://rdrr.io/r/stats/power.t.test.html)
+does. Miller (2024, equation 9) uses the normal distribution, which asks
+for about two questions fewer at the 5% level. If questions come in
+clusters, the number is multiplied by `1 + (cluster_size - 1) * icc`,
+and the degrees of freedom are the number of clusters less one.
+
+The answer depends most on how much the *difference* between the models
+varies from question to question. The best source is a small pilot,
+given in `pilot`. For pass or fail scores you can give the two pass
+rates and their correlation instead.
+
+In simulations asking for 80%, the power came out at 80 to 83%, with and
+without clusters of equal size. With the same number of questions in
+clusters of very uneven size it was 69 to 73%, so ask for more if yours
+are uneven.
+
+## References
+
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations.
+[doi:10.48550/arXiv.2411.00640](https://doi.org/10.48550/arXiv.2411.00640)
 
 ## See also
 
 Other planning:
-[`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.md)
+[`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.md),
+[`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
 
 ## Examples
 
 ``` r
-# Detect a 2 point gain, binary scoring, models correlated at 0.7
+# To find a gain of two points between models that pass about 70% of questions
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #> 
-#> Evaluation size required
+#> Questions needed: 2,427
 #> 
-#>   Questions      2427
-#> 
-#>   To detect      0.0200
-#>   SD of diff     0.3515 (binary scores)
-#>   Power          80%
-#>   Alpha          0.05 two-sided
-#>   Test           paired t on 2426 df
+#>   Spread of the difference 0.3515 (binary scores)
+#>   Power                    80%, at the 5% level
+#>   To find a difference of  0.0200
 #> 
 
-# The same target, but questions come 8 to a passage
+# The same, with 8 questions on each passage
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-         icc = 0.25, cluster_size = 8)
+         icc = 0.05, cluster_size = 8)
 #> 
-#> Evaluation size required
+#> Questions needed: 3,288
 #> 
-#>   Questions      6682
-#>   Clusters       836 of 8
-#> 
-#>   To detect      0.0200
-#>   SD of diff     0.3515 (binary scores)
-#>   Power          80%
-#>   Alpha          0.05 two-sided
-#>   Test           paired t on 834 df
-#>   Design effect  2.75 (ICC 0.25, 8 per cluster)
-#> 
-#>   Clustering costs 4253 extra questions.
+#>   Clusters                 411 of 8, which takes 1.35 times as many questions
+#>   Spread of the difference 0.3515 (binary scores)
+#>   Power                    80%, at the 5% level
+#>   To find a difference of  0.0200
 #> 
 
-# The ICC to plan with is that of the per-item differences in a pilot
+# The icc to use is that of the differences in a pilot (simulated here)
 set.seed(1)
 passage <- rep(1:40, each = 8)
 skill <- rnorm(40)[passage]

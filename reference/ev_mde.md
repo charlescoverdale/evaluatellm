@@ -1,9 +1,9 @@
-# Smallest Difference an Evaluation Can Detect
+# What Is the Smallest Difference an Evaluation Can Find?
 
-The mirror of
-[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md).
-Given the number of questions available, returns the smallest true
-difference the evaluation has a decent chance of detecting.
+The reverse of
+[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md):
+given the number of questions you have, the smallest true difference you
+have a good chance of finding.
 
 ## Usage
 
@@ -26,107 +26,95 @@ ev_mde(
 
 - n_items:
 
-  Number of questions available.
+  Number of questions.
 
 - sd_diff:
 
-  Standard deviation of the per-item difference.
+  Standard deviation of the difference on one question. Give this, or
+  `pilot`, or `p_a` and `p_b`.
 
 - pilot:
 
   A result from
-  [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-  to take `sd_diff` from. A cluster-robust pilot already includes the
-  design effect, so it cannot be combined with a positive `icc`.
+  [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md).
 
 - p_a, p_b:
 
-  Expected scores of the two models, for binary grading.
+  Pass rates you expect. They are only used to work out how much the
+  difference varies.
 
 - correlation:
 
-  Expected correlation between the two models' item scores. Used with
-  `p_a` and `p_b`. Default `0`, which is conservative when the true
-  correlation is positive. A value that two pass or fail scores with
-  those averages cannot reach is an error.
+  Correlation between the two models' scores, used with `p_a` and `p_b`.
+  The default, 0, is the cautious choice. At 0.7 you need less than half
+  the questions you need at 0.3, so take it from a pilot if you can.
 
 - power:
 
-  Target power. Default `0.8`.
+  Chance of finding the difference if it is real.
 
 - alpha:
 
-  Two-sided significance level. Default `0.05`.
+  Chance of finding one that is not there (two-sided).
 
 - icc:
 
-  Intra-cluster correlation of the per-item *differences* between the
-  two models. Default `0`. This is usually much smaller than the ICC of
-  either model's scores, because pairing removes the difficulty both
-  models share. Estimate it by passing the differences from a pilot
-  through
+  How alike the *differences* are within a cluster. It can be much lower
+  than for the scores themselves. Work it out from a pilot with
   [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-  as in the examples; using the score ICC overstates the cost of
-  clustering.
+  as in the examples.
 
 - cluster_size:
 
-  Questions per cluster. Default `1`, meaning no clustering, in which
-  case `icc` has no effect and a positive value gives a warning.
+  Questions in each cluster.
 
 ## Value
 
-An `evaluatellm_mde` object with elements `mde`, `n_items`, `df`,
-`n_effective`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+An `evaluatellm_mde` object: a list with `mde`, `n_items`, `df`,
+`n_effective` (the number of independent questions that would say as
+much), `sd_diff`, `sd_source`, `power`, `alpha`, `design_effect`, `icc`
+and `cluster_size`.
 
 ## Details
 
-Run this before an evaluation, not after. If the minimum detectable
-effect comes back larger than the gain you expect, the evaluation cannot
-answer the question and a null result will mean nothing. Reporting the
-minimum detectable effect alongside a null finding is what separates
-"the models are equivalent" from "this evaluation was too small to
-tell".
+Look at this before you run an evaluation. If the answer is larger than
+the gain you expect, finding nothing will say little about the models.
+Report it beside any result that finds no difference. Miller (2024,
+equation 10) gives the same calculation with the normal distribution.
+
+## References
+
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations.
+[doi:10.48550/arXiv.2411.00640](https://doi.org/10.48550/arXiv.2411.00640)
 
 ## See also
 
 Other planning:
-[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md)
+[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md),
+[`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
 
 ## Examples
 
 ``` r
-# 500 questions, binary scoring, models correlated at 0.7
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #> 
-#> Minimum detectable effect
+#> Smallest difference you can expect to find: 0.0441
 #> 
-#>   MDE            0.0441
-#> 
-#>   Questions      500
-#>   SD of diff     0.3515 (binary scores)
-#>   Power          80%
-#>   Alpha          0.05 two-sided
-#>   Test           paired t on 499 df
-#> 
-#>   A true difference below 0.0441 will usually be missed.
+#>   Questions                500
+#>   Spread of the difference 0.3515 (binary scores)
+#>   Power                    80%, at the 5% level
 #> 
 
-# Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
+# The same number of questions, 8 on each passage
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-       icc = 0.25, cluster_size = 8)
+       icc = 0.05, cluster_size = 8)
 #> 
-#> Minimum detectable effect
+#> Smallest difference you can expect to find: 0.0520
 #> 
-#>   MDE            0.0742
-#> 
-#>   Questions      500 (effective 182)
-#>   SD of diff     0.3515 (binary scores)
-#>   Power          80%
-#>   Alpha          0.05 two-sided
-#>   Test           paired t on 62 df
-#>   Design effect  2.75
-#> 
-#>   A true difference below 0.0742 will usually be missed.
+#>   Questions                500
+#>   Clusters                 63 of 8, which takes 1.35 times as many questions
+#>   Spread of the difference 0.3515 (binary scores)
+#>   Power                    80%, at the 5% level
 #> 
 ```

@@ -1,9 +1,9 @@
-# Evaluation Score with a Standard Error
+# A Model's Score, with its Margin of Error
 
-Reports the mean score of a model together with the standard error and
-confidence interval implied by treating the questions as a sample. Few
-benchmarks report one: in a review of 445, Bean et al. (2025) found that
-16% used uncertainty estimates or statistical tests to compare results.
+Gives a model's mean score, its standard error and a confidence
+interval. Few benchmarks report one: in a review of 445, Bean et al.
+(2025) found that 16% used uncertainty estimates or statistical tests to
+compare results.
 
 ## Usage
 
@@ -15,54 +15,62 @@ ev_score(data, model = NULL, level = 0.95, cluster = TRUE, ...)
 
 - data:
 
-  An `evaluatellm_eval` object from
+  The result of
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
-  a data frame, or a bare numeric or logical vector of scores.
+  or a vector of scores, or a data frame with its columns named in
+  `...`.
 
 - model:
 
-  Which model to score. Optional when the data holds only one.
+  Which model. Not needed when there is only one.
 
 - level:
 
-  Confidence level. Default `0.95`.
+  Confidence level.
 
 - cluster:
 
-  Logical. Use cluster-robust standard errors when a cluster column is
-  present. Default `TRUE`. Set to `FALSE` to force the independent
-  calculation, which is useful only for comparison.
+  `TRUE` or `FALSE`: allow for clusters when the data have them? `FALSE`
+  is only useful to see what difference they make.
 
 - ...:
 
-  Passed to
+  Columns of a plain data frame, passed to
+  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
+  such as `score = correct, item = q`. An argument listed above keeps
+  its own meaning, so to name a `model` or `cluster` column, call
   [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  when `data` is a plain data frame, to name its columns: `score = `,
-  `item = ` and so on. An argument listed above keeps its own meaning,
-  so where `model` or `cluster` is one of them, use
-  [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md)
-  first to name that column.
+  first.
 
 ## Value
 
-An `evaluatellm_score` object with elements `estimate`, `se`,
-`conf_low`, `conf_high`, `n_items`, `n_responses`, `df`, `level`,
-`clustered`, and, when clustered, `n_clusters` and `design_effect`.
+An `evaluatellm_score` object: a list with `estimate`, `se`, `conf_low`,
+`conf_high`, `n_items`, `n_responses`, `n_clusters`, `design_effect`,
+`df`, `level`, `clustered` and `model`. `n_clusters` and `design_effect`
+are `NA` without clusters.
 
 ## Details
 
-The standard error follows the central limit theorem applied to the item
-means: `sd(score) / sqrt(n)`, where `n` counts items, not responses.
-When `cluster` is present in the data the calculation switches to a
-cluster-robust standard error, since questions sharing a passage or a
-source document are not independent draws. See
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-for the detail.
+The standard error is `sd(score) / sqrt(n)`, where `n` counts questions,
+not responses (Miller 2024, equation 1). If the data have a cluster
+column, it allows for the clusters instead: see
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
 
-Confidence intervals use the t distribution with `n - 1` degrees of
-freedom, or `G - 1` when clustered, which is slightly wider than the
-normal interval used in Miller (2024) and better behaved on the short
-evaluations that appear in practice.
+Miller's interval is the mean plus or minus 1.96 standard errors. This
+one uses the t distribution, which is slightly wider and does better
+with few questions. It is the interval that
+[`stats::t.test()`](https://rdrr.io/r/stats/t.test.html) gives.
+
+## How far to trust the interval
+
+**Pass rates near 0 or 1.** The interval is too narrow. With 100
+questions, the 95% interval holds the truth 93% of the time when the
+true rate is 0.90, 88% at 0.95 and 63% at 0.99. With 500 it is 94%, 93%
+and 87%. For a single pass rate near the ends, use
+`prop.test(sum(x), length(x), correct = FALSE)$conf.int`.
+
+**Clusters.** See
+[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
 
 ## References
 
@@ -76,46 +84,44 @@ Large Language Model Benchmarks.
 
 ## See also
 
-Other single model:
-[`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.md),
+Other scores:
+[`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
 [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
 [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-[`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
+[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
 
 ## Examples
 
 ``` r
+# Simulated: 400 questions, about 72% answered correctly
 set.seed(1)
-# 400 questions, 72 per cent correct
 ev_score(rbinom(400, 1, 0.72))
 #> 
-#> Evaluation score: model
+#> Score: model
 #> 
-#>   Estimate   0.7400
-#>   Std. error 0.0220
-#>   95% CI     [0.6968, 0.7832]
+#>   Estimate    0.7400
+#>   Std. error  0.0220
+#>   95% CI      [0.6968, 0.7832]
 #> 
-#>   Items      400
-#>   Independent standard error, t on 399 df.
+#>   Questions   400
+#>   t distribution on 399 degrees of freedom
 #> 
 
-# The same accuracy, but questions come in groups of 8 per passage
-d <- data.frame(
-  q       = 1:400,
-  passage = rep(1:50, each = 8),
-  correct = rbinom(400, 1, 0.72)
-)
+# The same, but with 8 questions about each of 50 passages
+passage <- rep(1:50, each = 8)
+d <- data.frame(q = 1:400, passage = passage,
+                correct = rbinom(400, 1, plogis(1.2 + rnorm(50)[passage])))
 ev_score(as_eval(d, score = correct, item = q, cluster = passage))
 #> 
-#> Evaluation score: model
+#> Score: model
 #> 
-#>   Estimate   0.7125
-#>   Std. error 0.0215
-#>   95% CI     [0.6693, 0.7557]
+#>   Estimate    0.7100
+#>   Std. error  0.0365
+#>   95% CI      [0.6367, 0.7833]
 #> 
-#>   Items      400
-#>   Clusters   50
-#>   Design eff 0.90 (SE is 0.95x the independent estimate)
-#>   Cluster-robust standard error, t on 49 df.
+#>   Questions   400
+#>   Clusters    50
+#>   The standard error is 1.61 times what it would be without clusters.
+#>   t distribution on 49 degrees of freedom
 #> 
 ```

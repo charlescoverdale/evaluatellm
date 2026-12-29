@@ -36,56 +36,86 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="evaluatellm-development-version">evaluatellm (development version)<a class="anchor" aria-label="anchor" href="#evaluatellm-development-version"></a></h2>
 <div class="section level3">
-<h3 id="intervals-and-checks-development-version">Intervals and checks<a class="anchor" aria-label="anchor" href="#intervals-and-checks-development-version"></a></h3>
-<ul><li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> uses the t distribution and allows for tuning <code>lambda</code>. <strong>Results change</strong>: intervals are wider with few human labels. The old 95% interval covered 88% of the time with 10 labels and 93% with 20, on continuous scores. Results gain <code>df</code>.</p></li>
-<li><p><code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> allows for estimating <code>theta</code>, and gives the interval of a regression prediction from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. <strong>Results change</strong> slightly: the old 95% interval covered 92% of the time with 10 questions. A <code>mu_reference</code> typed as a percentage, such as 63 for 0.63, is an error.</p></li>
-<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> stops when results compare the same two models in opposite directions. Pooling <code>new - old</code> with <code>old - new</code> cancelled them out and gave 0. Results for different pairs of models get adjusted p-values but no pooled effect.</p></li>
-<li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> stop when <code>correlation</code> is impossible for <code>p_a</code> and <code>p_b</code>. Pass or fail scores averaging 0.9 and 0.5 cannot have a correlation above 0.33. A value of 0.7 was accepted, and gave a sample size that was too small. A <code>delta</code> of 2, meant as two percentage points, is also an error.</p></li>
-<li><p><code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> works from a formula, so a large <code>n_total</code> is no longer slow. It checks <code>power</code>, <code>alpha</code>, <code>sd_gold</code> and <code>sd_judge</code>, and never returns fewer than the 3 labels that <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> needs.</p></li>
-<li><p><code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> warns with fewer than 20 clusters or items, where its intervals are too narrow, and when <code>statistic</code> gives no value on some resamples. The help said its intervals protect as well as those of <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code>. They do not with few clusters: 89% coverage against 94% with 10.</p></li>
-<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> and <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> accept either model name alone when the data hold two models. <code><a href="../reference/ev_multi.html">ev_multi()</a></code> accepts a single result.</p></li>
-<li><p><code>rlang</code> is declared as a dependency. Without it, every error message was replaced by one about a missing package.</p></li>
-<li><p>The README is built from code. The help and the guide no longer say that pairing usually halves the standard error, that a correlation of 0.7 is typical, or that Elo ratings are usually published without intervals. None had a source.</p></li>
+<h3 id="cut-to-fifteen-functions-development-version">Cut to fifteen functions<a class="anchor" aria-label="anchor" href="#cut-to-fifteen-functions-development-version"></a></h3>
+<p>The package had 19 functions. The four that went gave weak margins of error, or did what other packages do better. Each of the 15 that stay now has a check of how often its interval or test is right, and the help pages give the results.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>
+<th>Use instead</th>
+</tr></thead><tbody><tr><td><code>ev_bootstrap()</code></td>
+<td>
+<code>boot()</code> in the boot package. With groups, resample the groups: <code>boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)</code>
+</td>
+</tr><tr><td><code>ev_rank()</code></td>
+<td>
+<code><a href="../reference/ev_paired.html">ev_paired()</a></code> for each pair and <code><a href="../reference/ev_multi.html">ev_multi()</a></code> for all the pairs together, or <code>csranks()</code> in the csranks package for margins of error on ranks</td>
+</tr><tr><td><code>ev_elo()</code></td>
+<td>
+<code>BTm()</code> and <code>BTabilities()</code> in the BradleyTerry2 package</td>
+</tr><tr><td><code>ev_judge_agreement()</code></td>
+<td>
+<code>kappa2()</code> and <code>agree()</code> in the irr package, and <code><a href="https://rdrr.io/r/stats/mcnemar.test.html" class="external-link">mcnemar.test()</a></code>. Or the judgeaudit package</td>
+</tr></tbody></table></div>
+<div class="section level3">
+<h3 id="if-you-used-a-removed-function-development-version">If you used a removed function<a class="anchor" aria-label="anchor" href="#if-you-used-a-removed-function-development-version"></a></h3>
+<p>These faults are in version 0.1.0, the one on CRAN:</p>
+<ul><li>
+<code>ev_elo()</code> read any winner it did not know as a tie, so a name spelt another way, such as <code>"A"</code> for <code>"a"</code>, gave wrong ratings without a message. A model that never lost got an arbitrary rating, 3882 in one example. <code>n_games</code> counted only the games listed under <code>model_a</code>.</li>
+<li>
+<code>ev_bootstrap()</code> gave intervals that were too narrow with few clusters. With 10, a 95% interval held the truth about 90% of the time.</li>
+<li>
+<code>ev_rank()</code> gave rank intervals that are not valid when models are nearly level, and dropped questions that not every model had answered without a message.</li>
+<li>
+<code>ev_judge_agreement()</code> treated marks such as 0, 0.5 and 1 as measurements and not as categories. Its McNemar statistic was 0.1 instead of 0 when the disagreements were balanced. Limits of agreement were always at 95%, whatever <code>level</code> said.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<p>These came from an audit of every exported function against independent calculations. The formulas for means, standard errors, kappa, prediction-powered inference, Bradley-Terry strengths and power all matched reference packages. The faults were in how items and clusters are identified, in <code><a href="../reference/ev_elo.html">ev_elo()</a></code> and in the reporting functions.</p>
-<div class="section level4">
-<h4 id="items-and-clusters-development-version">Items and clusters<a class="anchor" aria-label="anchor" href="#items-and-clusters-development-version"></a></h4>
-<ul><li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops when one item id appears in more than one cluster. Questions numbered afresh within each cluster were merged: 20 subjects with questions 1 to 30 were read as 30 items in one cluster, with a standard error of zero instead of 0.044. Paste the cluster and the number together first.</p></li>
-<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops on a missing cluster. Such rows were left out of the clustered standard error but still counted as items, which made it too small: 0.018 instead of 0.028 with 300 of 400 clusters missing, and 95% intervals that covered 78% of the time. Give those questions a cluster of their own, or leave them out.</p></li>
-<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> stops on missing item or model labels. One missing model label turned every estimate into <code>NA</code>, and missing item ids dropped rows without a message.</p></li>
-<li><p><code><a href="../reference/as_eval.html">as_eval()</a></code> warns when <code>sample</code> is given without <code>item</code>, because every draw then counts as a separate question. The check meant to catch this could never fire.</p></li>
-<li><p><code><a href="../reference/ev_score.html">ev_score()</a></code>, <code><a href="../reference/ev_paired.html">ev_paired()</a></code>, <code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_rank.html">ev_rank()</a></code> stop when there is only one cluster, as <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> already did. They reported a standard error of about zero.</p></li>
-<li><p><code><a href="../reference/ev_score.html">ev_score()</a></code> and <code><a href="../reference/ev_paired.html">ev_paired()</a></code> stop when <code>cluster</code> is not <code>TRUE</code> or <code>FALSE</code>. A column name, as in <code>ev_score(d, cluster = "passage")</code>, was ignored and gave the independent standard error. Name the column in <code><a href="../reference/as_eval.html">as_eval()</a></code>.</p></li>
-<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> and <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> take a plain data frame, as documented. They gain a <code>model</code> argument that names the model column: without it, R could not tell <code>model</code> from <code>model_a</code> and <code>model_b</code>. The help for the other functions says when <code><a href="../reference/as_eval.html">as_eval()</a></code> is needed first.</p></li>
+<h3 id="corrections-results-change-development-version">Corrections: results change<a class="anchor" aria-label="anchor" href="#corrections-results-change-development-version"></a></h3>
+<ul><li><p><strong>Clusters of different sizes.</strong> <code><a href="../reference/ev_score.html">ev_score()</a></code>, <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> and <code><a href="../reference/ev_paired.html">ev_paired()</a></code> gave standard errors that were too small. In a simulation with 20 clusters, one of them holding half the questions, a 95% interval held the truth about 76% of the time. It is now 94%. They use the “CR2” variance with Satterthwaite degrees of freedom, and give the same answer as the clubSandwich package. Nothing changes when clusters are the same size.</p></li>
+<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> now allow for clusters. They left the cluster column out.</p></li>
+<li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> uses the t distribution and allows for tuning <code>lambda</code>, so intervals are wider with few human labels. The old 95% interval held the truth 88% of the time with 10 labels and 93% with 20, on continuous scores.</p></li>
+<li><p><code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> allows for estimating <code>theta</code>, and gives the interval of a regression prediction from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. The old 95% interval held the truth 92% of the time with 10 questions.</p></li>
+<li><p><code><a href="../reference/ev_resample.html">ev_resample()</a></code> no longer understates luck when some questions have one response. In one example, with half of them at one response, the variance between questions was 0.185 against a true value of 0.090. It is now 0.091.</p></li>
+<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> uses the clusters in <code>se_unpaired</code> and on both sides of <code>variance_reduction</code>. In one example with two unrelated models, where that should be about 1, it was 0.17 and is now 0.92.</p></li>
+<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> gives no average for results that compare different pairs of models.</p></li>
+<li><p>The warning for a standard error of zero quotes the Wilson interval at the <code>level</code> you ask for. It was always the 95% one. It is no longer quoted for clustered data, which it does not allow for.</p></li>
 </ul></div>
-<div class="section level4">
-<h4 id="leaderboards-development-version">Leaderboards<a class="anchor" aria-label="anchor" href="#leaderboards-development-version"></a></h4>
-<ul><li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> counts every game a model played in <code>n_games</code>. It counted only those listed under <code>model_a</code>. <strong>Results change</strong>: in a set of 1,200 comparisons the first model showed 318 games instead of 614. Ratings were not affected.</p></li>
-<li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> stops on a <code>winner</code> it does not recognise. Any unknown label was treated as a tie, so labels such as <code>"model_a"</code>, or <code>"A"</code> for a model called <code>"a"</code>, gave wrong ratings without a message.</p></li>
-<li><p><code><a href="../reference/ev_elo.html">ev_elo()</a></code> checks that finite ratings exist (Ford 1957). A model that never lost got an arbitrary rating, 3882 in one example, with a fit reported as converged. <strong>Results change</strong>: it is now rated <code>Inf</code>, one that never won is <code>-Inf</code>, and a warning names them. The rest are rated on the comparisons among themselves. If the models fall into groups that cannot be put on one scale, the function stops and names the groups, where it returned <code>NA</code> for every model.</p></li>
-<li><p><code><a href="../reference/ev_rank.html">ev_rank()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> warn when they drop items that not every model answered, as <code><a href="../reference/ev_paired.html">ev_paired()</a></code> does.</p></li>
-<li><p><code><a href="../reference/ev_rank.html">ev_rank()</a></code> rank limits are whole ranks. <strong>Results change</strong> where a limit fell between two ranks, such as 2.525.</p></li>
+<div class="section level3">
+<h3 id="new-errors-and-warnings-development-version">New errors and warnings<a class="anchor" aria-label="anchor" href="#new-errors-and-warnings-development-version"></a></h3>
+<p>Each of these used to give a wrong or empty answer without saying so.</p>
+<ul><li>
+<code><a href="../reference/as_eval.html">as_eval()</a></code> stops when a question id appears in more than one cluster. Questions numbered afresh in each cluster were merged: 20 passages with questions 1 to 30 were read as 30 questions in one cluster, with a standard error of zero instead of 0.044. Paste the cluster and the number together first.</li>
+<li>
+<code><a href="../reference/as_eval.html">as_eval()</a></code> stops on missing clusters, questions or models. Rows without a cluster made the standard error too small. It warns when <code>sample</code> is given without <code>item</code>.</li>
+<li>Naming columns again for data that has been through <code><a href="../reference/as_eval.html">as_eval()</a></code> is an error. The names were ignored.</li>
+<li>
+<code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> warns when people agree with the judge on every label, as the interval then takes the judge to be perfect, and when they disagree on fewer than five, as it can then be too narrow. It also warns when the labelled answers are plainly not a random sample, and stops on infinite values, which it read as unlabelled.</li>
+<li>
+<code><a href="../reference/ev_multi.html">ev_multi()</a></code> stops when the same two models are compared in opposite directions, which cancelled them out. It stops on a missing <code>df</code>, which it read as infinite, and on <code><a href="../reference/ev_score.html">ev_score()</a></code> results.</li>
+<li>
+<code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> stop when given more than one source for the spread of the difference, when <code>correlation</code> is impossible for <code>p_a</code> and <code>p_b</code>, and when <code>delta</code> looks like a percentage. They warn when <code>icc</code> has no effect.</li>
+<li>
+<code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> stops when given both <code>target_se</code> and <code>target_mde</code>, and warns when no number of labels will do.</li>
+<li>
+<code><a href="../reference/ev_icc.html">ev_icc()</a></code> stops when there is nothing to work it out from. It returned <code>NA</code>.</li>
+<li>
+<code>cluster</code> must be <code>TRUE</code> or <code>FALSE</code> in <code><a href="../reference/ev_score.html">ev_score()</a></code> and <code><a href="../reference/ev_paired.html">ev_paired()</a></code>. A column name there was ignored.</li>
+<li>One cluster is always an error.</li>
 </ul></div>
-<div class="section level4">
-<h4 id="estimates-and-tests-development-version">Estimates and tests<a class="anchor" aria-label="anchor" href="#estimates-and-tests-development-version"></a></h4>
-<ul><li><p><code><a href="../reference/ev_resample.html">ev_resample()</a></code> no longer understates sampling noise when some items have one response. Those items were left out of the noise term. <strong>Results change</strong> in that case only: with half the items at one response, the variance between items was 0.185 against a true value of 0.090, and is now 0.091.</p></li>
-<li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> uses the clusters on both sides of <code>variance_reduction</code> and in <code>se_unpaired</code>. <strong>Results change</strong> for clustered data: for two unrelated models, where the ratio should be about 1, it was 0.17 and is now 0.92.</p></li>
-<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> treats scores such as 0, 0.5 and 1 as categorical and reports accuracy and kappa. Only whole numbers were. The help gives the rule.</p></li>
-<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> gives a McNemar statistic of 0 when the disagreements are balanced, as <code><a href="https://rdrr.io/r/stats/mcnemar.test.html" class="external-link">mcnemar.test()</a></code> does. <strong>Results change</strong>: 5 against 5 gave 0.1 with p = 0.75, and now gives 0 with p = 1.</p></li>
-<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> refuses <code><a href="../reference/ev_score.html">ev_score()</a></code> results. It tested whether each accuracy was zero and called the models significantly different.</p></li>
-<li><p>The warning for a zero standard error quotes the Wilson interval at the <code>level</code> asked for. It was always the 95% one: for 50 of 50 at <code>level = 0.99</code> it gave [0.93, 1] and now gives [0.88, 1]. <code><a href="../reference/ev_paired.html">ev_paired()</a></code>, <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code>, <code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> give the warning too, and a standard error made only of rounding error counts as zero.</p></li>
-<li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> warn when <code>icc</code> is given without <code>cluster_size</code>, since it then has no effect. <code><a href="../reference/ev_mde.html">ev_mde()</a></code> works for very few items with a small <code>alpha</code>.</p></li>
+<div class="section level3">
+<h3 id="fixes-development-version">Fixes<a class="anchor" aria-label="anchor" href="#fixes-development-version"></a></h3>
+<ul><li>A <code>cluster</code> column stored as a factor with unused levels, as after taking a subset, no longer stops with a message about missing values.</li>
+<li>
+<code><a href="../reference/ev_paired.html">ev_paired()</a></code> and <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> take a plain data frame, as documented. They have a new argument, <code>model</code>, for the model column. With two models in the data, you need to name only one or neither.</li>
+<li>
+<code><a href="../reference/ev_table.html">ev_table()</a></code> stops for results that are not one estimate with a standard error. It gave rows of <code>NA</code>.</li>
+<li>
+<code><a href="../reference/ev_plot.html">ev_plot()</a></code> passes settings such as <code>xlim</code> on, as documented, and joins its axes.</li>
+<li>
+<code><a href="../reference/ev_mde.html">ev_mde()</a></code> works with very few questions and a small <code>alpha</code>.</li>
+<li>
+<code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> is no longer slow for a large <code>n_total</code>.</li>
+<li>The package needs rlang and now says so. Without it, every error message was replaced by one about a missing package.</li>
+<li>The description credited Miller (2024) with the adjustment for a reference model and the one for many tasks. Neither is in that paper.</li>
+<li>The README and the guide are rewritten, and every figure in them is worked out by code.</li>
 </ul></div>
-<div class="section level4">
-<h4 id="reporting-development-version">Reporting<a class="anchor" aria-label="anchor" href="#reporting-development-version"></a></h4>
-<ul><li><p><code><a href="../reference/ev_table.html">ev_table()</a></code> stops for results that are not one estimate with a standard error, such as those from <code><a href="../reference/ev_elo.html">ev_elo()</a></code> and <code><a href="../reference/ev_power.html">ev_power()</a></code>. They gave rows of <code>NA</code>, and <code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> had its sensitivity shown as a standard error. <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> results now show the number of items.</p></li>
-<li><p><code><a href="../reference/ev_plot.html">ev_plot()</a></code> passes graphical parameters such as <code>xlim</code> on, as documented. They were an error or were ignored.</p></li>
-<li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> keeps the task names given when only some are missing, and says so when <code>results</code> is empty.</p></li>
-<li><p>Documentation: with 12 tasks and no true difference, the chance of a false win is 46%, not more than half (<code><a href="../reference/ev_multi.html">ev_multi()</a></code>). A design effect of 3.1 widens an interval 1.8 times, not 1.6 (<code><a href="../reference/ev_cluster.html">ev_cluster()</a></code>). <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> is never less precise than the human labels alone in large samples only: with a useless judge its variance is about 6% larger at 20 labels and 2% at 50.</p></li>
-</ul></div>
-</div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="evaluatellm-011">evaluatellm 0.1.1<a class="anchor" aria-label="anchor" href="#evaluatellm-011"></a></h2>
@@ -95,19 +125,19 @@
 <ol start="2026" style="list-style-type: decimal"><li>
 <a href="doi:10.1214/26-AOAS2215" class="uri">doi:10.1214/26-AOAS2215</a>. All three references are corrected.</li>
 </ol></li>
-<li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> no longer clips the tuned <code>lambda</code> to <code>[0, 1]</code>. PPI++ allows any real value, and the estimator is unbiased for all of them. Clipping threw away most of the gain from a judge that reports probabilities or works on a compressed scale: in one such case the unclipped standard error is 0.013 where the clipped one was 0.024. Results change whenever the tuned value fell outside <code>[0, 1]</code>. <code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> is unclipped to match.</p></li>
+<li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> no longer clips the tuned <code>lambda</code> to <code>[0, 1]</code>. PPI++ allows any real value, and the estimator is unbiased for all of them. Clipping threw away part of the gain from a judge that reports probabilities or works on a compressed scale. Results change whenever the tuned value fell outside <code>[0, 1]</code>. <code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> is unclipped to match.</p></li>
 <li><p><code><a href="../reference/ev_judge_power.html">ev_judge_power()</a></code> now takes <code>sd_gold</code> and <code>sd_judge</code> from <code>pilot</code>, as its documentation always said. It previously took only the correlation and fell back to the defaults for both standard deviations. Explicit arguments still take precedence. <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> results now carry <code>sd_gold</code> and <code>sd_judge</code> to make this possible.</p></li>
 <li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> now use the non-central t distribution, exactly as <code><a href="https://rdrr.io/r/stats/power.t.test.html" class="external-link">stats::power.t.test()</a></code> does, with degrees of freedom of items minus one, or clusters minus one when questions are clustered. The normal approximation used before was optimistic, badly so with few clusters. Required sizes rise slightly; minimum detectable effects rise slightly. Results gain a <code>df</code> element.</p></li>
 <li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> now refuse a cluster-robust <code>pilot</code> together with a positive <code>icc</code>. The pilot’s standard deviation already includes the design effect, so the combination counted clustering twice. The help now says the <code>icc</code> to plan with is that of the per-item differences, which is usually much smaller than the ICC of the scores.</p></li>
-<li><p><code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> computed limits of agreement with 1.96 whatever <code>level</code> was set to. They now follow <code>level</code>. The help now says plainly that agreement is not validation.</p></li>
-<li><p>The print method for <code><a href="../reference/ev_elo.html">ev_elo()</a></code> flagged the top two models as inside the noise band using the root sum of their squared standard errors and a fixed 1.96. Their strengths are estimated jointly and are correlated, so it now uses the standard error of the gap from the full covariance matrix, at the requested <code>level</code>. Results carry that matrix as <code>vcov</code>.</p></li>
+<li><p><code>ev_judge_agreement()</code> computed limits of agreement with 1.96 whatever <code>level</code> was set to. They now follow <code>level</code>. The help now says plainly that agreement is not validation.</p></li>
+<li><p>The print method for <code>ev_elo()</code> flagged the top two models as inside the noise band using the root sum of their squared standard errors and a fixed 1.96. Their strengths are estimated jointly and are correlated, so it now uses the standard error of the gap from the full covariance matrix, at the requested <code>level</code>. Results carry that matrix as <code>vcov</code>.</p></li>
 <li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> do not use a cluster column, and now warn when one is present rather than silently reporting an independent-items standard error.</p></li>
-<li><p>Documentation: <code><a href="../reference/ev_rank.html">ev_rank()</a></code> now says its bootstrap rank intervals are not valid confidence sets near ties and that <code>p_best</code> favours the observed leader. The README Limitations section gives simulated coverage for the interval near 0 and 1 and for few, uneven clusters. The README no longer claims vitals results pass straight into <code><a href="../reference/as_eval.html">as_eval()</a></code>: vitals scores are ordered factors and need converting first, and the README shows how.</p></li>
+<li><p>Documentation: <code>ev_rank()</code> now says its bootstrap rank intervals are not valid confidence sets near ties and that <code>p_best</code> favours the observed leader. The README Limitations section gives simulated coverage for the interval near 0 and 1 and for few, uneven clusters. The README no longer claims vitals results pass straight into <code><a href="../reference/as_eval.html">as_eval()</a></code>: vitals scores are ordered factors and need converting first, and the README shows how.</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="evaluatellm-010">evaluatellm 0.1.0<a class="anchor" aria-label="anchor" href="#evaluatellm-010"></a></h2><p class="text-muted">CRAN release: 2026-09-15</p>
 <p>Pre-submission audit fixes, ahead of the first CRAN release.</p>
-<ul><li><p><code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> and <code><a href="../reference/ev_rank.html">ev_rank()</a></code> called <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> on the global random stream and left it altered. A user who passed <code>seed</code> to make one call reproducible found every later random draw in their session silently shifted. The seed now applies for the duration of the call only and the user’s <code>.Random.seed</code> is restored on exit. Seeded calls remain reproducible and unseeded calls still vary.</p></li>
+<ul><li><p><code>ev_bootstrap()</code> and <code>ev_rank()</code> called <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> on the global random stream and left it altered. A user who passed <code>seed</code> to make one call reproducible found every later random draw in their session silently shifted. The seed now applies for the duration of the call only and the user’s <code>.Random.seed</code> is restored on exit. Seeded calls remain reproducible and unseeded calls still vary.</p></li>
 <li><p><code><a href="../reference/ev_score.html">ev_score()</a></code> and <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> now warn when the interval has degenerated. A slice where every item passes gives a zero standard error, so the Wald interval collapses to a point and appears to claim certainty: 50 of 50 correct reported <code>[1.0000, 1.0000]</code> where Wilson gives about <code>[0.93, 1.00]</code>. Too few clusters pushes a pass rate’s interval outside <code>[0, 1]</code>. Both are properties of the normal approximation rather than errors, so they warn rather than abort, and the binary case quotes the Wilson interval for comparison.</p></li>
 <li><p>README gains a Limitations section covering the interval method and where it degrades, the cluster-count requirement, the random-sampling assumption behind prediction-powered inference, and the difference between judge agreement and judge accuracy.</p></li>
 </ul><p>First release.</p>
@@ -123,7 +153,7 @@
 <li>
 <code><a href="../reference/ev_resample.html">ev_resample()</a></code> separates between-item variance from response sampling noise when several responses are drawn per question, and projects the standard error achievable at any number of responses per item.</li>
 <li>
-<code><a href="../reference/ev_bootstrap.html">ev_bootstrap()</a></code> provides a cluster bootstrap for statistics that are not means.</li>
+<code>ev_bootstrap()</code> provides a cluster bootstrap for statistics that are not means.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="comparison-0-1-0">Comparison<a class="anchor" aria-label="anchor" href="#comparison-0-1-0"></a></h3>
@@ -144,7 +174,7 @@
 <div class="section level3">
 <h3 id="model-judges-0-1-0">Model judges<a class="anchor" aria-label="anchor" href="#model-judges-0-1-0"></a></h3>
 <ul><li>
-<code><a href="../reference/ev_judge_agreement.html">ev_judge_agreement()</a></code> reports accuracy, Cohen’s kappa, and a McNemar test for systematic judge bias.</li>
+<code>ev_judge_agreement()</code> reports accuracy, Cohen’s kappa, and a McNemar test for systematic judge bias.</li>
 <li>
 <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> implements the power-tuned prediction-powered estimator, combining many judge scores with a small human sample.</li>
 <li>
@@ -153,9 +183,9 @@
 <div class="section level3">
 <h3 id="leaderboards-0-1-0">Leaderboards<a class="anchor" aria-label="anchor" href="#leaderboards-0-1-0"></a></h3>
 <ul><li>
-<code><a href="../reference/ev_rank.html">ev_rank()</a></code> gives bootstrap rank intervals and the probability each model is best.</li>
+<code>ev_rank()</code> gives bootstrap rank intervals and the probability each model is best.</li>
 <li>
-<code><a href="../reference/ev_elo.html">ev_elo()</a></code> fits Bradley-Terry ratings with standard errors on the Elo scale.</li>
+<code>ev_elo()</code> fits Bradley-Terry ratings with standard errors on the Elo scale.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="reporting-0-1-0">Reporting<a class="anchor" aria-label="anchor" href="#reporting-0-1-0"></a></h3>

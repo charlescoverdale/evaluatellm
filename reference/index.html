@@ -33,7 +33,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="core">Core<a class="anchor" aria-label="anchor" href="#core"></a></h2>
+      <h2 id="start-here">Start here<a class="anchor" aria-label="anchor" href="#start-here"></a></h2>
 
 
 
@@ -47,9 +47,9 @@
           <code><a href="as_eval.html">as_eval()</a></code>
 
         </dt>
-        <dd>Build an Evaluation Object</dd>
+        <dd>Name the Columns of an Evaluation</dd>
       </dl></div><div class="section level2">
-      <h2 id="scoring-a-single-model">Scoring a Single Model<a class="anchor" aria-label="anchor" href="#scoring-a-single-model"></a></h2>
+      <h2 id="one-model">One model<a class="anchor" aria-label="anchor" href="#one-model"></a></h2>
 
 
 
@@ -63,37 +63,37 @@
           <code><a href="ev_score.html">ev_score()</a></code>
 
         </dt>
-        <dd>Evaluation Score with a Standard Error</dd>
+        <dd>A Model's Score, with its Margin of Error</dd>
 
         <dt>
 
           <code><a href="ev_cluster.html">ev_cluster()</a></code>
 
         </dt>
-        <dd>Cluster-Robust Standard Error for an Evaluation</dd>
+        <dd>How Much Clusters Widen the Margin of Error</dd>
 
         <dt>
 
           <code><a href="ev_icc.html">ev_icc()</a></code>
 
         </dt>
-        <dd>Intra-Cluster Correlation</dd>
+        <dd>How Alike Questions in One Cluster Are</dd>
 
         <dt>
 
           <code><a href="ev_resample.html">ev_resample()</a></code>
 
         </dt>
-        <dd>Variance Decomposition for Repeated Sampling</dd>
+        <dd>Would Asking Each Question More Often Help?</dd>
 
         <dt>
 
-          <code><a href="ev_bootstrap.html">ev_bootstrap()</a></code>
+          <code><a href="ev_variance_reduction.html">ev_variance_reduction()</a></code>
 
         </dt>
-        <dd>Bootstrap for an Arbitrary Statistic</dd>
+        <dd>A Sharper Score, with Help from a Model Whose Score Is Known</dd>
       </dl></div><div class="section level2">
-      <h2 id="comparing-models">Comparing Models<a class="anchor" aria-label="anchor" href="#comparing-models"></a></h2>
+      <h2 id="two-models-or-more">Two models or more<a class="anchor" aria-label="anchor" href="#two-models-or-more"></a></h2>
 
 
 
@@ -107,30 +107,23 @@
           <code><a href="ev_paired.html">ev_paired()</a></code>
 
         </dt>
-        <dd>Paired Comparison of Two Models</dd>
+        <dd>Is One Model Better, on the Same Questions?</dd>
 
         <dt>
 
           <code><a href="ev_unpaired.html">ev_unpaired()</a></code>
 
         </dt>
-        <dd>Unpaired Comparison of Two Models</dd>
-
-        <dt>
-
-          <code><a href="ev_variance_reduction.html">ev_variance_reduction()</a></code>
-
-        </dt>
-        <dd>Variance Reduction with a Reference Model</dd>
+        <dd>Is One Model Better, on Different Questions?</dd>
 
         <dt>
 
           <code><a href="ev_multi.html">ev_multi()</a></code>
 
         </dt>
-        <dd>Multiplicity Adjustment Across a Benchmark Suite</dd>
+        <dd>Many Tasks at Once</dd>
       </dl></div><div class="section level2">
-      <h2 id="planning-an-evaluation">Planning an Evaluation<a class="anchor" aria-label="anchor" href="#planning-an-evaluation"></a></h2>
+      <h2 id="planning">Planning<a class="anchor" aria-label="anchor" href="#planning"></a></h2>
 
 
 
@@ -144,16 +137,16 @@
           <code><a href="ev_power.html">ev_power()</a></code>
 
         </dt>
-        <dd>Number of Questions Needed to Detect a Difference</dd>
+        <dd>How Many Questions Are Needed?</dd>
 
         <dt>
 
           <code><a href="ev_mde.html">ev_mde()</a></code>
 
         </dt>
-        <dd>Smallest Difference an Evaluation Can Detect</dd>
+        <dd>What Is the Smallest Difference an Evaluation Can Find?</dd>
       </dl></div><div class="section level2">
-      <h2 id="model-judges">Model Judges<a class="anchor" aria-label="anchor" href="#model-judges"></a></h2>
+      <h2 id="marking-by-a-model">Marking by a model<a class="anchor" aria-label="anchor" href="#marking-by-a-model"></a></h2>
 
 
 
@@ -164,49 +157,19 @@
 
       <dl><dt>
 
-          <code><a href="ev_judge_agreement.html">ev_judge_agreement()</a></code>
-
-        </dt>
-        <dd>Agreement Between a Model Judge and a Human Gold Standard</dd>
-
-        <dt>
-
           <code><a href="ev_judge_debias.html">ev_judge_debias()</a></code>
 
         </dt>
-        <dd>Debias a Model Judge with a Small Human Sample</dd>
+        <dd>Correct a Model Judge with a Few Human Labels</dd>
 
         <dt>
 
           <code><a href="ev_judge_power.html">ev_judge_power()</a></code>
 
         </dt>
-        <dd>How Many Human Labels a Debiased Evaluation Needs</dd>
+        <dd>How Many Human Labels Are Needed?</dd>
       </dl></div><div class="section level2">
-      <h2 id="leaderboards">Leaderboards<a class="anchor" aria-label="anchor" href="#leaderboards"></a></h2>
-
-
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="ev_rank.html">ev_rank()</a></code>
-
-        </dt>
-        <dd>Bootstrap Rank Intervals for a Leaderboard</dd>
-
-        <dt>
-
-          <code><a href="ev_elo.html">ev_elo()</a></code>
-
-        </dt>
-        <dd>Bradley-Terry Ratings from Pairwise Preferences</dd>
-      </dl></div><div class="section level2">
-      <h2 id="reporting">Reporting<a class="anchor" aria-label="anchor" href="#reporting"></a></h2>
+      <h2 id="tables-and-charts">Tables and charts<a class="anchor" aria-label="anchor" href="#tables-and-charts"></a></h2>
 
 
 
@@ -220,14 +183,14 @@
           <code><a href="ev_table.html">ev_table()</a></code>
 
         </dt>
-        <dd>Collect Results into a Table</dd>
+        <dd>Put Results in a Table</dd>
 
         <dt>
 
           <code><a href="ev_plot.html">ev_plot()</a></code>
 
         </dt>
-        <dd>Plot Results with Error Bars</dd>
+        <dd>Draw Results with their Margins of Error</dd>
       </dl></div><div class="section level2">
       <h2 id="package">Package<a class="anchor" aria-label="anchor" href="#package"></a></h2>
 
@@ -243,7 +206,7 @@
           <code><a href="evaluatellm-package.html">evaluatellm</a></code> <code><a href="evaluatellm-package.html">evaluatellm-package</a></code>
 
         </dt>
-        <dd>evaluatellm: Statistical Inference for Language Model Evaluations</dd>
+        <dd>evaluatellm: Margins of Error for Language Model Evaluations</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
