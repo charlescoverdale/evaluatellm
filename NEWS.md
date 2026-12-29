@@ -75,8 +75,9 @@ Each of these used to give a wrong or empty answer without saying so.
   made the standard error too small. It warns when `sample` is given without `item`.
 * Naming columns again for data that has been through `as_eval()` is an error. The
   names were ignored.
-* `ev_judge_debias()` warns when people agree with the judge on every label. The
-  interval then takes the judge to be perfect. It also warns when the labelled answers
+* `ev_judge_debias()` warns when people agree with the judge on every label, as the
+  interval then takes the judge to be perfect, and when they disagree on fewer than
+  five, as it can then be too narrow. It also warns when the labelled answers
   are plainly not a random sample, and stops on infinite values, which it read as
   unlabelled.
 * `ev_multi()` stops when the same two models are compared in opposite directions,

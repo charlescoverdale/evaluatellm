@@ -37,8 +37,8 @@
 #' interval gets narrower, but not better. With 100,000 answers the four figures
 #' were 33%, 63%, 86% and 91%. With a judge that errs more often, or both ways, it
 #' was 90 to 97% from 20 labels up. As a rough guide, five disagreements give about
-#' 90%, and ten give 93%. The function warns when people agreed with the judge on
-#' every label.
+#' 90%, and ten give 93%. The function warns when people disagreed with the judge on
+#' fewer than five labels.
 #'
 #' **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, the
 #' interval held the truth 75% of the time with 20 labels, 89% with 50, 92% with
@@ -164,10 +164,18 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
   ), "evaluatellm_debias")
 }
 
-# No mistakes in the labelled sample reads as a perfect judge. The bound is the
-# exact binomial one, as in binom.test(0, n).
+# No mistakes in the labelled sample reads as a perfect judge, and a few say little about
+# how often it is wrong. The bound is the exact binomial one, as in binom.test(0, n).
 warn_no_mistakes <- function(gap, n, level) {
-  if (any(gap != 0)) return(invisible(NULL))
+  k <- sum(gap != 0)
+  if (k >= 5L || k == n) return(invisible(NULL))
+  if (k > 0L) {
+    cli_warn(c(
+      "People disagreed with the judge on only {k} of {n} labels, so the interval can be too narrow.",
+      i = "Label more answers, until at least five disagree."
+    ))
+    return(invisible(NULL))
+  }
   most <- round(100 * (1 - ((1 - level) / 2)^(1 / n)), 1)
   cli_warn(c(
     "People agreed with the judge on all {n} labels, so the interval treats the judge as perfect.",

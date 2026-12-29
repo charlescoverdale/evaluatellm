@@ -68,8 +68,8 @@ answers, the 95\% interval held the truth only 62\% of the time. It was 78\% wit
 interval gets narrower, but not better. With 100,000 answers the four figures
 were 33\%, 63\%, 86\% and 91\%. With a judge that errs more often, or both ways, it
 was 90 to 97\% from 20 labels up. As a rough guide, five disagreements give about
-90\%, and ten give 93\%. The function warns when people agreed with the judge on
-every label.
+90\%, and ten give 93\%. The function warns when people disagreed with the judge on
+fewer than five labels.
 
 \strong{Pass rates near 0 or 1 need more labels.} At a true rate of 0.9, the
 interval held the truth 75\% of the time with 20 labels, 89\% with 50, 92\% with

@@ -34,7 +34,14 @@ test_that("a judge with no mistakes on the labels is not taken as perfect in sil
   top <- 100 * binom.test(0, 20)$conf.int[2]
   expect_warning(ev_judge_debias(j, gold), sprintf("all 20 labels.*up to %.1f%%", top))
   gold[1] <- 0
+  expect_warning(ev_judge_debias(j, gold), "disagreed with the judge on only 1 of 20 labels")
+  gold[1:4] <- 1 - j[1:4]
+  expect_warning(ev_judge_debias(j, gold), "only 4 of 20 labels")
+  gold[5] <- 1 - j[5]
   expect_no_warning(ev_judge_debias(j, gold))
+  # With scores on a scale, people and the judge hardly ever give the same number
+  scale <- c(1.2, 2.1, 2.9, 4.2, 1:6)
+  expect_no_warning(ev_judge_debias(scale, c(1, 2, 3, 4, rep(NA, 6))))
 })
 
 test_that("labels that are plainly not a random sample get a warning", {
