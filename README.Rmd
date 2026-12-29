@@ -8,8 +8,10 @@ output:
 <!-- README.md is made from README.Rmd. Edit README.Rmd. -->
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-",
-                      dev.args = list(type = "cairo"))
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-")
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(width = 100)
 library(evaluatellm)
 pct <- function(x, d = 0) formatC(100 * x, format = "f", digits = d)
@@ -30,29 +32,26 @@ stopifnot(first$estimate > 0.03, first$conf_low < 0, first$conf_high > 0.08)
 # evaluatellm
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
-[![R-CMD-check](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm) [![R-CMD-check](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Margins of error, model comparisons and sample sizes for evaluations of language models.
+**This package is experimental.** Methods for evaluating language models are new, and some of the calculations here extend published ones.
 
-## `r pct(first$mean_a, 1)` beats `r pct(first$mean_b, 1)`. Or does it?
+Calculate margins of error, compare models and choose sample sizes when you evaluate language models in R.
 
-A new language model answers 500 test questions and gets `r pct(first$mean_a, 1)` per cent right. The old one got `r pct(first$mean_b, 1)`. Is the new one better?
+## What the package does
 
-You can't tell from the scores alone. Another 500 questions, just as fair, would have given two other scores. So the gap has a margin of error: here it runs from `r pct(first$conf_low, 1)` to +`r pct(first$conf_high, 1)` points. (The scores are simulated. More on that below.) An opinion poll would print its margin. Evaluations rarely do: [Bean and others (2025)](https://doi.org/10.48550/arXiv.2511.04703) reviewed 445 benchmarks and found that 16 per cent used uncertainty estimates or statistical tests to compare results.
+Language models are compared by their scores on a set of test questions. The scores depend on which questions were asked, so a difference between two models has a margin of error. It is often left out: [Bean and others (2025)](https://doi.org/10.48550/arXiv.2511.04703) reviewed 445 benchmarks, and 16 per cent used uncertainty estimates or statistical tests to compare results.
 
-Getting the margin right takes some care:
+`evaluatellm` calculates it. The functions allow for these features of the data:
 
-- **Both models saw the same questions.** That makes the comparison sharper, if you use it
-- **Questions come in groups.** Eight questions about one passage are not eight separate pieces of evidence
-- **Models answer differently each time.** Asking again tells you about luck, not about harder or easier questions
-- **Another model may do the marking.** It has its own habits, and marking more answers doesn't remove them
-- **Try enough tests and you will win some.** With twelve tasks and no real difference, the chance of at least one false win is `r pct(1 - 0.95^12)` per cent
+- Two models usually answer the same questions
+- Questions often come in groups, such as several about one passage
+- A model can give a different answer each time it is asked
+- Another model may do the marking, and make mistakes
+- If you run many tests, some differences will look real by chance
 
-`evaluatellm` deals with each of these. It runs no models and calls no service: bring the scores from any tool, and it does the statistics.
+You supply the scores, from any tool. The package runs no models and doesn't download anything.
 
 ## How is this different from what already exists?
 
@@ -146,25 +145,37 @@ The score is the same, but the true margin is `r num(grouped$se / ignored$se, 1)
 
 Ask before you run anything. With two models that each get about 70 per cent right, this is the smallest gap you have a good chance (80 per cent) of finding:
 
-```{r size, fig.width = 8, fig.height = 4.2, dpi = 150, fig.cap = "", fig.alt = "Line chart of the smallest gap that can be found, in percentage points, against the number of questions, for separate questions and for groups of eight"}
+```{r}
 n <- c(seq(100, 1000, 50), seq(1100, 5000, 100))
 smallest <- function(n, ...) {
   100 * ev_mde(n, p_a = 0.72, p_b = 0.70, correlation = 0.5, ...)$mde
 }
 single <- sapply(n, smallest)
 groups <- sapply(n, smallest, icc = 0.1, cluster_size = 8)
-
-par(mar = c(4, 4, 2.5, 1.5), las = 1, bty = "l")
-plot(n, groups, type = "l", lwd = 2.5, col = "#c0562f", xlim = c(0, 5000), ylim = c(0, 20),
-     xaxs = "i", yaxs = "i", xaxt = "n", xlab = "Questions", ylab = "Percentage points")
-axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ",", trim = TRUE))
-lines(n, single, lwd = 2.5, col = "#1f4e79")
-abline(h = 2, lty = 2, col = "grey50")
-text(4950, 1.2, "A gap of 2 points", adj = 1, col = "grey40")
-title("The smallest gap you can expect to find", adj = 0, font.main = 1)
-legend("topright", c("In groups of 8", "Separate questions"), lwd = 2.5,
-       col = c("#c0562f", "#1f4e79"), bty = "n")
 ```
+
+```{r size, echo = FALSE, fig.cap = "", fig.alt = "Line chart of the smallest gap that can be found, in percentage points, against the number of questions, for separate questions and for groups of eight"}
+local({
+  long <- data.frame(n = rep(n, 2), gap = c(groups, single), what = rep(c("In groups of 8", "Separate questions"), each = length(n)))
+  paint <- c("In groups of 8" = red, "Separate questions" = blue)
+  ggplot(long, aes(n, gap, colour = what)) +
+    geom_hline(yintercept = 2, colour = muted, linewidth = 0.5, linetype = "42") +
+    geom_line(linewidth = 1.2) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    tag(c(760, 130), c(8.6, 3.2), names(paint), paint, hjust = 0) +
+    tag(4950, 1.1, "A gap of 2 points", muted, hjust = 1, bold = FALSE) +
+    scale_colour_manual(values = paint) +
+    scale_y_continuous(breaks = seq(0, 20, 5), limits = c(0, 20), expand = c(0, 0)) +
+    scale_x_continuous(breaks = 0:5 * 1000, limits = c(0, 5000), expand = c(0, 0), labels = scales::comma) +
+    labs(x = "Number of questions") +
+    words("It takes thousands of questions to find a small difference",
+          "Smallest difference between two models that a test can be expected to find, percentage points",
+          "Calculations with evaluatellm") + labs(x = "Number of questions") +
+    theme_readme(right = 26) + theme(axis.title.x = element_text(margin = margin(t = 6)))
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/evaluatellm/blob/main/README.Rmd).</sub>
 
 ```{r}
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.5)
@@ -204,7 +215,7 @@ The right answer is `r num(mean(truth), 4)`. The judge alone is well above it, h
 
 ### 5. I tried ten tasks. Which wins are real?
 
-```{r tasks, fig.width = 8, fig.height = 4.2, dpi = 150, fig.cap = "", fig.alt = "Dot chart of the difference between two models on ten tasks, with 95 per cent margins of error"}
+```{r}
 set.seed(8)
 gain <- c(0.9, rep(0, 9))     # only task A has a true gain
 tasks <- lapply(gain, function(g) {
@@ -216,7 +227,30 @@ tasks <- lapply(gain, function(g) {
 names(tasks) <- paste("Task", LETTERS[1:10])
 
 all <- ev_multi(tasks)
-ev_plot(all, reference = 0, xlab = "Share right, new less old", main = "Ten tasks, one real gain")
+
+# ev_plot(all) draws a quick version of this chart
+```
+
+```{r tasks, echo = FALSE, fig.height = 4.8, fig.cap = "", fig.alt = "Dot chart of the difference between two models on ten tasks, with 95 per cent margins of error"}
+local({
+  t <- all$tasks
+  t$task <- factor(t$task, rev(t$task))
+  t$found <- ifelse(t$p_adjusted < 0.05, "yes", ifelse(t$p_value < 0.05, "alone", "no"))
+  stopifnot(sum(t$found == "yes") == 1, sum(t$found == "alone") == 1)
+  paint <- c(yes = blue, alone = red, no = "#98a3ae")
+  note <- t[t$found != "no", ]
+  ggplot(t, aes(100 * estimate, task, colour = found)) +
+    geom_vline(xintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_segment(aes(x = 100 * conf_low, xend = 100 * conf_high, yend = task), linewidth = 1.3) +
+    geom_point(size = 3.4) +
+    tag(20, as.integer(note$task), ifelse(note$found == "yes", "Real gain, and it is found", "No gain: chance alone"), paint[note$found]) +
+    scale_colour_manual(values = paint) +
+    scale_x_continuous(breaks = seq(-10, 20, 10), limits = c(-14, 32), expand = c(0, 0), labels = minus) +
+    words("Test ten tasks and one may look better by chance",
+          "Difference between two models, points, with 95% intervals. Only task A has a real gain",
+          "Simulated scores, calculated with evaluatellm") +
+    theme_readme("x") + theme(axis.text.y = element_text(colour = ink, size = 12))
+})
 ```
 
 ```{r}

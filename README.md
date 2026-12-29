@@ -10,42 +10,38 @@ status](https://www.r-pkg.org/badges/version/evaluatellm)](https://CRAN.R-projec
 [![R-CMD-check](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml)
 [![CRAN
 downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-project.org/package=evaluatellm)
+[![Lifecycle:
+experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License:
 MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Margins of error, model comparisons and sample sizes for evaluations of
-language models.
+**This package is experimental.** Methods for evaluating language models
+are new, and some of the calculations here extend published ones.
 
-## 75.6 beats 72.0. Or does it?
+Calculate margins of error, compare models and choose sample sizes when
+you evaluate language models in R.
 
-A new language model answers 500 test questions and gets 75.6 per cent
-right. The old one got 72.0. Is the new one better?
+## What the package does
 
-You can’t tell from the scores alone. Another 500 questions, just as
-fair, would have given two other scores. So the gap has a margin of
-error: here it runs from -1.4 to +8.6 points. (The scores are simulated.
-More on that below.) An opinion poll would print its margin. Evaluations
-rarely do: [Bean and others
+Language models are compared by their scores on a set of test questions.
+The scores depend on which questions were asked, so a difference between
+two models has a margin of error. It is often left out: [Bean and others
 (2025)](https://doi.org/10.48550/arXiv.2511.04703) reviewed 445
-benchmarks and found that 16 per cent used uncertainty estimates or
-statistical tests to compare results.
+benchmarks, and 16 per cent used uncertainty estimates or statistical
+tests to compare results.
 
-Getting the margin right takes some care:
+`evaluatellm` calculates it. The functions allow for these features of
+the data:
 
-- **Both models saw the same questions.** That makes the comparison
-  sharper, if you use it
-- **Questions come in groups.** Eight questions about one passage are
-  not eight separate pieces of evidence
-- **Models answer differently each time.** Asking again tells you about
-  luck, not about harder or easier questions
-- **Another model may do the marking.** It has its own habits, and
-  marking more answers doesn’t remove them
-- **Try enough tests and you will win some.** With twelve tasks and no
-  real difference, the chance of at least one false win is 46 per cent
+- Two models usually answer the same questions
+- Questions often come in groups, such as several about one passage
+- A model can give a different answer each time it is asked
+- Another model may do the marking, and make mistakes
+- If you run many tests, some differences will look real by chance
 
-`evaluatellm` deals with each of these. It runs no models and calls no
-service: bring the scores from any tool, and it does the statistics.
+You supply the scores, from any tool. The package runs no models and
+doesn’t download anything.
 
 ## How is this different from what already exists?
 
@@ -173,20 +169,12 @@ smallest <- function(n, ...) {
 }
 single <- sapply(n, smallest)
 groups <- sapply(n, smallest, icc = 0.1, cluster_size = 8)
-
-par(mar = c(4, 4, 2.5, 1.5), las = 1, bty = "l")
-plot(n, groups, type = "l", lwd = 2.5, col = "#c0562f", xlim = c(0, 5000), ylim = c(0, 20),
-     xaxs = "i", yaxs = "i", xaxt = "n", xlab = "Questions", ylab = "Percentage points")
-axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ",", trim = TRUE))
-lines(n, single, lwd = 2.5, col = "#1f4e79")
-abline(h = 2, lty = 2, col = "grey50")
-text(4950, 1.2, "A gap of 2 points", adj = 1, col = "grey40")
-title("The smallest gap you can expect to find", adj = 0, font.main = 1)
-legend("topright", c("In groups of 8", "Separate questions"), lwd = 2.5,
-       col = c("#c0562f", "#1f4e79"), bty = "n")
 ```
 
 <img src="man/figures/README-size-1.png" alt="Line chart of the smallest gap that can be found, in percentage points, against the number of questions, for separate questions and for groups of eight"  />
+
+<sub>The code for the charts on this page is in
+[README.Rmd](https://github.com/charlescoverdale/evaluatellm/blob/main/README.Rmd).</sub>
 
 ``` r
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.5)
@@ -253,7 +241,8 @@ tasks <- lapply(gain, function(g) {
 names(tasks) <- paste("Task", LETTERS[1:10])
 
 all <- ev_multi(tasks)
-ev_plot(all, reference = 0, xlab = "Share right, new less old", main = "Ten tasks, one real gain")
+
+# ev_plot(all) draws a quick version of this chart
 ```
 
 <img src="man/figures/README-tasks-1.png" alt="Dot chart of the difference between two models on ten tasks, with 95 per cent margins of error"  />
