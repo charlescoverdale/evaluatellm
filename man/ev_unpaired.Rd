@@ -2,7 +2,7 @@
 % Please edit documentation in R/paired.R
 \name{ev_unpaired}
 \alias{ev_unpaired}
-\title{Unpaired Comparison of Two Models}
+\title{Is One Model Better, on Different Questions?}
 \usage{
 ev_unpaired(
   data,
@@ -14,56 +14,64 @@ ev_unpaired(
 )
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object holding both models, or a data frame
-passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}} with both models in it, or a data frame
+with its columns named here and in \code{...}.}
 
-\item{model_a}{Name of the first model. The reported difference is
-\code{model_a - model_b}.}
+\item{model_a, model_b}{The two models. The difference is \code{model_a} less
+\code{model_b}. When the data hold only two, you can leave out one or both.}
 
-\item{model_b}{Name of the second model. When the data hold two models, either
-name can be left out.}
+\item{level}{Confidence level.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{model}{Column that identifies the model, when \code{data} is a plain data
+frame. Leave it out after \code{\link[=as_eval]{as_eval()}}.}
 
-\item{model}{Column identifying the model, when \code{data} is a plain data frame.
-Leave it out for an \code{\link[=as_eval]{as_eval()}} object.}
-
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_unpaired} object with elements \code{estimate}, \code{se},
+An \code{evaluatellm_unpaired} object: a list with \code{estimate}, \code{se},
 \code{conf_low}, \code{conf_high}, \code{statistic}, \code{p_value}, \code{mean_a}, \code{mean_b},
-\code{n_a}, \code{n_b}, \code{df}, and \code{level}.
+\code{model_a}, \code{model_b}, \code{n_a}, \code{n_b}, \code{clustered}, \code{df} and \code{level}.
 }
 \description{
-Compares two models evaluated on different question sets, using a Welch
-two-sample interval that does not assume equal variances.
+Compares two models that answered different questions. If they answered the same
+ones, use \code{\link[=ev_paired]{ev_paired()}}: it is more precise.
 }
 \details{
-Prefer \code{\link[=ev_paired]{ev_paired()}} whenever both models were run on the same questions.
-This function exists for the case where they were not, for instance when
-comparing a published score against your own run, and it will be
-substantially less powerful because item difficulty is left in the error
-term.
+Without clusters the result is that of Welch's t test, as in \code{t.test(a, b)},
+which does not assume that the two sets of scores are equally spread. With a
+cluster column, each model's variance allows for its clusters, as in
+\code{\link[=ev_cluster]{ev_cluster()}}. The clusters of the two models are taken as separate. If both
+sets of questions share passages, the interval is wider than it needs to be.
 }
+\section{How far to trust it}{
+
+With as many questions for each model, a test at the 5\% level finds a
+difference that is not there at most 6\% of the time. Take care when one model
+has far fewer questions and pass rates are high. With 500 and 50 questions it
+is 8\% at a pass rate of 0.90 and 9\% at 0.95. With 200 and 20 it is 13\% and
+36\%.
+}
+
 \examples{
+# Simulated: 300 questions for each model
 set.seed(7)
 d <- data.frame(
   q = 1:600,
   m = rep(c("a", "b"), each = 300),
   correct = rbinom(600, 1, rep(c(0.72, 0.65), each = 300))
 )
-ev_unpaired(as_eval(d, score = correct, item = q, model = m),
-            model_a = "a", model_b = "b")
+ev_unpaired(as_eval(d, score = correct, item = q, model = m), "a", "b")
 
 }
-\seealso{
-Other comparison:
-\code{\link[=ev_multi]{ev_multi()}},
-\code{\link[=ev_paired]{ev_paired()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\references{
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
-\concept{comparison}
+\seealso{
+Other comparisons:
+\code{\link[=ev_multi]{ev_multi()}},
+\code{\link[=ev_paired]{ev_paired()}}
+}
+\concept{comparisons}

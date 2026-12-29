@@ -2,7 +2,7 @@
 % Please edit documentation in R/power.R
 \name{ev_power}
 \alias{ev_power}
-\title{Number of Questions Needed to Detect a Difference}
+\title{How Many Questions Are Needed?}
 \usage{
 ev_power(
   delta,
@@ -18,73 +18,65 @@ ev_power(
 )
 }
 \arguments{
-\item{delta}{The difference worth detecting, on the score scale: 0.02 for two
-percentage points of pass or fail scores.}
+\item{delta}{The difference you want to find, on the scale of the scores: 0.02
+for two percentage points of pass or fail scores.}
 
-\item{sd_diff}{Standard deviation of the per-item difference.}
+\item{sd_diff}{Standard deviation of the difference on one question. Give this,
+or \code{pilot}, or \code{p_a} and \code{p_b}.}
 
-\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from. A
-cluster-robust pilot already includes the design effect, so it cannot be
-combined with a positive \code{icc}.}
+\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}}.}
 
-\item{p_a, p_b}{Expected scores of the two models, for binary grading.}
+\item{p_a, p_b}{Pass rates you expect. They are only used to work out how much the
+difference varies.}
 
-\item{correlation}{Expected correlation between the two models' item scores.
-Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative when the true
-correlation is positive. A value that two pass or fail scores with those
-averages cannot reach is an error.}
+\item{correlation}{Correlation between the two models' scores, used with \code{p_a}
+and \code{p_b}. The default, 0, is the cautious choice. At 0.7 you need less than
+half the questions you need at 0.3, so take it from a pilot if you can.}
 
-\item{power}{Target power. Default \code{0.8}.}
+\item{power}{Chance of finding the difference if it is real.}
 
-\item{alpha}{Two-sided significance level. Default \code{0.05}.}
+\item{alpha}{Chance of finding one that is not there (two-sided).}
 
-\item{icc}{Intra-cluster correlation of the per-item \emph{differences} between
-the two models. Default \code{0}. This is usually much smaller than the ICC of
-either model's scores, because pairing removes the difficulty both models
-share. Estimate it by passing the differences from a pilot through
-\code{\link[=ev_icc]{ev_icc()}}, as in the examples; using the score ICC overstates the cost of
-clustering.}
+\item{icc}{How alike the \emph{differences} are within a cluster. It can be much lower
+than for the scores themselves. Work it out from a pilot with
+\code{\link[=ev_icc]{ev_icc()}}, as in the examples.}
 
-\item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering,
-in which case \code{icc} has no effect and a positive value gives a warning.}
+\item{cluster_size}{Questions in each cluster.}
 }
 \value{
-An \code{evaluatellm_power} object with elements \code{n_items}, \code{n_clusters},
-\code{df}, \code{delta}, \code{sd_diff}, \code{power}, \code{alpha}, \code{design_effect}, and \code{icc}.
+An \code{evaluatellm_power} object: a list with \code{n_items}, \code{n_clusters}
+(\code{NA} without clusters), \code{df}, \code{delta}, \code{sd_diff}, \code{sd_source}, \code{power},
+\code{alpha}, \code{design_effect}, \code{icc} and \code{cluster_size}.
 }
 \description{
-Plans a paired model comparison: given the size of the gain worth detecting
-and the variability of the per-item difference, returns how many questions
-the evaluation needs.
+Works out how many questions two models must both answer for a real difference of
+a given size to be found. Do this before you run the evaluation.
 }
 \details{
-The calculation finds the smallest number of questions at which a two-sided
-paired t test reaches the target power, using the non-central t distribution
-exactly as \code{\link[stats:power.t.test]{stats::power.t.test()}} does, applied to the effective sample size
-\code{n / design_effect} with design effect \code{1 + (cluster_size - 1) * icc}. The
-degrees of freedom are \code{n - 1}, or the number of clusters minus one when
-questions come in clusters, matching \code{\link[=ev_paired]{ev_paired()}}. With few clusters this
-asks for noticeably more questions than the normal approximation
-\code{(z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2 * design_effect}, which
-versions before 0.1.1 used.
+It finds the smallest number at which the test in \code{\link[=ev_paired]{ev_paired()}} has the power you
+ask for, as \code{\link[stats:power.t.test]{stats::power.t.test()}} does. Miller (2024, equation 9) uses the
+normal distribution, which asks for one or two questions fewer. If questions
+come in clusters, the number goes up by \code{1 + (cluster_size - 1) * icc}, and the
+degrees of freedom are the number of clusters less one.
 
-Getting \code{sd_diff} right is the whole exercise. It is the standard deviation of
-the per-question difference, not of the scores, and it is much smaller than
-people expect because the two models face the same questions. The reliable
-way to get it is a pilot run passed through \code{\link[=ev_paired]{ev_paired()}} and handed back here
-as \code{pilot}. Failing that, supply \code{p_a}, \code{p_b} and a correlation for binary
-scoring. The correlation matters: at 0.7 an evaluation needs less than half the
-questions it needs at 0.3. Take it from a pilot if you can.
+The answer depends most on how much the \emph{difference} between the models varies
+from question to question. The best source is a small pilot, given in \code{pilot}.
+For pass or fail scores you can give the two pass rates and their correlation
+instead.
+
+In simulations asking for 80\%, the power came out at 80 to 83\%, with and
+without clusters of equal size. With the same number of questions in clusters
+of very uneven size it was 69 to 73\%, so ask for more if yours are uneven.
 }
 \examples{
-# Detect a 2 point gain, binary scoring, models correlated at 0.7
+# To find a gain of two points between models that pass about 70\% of questions
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 
-# The same target, but questions come 8 to a passage
+# The same, with 8 questions on each passage
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-         icc = 0.25, cluster_size = 8)
+         icc = 0.05, cluster_size = 8)
 
-# The ICC to plan with is that of the per-item differences in a pilot
+# The icc to use is that of the differences in a pilot (simulated here)
 set.seed(1)
 passage <- rep(1:40, each = 8)
 skill <- rnorm(40)[passage]
@@ -94,8 +86,13 @@ diffs <- data.frame(q = 1:320, passage = passage, d = a - b)
 ev_icc(as_eval(diffs, score = d, item = q, cluster = passage))
 
 }
+\references{
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
+}
 \seealso{
 Other planning:
-\code{\link[=ev_mde]{ev_mde()}}
+\code{\link[=ev_mde]{ev_mde()}},
+\code{\link[=ev_resample]{ev_resample()}}
 }
 \concept{planning}

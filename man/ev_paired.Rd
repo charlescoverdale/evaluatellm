@@ -2,7 +2,7 @@
 % Please edit documentation in R/paired.R
 \name{ev_paired}
 \alias{ev_paired}
-\title{Paired Comparison of Two Models}
+\title{Is One Model Better, on the Same Questions?}
 \usage{
 ev_paired(
   data,
@@ -15,66 +15,62 @@ ev_paired(
 )
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object holding both models, or a data frame
-passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}} with both models in it, or a data frame
+with its columns named here and in \code{...}.}
 
-\item{model_a}{Name of the first model. The reported difference is
-\code{model_a - model_b}.}
+\item{model_a, model_b}{The two models. The difference is \code{model_a} less
+\code{model_b}. When the data hold only two, you can leave out one or both.}
 
-\item{model_b}{Name of the second model. When the data hold two models, either
-name can be left out.}
+\item{level}{Confidence level.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{cluster}{\code{TRUE} or \code{FALSE}: allow for clusters when the data have them?
+\code{FALSE} is only useful to see what difference they make.}
 
-\item{cluster}{Logical. Use cluster-robust standard errors when a cluster
-column is present. Default \code{TRUE}.}
+\item{model}{Column that identifies the model, when \code{data} is a plain data
+frame. Leave it out after \code{\link[=as_eval]{as_eval()}}.}
 
-\item{model}{Column identifying the model, when \code{data} is a plain data frame.
-Leave it out for an \code{\link[=as_eval]{as_eval()}} object.}
-
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_paired} object with elements \code{estimate}, \code{se},
+An \code{evaluatellm_paired} object: a list with \code{estimate}, \code{se},
 \code{se_unpaired}, \code{conf_low}, \code{conf_high}, \code{statistic}, \code{p_value},
-\code{correlation}, \code{variance_reduction}, \code{mean_a}, \code{mean_b}, \code{n_items}, \code{df},
-and \code{level}.
+\code{correlation}, \code{variance_reduction}, \code{mean_a}, \code{mean_b}, \code{model_a},
+\code{model_b}, \code{n_items}, \code{n_clusters}, \code{clustered}, \code{df} and \code{level}.
 }
 \description{
-Tests whether one model outscores another on the same set of questions. This
-is the comparison to use whenever both models were run on the same evaluation.
+Compares two models that answered the same questions. This is the comparison to
+use whenever you can.
 }
 \details{
-Working with the per-item difference \code{d_i = score_A - score_B} removes the
-item difficulty that both models face, so the variance of the difference is
-\code{var_A + var_B - 2 * cov(A, B)} rather than \code{var_A + var_B}. Miller (2024)
-expects scores on shared questions to be positively correlated, even between
-unrelated models. With equal variances and a correlation of \code{r}, the paired
-standard error is \code{sqrt(1 - r)} times the unpaired one: 0.71 times at a
-correlation of 0.5, and half at 0.75. The function reports the realised gain
-as \code{variance_reduction}, the variance an unpaired comparison would have had
-over the variance of this one.
+It works with the difference between the two scores on each question. That takes
+out how hard the question is, which both models face, so the margin of error is
+usually smaller than for two separate sets of questions (Miller 2024, equations
+7 and 8). \code{variance_reduction} says by how much: the variance of an unpaired
+comparison over the variance of this one.
 
-When the data carry a cluster column the standard error of the mean
-difference is cluster-robust, and the test uses \code{G - 1} degrees of freedom.
-\code{se_unpaired} is then cluster-robust too, so that \code{variance_reduction} measures
-the pairing alone.
+Without clusters the result is that of a paired t test, as in
+\code{t.test(a, b, paired = TRUE)}. With a cluster column, the standard error and
+the degrees of freedom allow for the clusters, as in \code{\link[=ev_cluster]{ev_cluster()}}.
 }
+\section{How far to trust it}{
+
+For pass or fail scores with no true difference, the test finds one at most
+5.4\% of the time at the 5\% level, for 20 to 200 questions and however rarely
+the models disagree. With clusters, see \code{\link[=ev_cluster]{ev_cluster()}}.
+}
+
 \examples{
+# Simulated: two models face the same 500 questions, some harder than others
 set.seed(6)
-# Shared item difficulty makes the two models' scores correlate
-difficulty <- rnorm(500)
+hard <- rnorm(500)
 d <- data.frame(
   q = rep(1:500, 2),
   m = rep(c("new", "old"), each = 500),
-  correct = rbinom(1000, 1,
-    plogis(c(0.9, 0.7)[rep(1:2, each = 500)] - rep(difficulty, 2)))
+  correct = rbinom(1000, 1, plogis(rep(c(0.9, 0.7), each = 500) - rep(hard, 2)))
 )
-ev_paired(as_eval(d, score = correct, item = q, model = m),
-          model_a = "new", model_b = "old")
+ev_paired(as_eval(d, score = correct, item = q, model = m), "new", "old")
 
 }
 \references{
@@ -82,9 +78,8 @@ Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
 \seealso{
-Other comparison:
+Other comparisons:
 \code{\link[=ev_multi]{ev_multi()}},
-\code{\link[=ev_unpaired]{ev_unpaired()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_unpaired]{ev_unpaired()}}
 }
-\concept{comparison}
+\concept{comparisons}

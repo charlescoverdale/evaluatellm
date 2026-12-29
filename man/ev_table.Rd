@@ -2,32 +2,29 @@
 % Please edit documentation in R/report.R
 \name{ev_table}
 \alias{ev_table}
-\title{Collect Results into a Table}
+\title{Put Results in a Table}
 \usage{
 ev_table(...)
 }
 \arguments{
-\item{...}{One or more \code{evaluatellm} result objects, or a single list of them.
-Names, where given, become the \code{label} column.}
+\item{...}{Results, or one list of them. Names become the \code{label} column.}
 }
 \value{
-A data frame with columns \code{label}, \code{term}, \code{estimate}, \code{se},
-\code{conf_low}, \code{conf_high}, \code{p_value}, and \code{n}, the number of items: human
-labels for \code{\link[=ev_judge_debias]{ev_judge_debias()}}, and both models together for
-\code{\link[=ev_unpaired]{ev_unpaired()}}.
+A data frame with columns \code{label}, \code{term} (what kind of estimate it is),
+\code{estimate}, \code{se}, \code{conf_low}, \code{conf_high}, \code{p_value} (\code{NA} for a score) and
+\code{n}: the number of questions, or for \code{\link[=ev_judge_debias]{ev_judge_debias()}} of human labels.
 }
 \description{
-Flattens one or more \code{evaluatellm} results into a plain data frame with a common
-set of columns, ready for a paper table or a plot.
+Turns one or more results into a plain data frame, one row each.
 }
 \details{
-It takes results that are one estimate with a standard error: those from
-\code{\link[=ev_score]{ev_score()}}, \code{\link[=ev_cluster]{ev_cluster()}}, \code{\link[=ev_resample]{ev_resample()}}, \code{\link[=ev_bootstrap]{ev_bootstrap()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}, \code{\link[=ev_paired]{ev_paired()}}, \code{\link[=ev_unpaired]{ev_unpaired()}} and
-\code{\link[=ev_judge_debias]{ev_judge_debias()}}. Anything else is an error. \code{\link[=ev_rank]{ev_rank()}}, \code{\link[=ev_elo]{ev_elo()}} and
-\code{\link[=ev_multi]{ev_multi()}} hold a table of their own, in \verb{$models} or \verb{$tasks}.
+It takes any result that is one estimate with a standard error: from
+\code{\link[=ev_score]{ev_score()}}, \code{\link[=ev_cluster]{ev_cluster()}}, \code{\link[=ev_resample]{ev_resample()}}, \code{\link[=ev_variance_reduction]{ev_variance_reduction()}},
+\code{\link[=ev_paired]{ev_paired()}}, \code{\link[=ev_unpaired]{ev_unpaired()}} and \code{\link[=ev_judge_debias]{ev_judge_debias()}}. The result of
+\code{\link[=ev_multi]{ev_multi()}} has a table of its own, in \verb{$tasks}.
 }
 \examples{
+# Simulated: two models, 300 questions
 set.seed(14)
 d <- data.frame(
   q = rep(1:300, 2),
@@ -35,15 +32,12 @@ d <- data.frame(
   correct = rbinom(600, 1, rep(c(0.74, 0.68), each = 300))
 )
 e <- as_eval(d, score = correct, item = q, model = m)
-ev_table(
-  new = ev_score(e, model = "new"),
-  old = ev_score(e, model = "old"),
-  gain = ev_paired(e, model_a = "new", model_b = "old")
-)
+ev_table(new = ev_score(e, "new"), old = ev_score(e, "old"),
+         gain = ev_paired(e, "new", "old"))
 
 }
 \seealso{
-Other reporting:
+Other results:
 \code{\link[=ev_plot]{ev_plot()}}
 }
-\concept{reporting}
+\concept{results}

@@ -2,66 +2,79 @@
 % Please edit documentation in R/cluster.R
 \name{ev_cluster}
 \alias{ev_cluster}
-\title{Cluster-Robust Standard Error for an Evaluation}
+\title{How Much Clusters Widen the Margin of Error}
 \usage{
 ev_cluster(data, model = NULL, level = 0.95, ...)
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object carrying a cluster column, or a data
-frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}}, with a cluster column.}
 
-\item{model}{Which model to score. Optional when the data holds only one.}
+\item{model}{Which model. Not needed when there is only one.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{level}{Confidence level.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_cluster} object with elements \code{estimate}, \code{se},
-\code{se_naive}, \code{conf_low}, \code{conf_high}, \code{design_effect}, \code{icc}, \code{n_items},
-\code{n_clusters}, \code{mean_cluster_size}, \code{df}, and \code{level}.
+An \code{evaluatellm_cluster} object: a list with \code{estimate}, \code{se},
+\code{se_naive} (without clusters), \code{conf_low}, \code{conf_high}, \code{design_effect},
+\code{icc} (see \code{\link[=ev_icc]{ev_icc()}}), \code{n_items}, \code{n_clusters}, \code{mean_cluster_size}, \code{df},
+\code{level} and \code{model}.
 }
 \description{
-Computes a cluster-robust standard error for a model's mean score, together
-with the design effect and intra-cluster correlation that explain how much
-precision the clustering costs.
+Questions often come in groups: several about one passage, or many versions of
+one prompt. If a passage is hard, all its questions are, so ten questions on
+one passage say less than ten questions on ten passages. This gives a model's
+score with a standard error that allows for that, beside the one that ignores
+it.
 }
 \details{
-Many evaluations draw several questions from one source: comprehension
-questions about a shared passage, variants of one prompt template, or items
-generated from a single seed document. Those questions are not independent
-draws, and treating them as though they were understates the standard error
-by a factor of \verb{sqrt(design effect)}. With eight questions per passage and an
-intra-cluster correlation of 0.3, the honest interval is roughly 1.8 times as
-wide as the naive one.
+\code{design_effect} is the ratio of the two variances. With 8 questions to a
+passage and a correlation of 0.3 between questions on the same passage, it is
+about \code{1 + 7 * 0.3 = 3.1}, so the interval should be 1.8 times as wide.
 
-The estimator is the CR1-corrected cluster-robust variance of a mean,
-\verb{(G / (G - 1)) * sum_g (sum_i u_i)^2 / n^2}, where \code{u_i} are deviations from
-the mean, \code{g} indexes clusters and \code{G} counts them. Inference uses the t
-distribution on \code{G - 1} degrees of freedom, so results are appropriately
-cautious when clusters are few.
+The standard error adds up the deviations from the mean within each cluster,
+as in Miller (2024, equation 4). That formula suits many clusters of similar
+size. This one also corrects for few clusters and for uneven ones, with the
+"CR2" variance and the Satterthwaite degrees of freedom described by
+Pustejovsky and Tipton (2018). It gives the same answer as their package
+clubSandwich. When clusters are the same size, the degrees of freedom are the
+number of clusters less one.
 }
-\examples{
-set.seed(2)
-# 40 passages, 10 questions each, with a strong passage effect
-passage_skill <- rnorm(40, 0, 1)
-d <- data.frame(
-  q       = 1:400,
-  passage = rep(1:40, each = 10),
-  correct = rbinom(400, 1, plogis(0.9 + rep(passage_skill, each = 10)))
-)
-e <- as_eval(d, score = correct, item = q, cluster = passage)
-ev_cluster(e)
+\section{How far to trust the interval}{
 
+In simulations of pass or fail scores with 5, 10, 20 and 40 clusters, the 95\%
+interval held the truth 93 to 95\% of the time with 8 questions in each
+cluster, 93 to 96\% with very uneven clusters, and 94 to 95\% when one cluster
+held half the questions. Without the correction for uneven clusters, that last
+figure was as low as 70\%.
+}
+
+\examples{
+# Simulated: 40 passages that differ in difficulty, 10 questions on each
+set.seed(2)
+passage <- rep(1:40, each = 10)
+d <- data.frame(q = 1:400, passage = passage,
+                correct = rbinom(400, 1, plogis(0.9 + rnorm(40)[passage])))
+ev_cluster(as_eval(d, score = correct, item = q, cluster = passage))
+
+}
+\references{
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
+
+Pustejovsky, J. E. and Tipton, E. (2018). Small-Sample Methods for
+Cluster-Robust Variance Estimation and Hypothesis Testing in Fixed Effects
+Models. \emph{Journal of Business & Economic Statistics}, 36(4), 672-683.
+\doi{10.1080/07350015.2016.1247004}
 }
 \seealso{
-Other single model:
-\code{\link[=ev_bootstrap]{ev_bootstrap()}},
+Other scores:
+\code{\link[=as_eval]{as_eval()}},
 \code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_resample]{ev_resample()}},
-\code{\link[=ev_score]{ev_score()}}
+\code{\link[=ev_score]{ev_score()}},
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
 }
-\concept{single model}
+\concept{scores}

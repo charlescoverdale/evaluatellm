@@ -4,9 +4,9 @@
 \name{evaluatellm-package}
 \alias{evaluatellm}
 \alias{evaluatellm-package}
-\title{evaluatellm: Statistical Inference for Language Model Evaluations}
+\title{evaluatellm: Margins of Error for Language Model Evaluations}
 \description{
-Treats language model evaluations as statistical experiments and supplies the inference they require. Provides central limit theorem and cluster-robust standard errors for evaluation scores, paired and unpaired model comparisons, variance decomposition when several responses are drawn per question, control-variate variance reduction, multiplicity adjustment across benchmark suites, and power and minimum detectable effect calculations for planning evaluations, following Miller (2024) \doi{10.48550/arXiv.2411.00640}. For evaluations scored by a model judge, implements agreement statistics against a human gold standard and prediction-powered inference (Angelopoulos et al. 2023) \doi{10.1126/science.adi6000} with the power-tuned estimator of Angelopoulos, Duchi and Zrnic (2026) \doi{10.1214/26-AOAS2215}, so a small set of human labels debiases a large set of judge scores. Leaderboards are supported through bootstrap rank intervals and Bradley-Terry ratings (Bradley and Terry 1952) \doi{10.2307/2334029}. Accepts scores from any evaluation harness.
+Works out standard errors, confidence intervals and sample sizes for evaluations of language models, from scores that any tool has produced. Scores, paired and unpaired comparisons of two models, repeated responses and sample sizes follow Miller (2024) \doi{10.48550/arXiv.2411.00640}. Questions that come in groups are allowed for with a cluster-robust variance and small-sample degrees of freedom (Pustejovsky and Tipton 2018) \doi{10.1080/07350015.2016.1247004}. Scores given by a model judge are corrected with a small set of human labels by prediction-powered inference (Angelopoulos and others 2023) \doi{10.1126/science.adi6000}, tuned as in Angelopoulos, Duchi and Zrnic (2026) \doi{10.1214/26-AOAS2215}. Also adjusts for testing many tasks, and for how hard a sample of questions is when a reference model's score on the full benchmark is known.
 }
 \seealso{
 Useful links:

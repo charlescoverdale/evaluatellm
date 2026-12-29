@@ -2,7 +2,7 @@
 % Please edit documentation in R/variance.R
 \name{ev_variance_reduction}
 \alias{ev_variance_reduction}
-\title{Variance Reduction with a Reference Model}
+\title{A Sharper Score, with Help from a Model Whose Score Is Known}
 \usage{
 ev_variance_reduction(
   data,
@@ -15,82 +15,79 @@ ev_variance_reduction(
 )
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object holding both models, or a data frame
-passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}}, with both models in it.}
 
-\item{model}{The model being scored. Only questions answered by both models are
-used, and the rest are left out with a warning.}
+\item{model}{The model to score. Only questions that both models answered are
+used. The rest are left out with a warning.}
 
-\item{reference}{The reference model used as the control variate.}
+\item{reference}{The model whose score on the full benchmark is known.}
 
-\item{mu_reference}{The reference model's known mean score on the full
-question bank, on the same scale as the scores: 0.63, not 63, for pass or
-fail grading.}
+\item{mu_reference}{That score, on the same scale as the data: 0.63, not 63, for
+pass or fail scores.}
 
-\item{theta}{Optional fixed coefficient. Default \code{NULL}, meaning the
-variance-minimising value is estimated from the data.}
+\item{theta}{A fixed value to use instead of the estimate. The estimate is
+unbiased for any fixed value.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{level}{Confidence level.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_vr} object with elements \code{estimate}, \code{se}, \code{conf_low},
-\code{conf_high}, \code{estimate_raw}, \code{se_raw}, \code{theta}, \code{correlation},
-\code{variance_reduction}, \code{effective_n}, \code{n_items}, \code{df}, and \code{level}.
+An \code{evaluatellm_vr} object: a list with \code{estimate}, \code{se}, \code{conf_low},
+\code{conf_high}, \code{estimate_raw} and \code{se_raw} (without the adjustment), \code{theta},
+\code{theta_estimated}, \code{correlation}, \code{mu_reference}, \code{mean_reference},
+\code{variance_reduction} (the old variance over the new), \code{effective_n} (how many
+questions would do as well without the adjustment), \code{n_items}, \code{n_clusters},
+\code{df}, \code{level}, \code{model} and \code{reference}.
 }
 \description{
-Uses a reference model whose score on the full question bank is already known
-to shrink the standard error of a new model's score, without changing what is
-being estimated.
+Suppose you can only afford to run a new model on some of the questions in a
+large benchmark, but an older model has been run on all of them. If the older
+model does better than usual on your questions, they are probably easy ones, and
+the new model's score can be adjusted to match.
 }
 \details{
-The idea is the control variate. If a reference model scores \code{z_i} on the same
-questions and its population mean \code{mu_reference} is known, then the questions
-this evaluation happened to draw can be recognised as easier or harder than
-average, and the new model's score corrected accordingly:
+\code{estimate = mean(new) - theta * (mean(reference) - mu_reference)}
 
-\code{estimate = mean(y) - theta * (mean(z) - mu_reference)}
+\code{theta} is estimated as \code{cov(new, reference) / var(reference)}. The result is
+then the prediction of a regression of the new model's scores on the reference
+model's, read off at \code{mu_reference}, as \code{predict(lm(new ~ reference), interval = "confidence")} gives. The variance falls by about the square of the
+correlation between the two models' scores: 25\% at a correlation of 0.5 and 64\%
+at 0.8. With a cluster column, the standard error allows for the clusters, as
+in \code{\link[=ev_cluster]{ev_cluster()}}.
 
-The variance-minimising coefficient is \code{theta = cov(y, z) / var(z)}, and in
-large samples the resulting variance is \code{var(y) * (1 - rho^2) / n}. The
-adjustment is unbiased for any fixed \code{theta}, so nothing is assumed beyond
-\code{mu_reference} being correct. A correlation of 0.8 removes 64\% of the variance,
-which is worth 2.8 times as many questions. A correlation of 0.5 removes 25\%.
-
-When \code{theta} is estimated the result is the regression of \code{y} on \code{z} read off
-at \code{mu_reference}, and the standard error, on \code{n - 2} degrees of freedom,
-allows for that estimation. It is the interval that
-\code{predict(lm(y ~ z), interval = "confidence")} gives. A fixed \code{theta} uses
-\code{n - 1}.
-
-\code{mu_reference} has to come from outside this evaluation: a reference model run
-over the whole bank, or a published score on the full benchmark. Supplying the
-reference model's mean on these same questions would make the correction
-identically zero.
+\code{mu_reference} has to come from outside your data, such as the reference
+model's published score on the full benchmark. Its mean on your own questions
+would adjust nothing. It must be the score on the same questions your sample
+was drawn from: if it is wrong by some amount, the estimate is wrong by
+\code{theta} times that.
 }
+\section{How far to trust the interval}{
+
+For pass or fail scores the 95\% interval held the truth 94 to 97\% of the time
+with 10 to 200 questions, and 93 to 98\% with 5 to 40 clusters, even or not.
+}
+
 \examples{
+# Simulated: the reference model is known to score 0.63 on the full benchmark
 set.seed(8)
-difficulty <- rnorm(200)
+hard <- rnorm(200)
 d <- data.frame(
   q = rep(1:200, 2),
   m = rep(c("new", "ref"), each = 200),
-  correct = rbinom(400, 1,
-    plogis(c(1.0, 0.6)[rep(1:2, each = 200)] - rep(difficulty, 2)))
+  correct = rbinom(400, 1, plogis(rep(c(1.0, 0.6), each = 200) - rep(hard, 2)))
 )
 e <- as_eval(d, score = correct, item = q, model = m)
-# The reference model is known to score 0.63 on the full bank
-ev_variance_reduction(e, model = "new", reference = "ref",
-                      mu_reference = 0.63)
+ev_variance_reduction(e, model = "new", reference = "ref", mu_reference = 0.63)
 
 }
 \seealso{
-Other comparison:
-\code{\link[=ev_multi]{ev_multi()}},
-\code{\link[=ev_paired]{ev_paired()}},
-\code{\link[=ev_unpaired]{ev_unpaired()}}
+Other scores:
+\code{\link[=as_eval]{as_eval()}},
+\code{\link[=ev_cluster]{ev_cluster()}},
+\code{\link[=ev_icc]{ev_icc()}},
+\code{\link[=ev_score]{ev_score()}}
 }
-\concept{comparison}
+\concept{scores}

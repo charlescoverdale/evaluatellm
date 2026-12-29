@@ -2,7 +2,7 @@
 % Please edit documentation in R/power.R
 \name{ev_mde}
 \alias{ev_mde}
-\title{Smallest Difference an Evaluation Can Detect}
+\title{What Is the Smallest Difference an Evaluation Can Find?}
 \usage{
 ev_mde(
   n_items,
@@ -18,61 +18,61 @@ ev_mde(
 )
 }
 \arguments{
-\item{n_items}{Number of questions available.}
+\item{n_items}{Number of questions.}
 
-\item{sd_diff}{Standard deviation of the per-item difference.}
+\item{sd_diff}{Standard deviation of the difference on one question. Give this,
+or \code{pilot}, or \code{p_a} and \code{p_b}.}
 
-\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}} to take \code{sd_diff} from. A
-cluster-robust pilot already includes the design effect, so it cannot be
-combined with a positive \code{icc}.}
+\item{pilot}{A result from \code{\link[=ev_paired]{ev_paired()}}.}
 
-\item{p_a, p_b}{Expected scores of the two models, for binary grading.}
+\item{p_a, p_b}{Pass rates you expect. They are only used to work out how much the
+difference varies.}
 
-\item{correlation}{Expected correlation between the two models' item scores.
-Used with \code{p_a} and \code{p_b}. Default \code{0}, which is conservative when the true
-correlation is positive. A value that two pass or fail scores with those
-averages cannot reach is an error.}
+\item{correlation}{Correlation between the two models' scores, used with \code{p_a}
+and \code{p_b}. The default, 0, is the cautious choice. At 0.7 you need less than
+half the questions you need at 0.3, so take it from a pilot if you can.}
 
-\item{power}{Target power. Default \code{0.8}.}
+\item{power}{Chance of finding the difference if it is real.}
 
-\item{alpha}{Two-sided significance level. Default \code{0.05}.}
+\item{alpha}{Chance of finding one that is not there (two-sided).}
 
-\item{icc}{Intra-cluster correlation of the per-item \emph{differences} between
-the two models. Default \code{0}. This is usually much smaller than the ICC of
-either model's scores, because pairing removes the difficulty both models
-share. Estimate it by passing the differences from a pilot through
-\code{\link[=ev_icc]{ev_icc()}}, as in the examples; using the score ICC overstates the cost of
-clustering.}
+\item{icc}{How alike the \emph{differences} are within a cluster. It can be much lower
+than for the scores themselves. Work it out from a pilot with
+\code{\link[=ev_icc]{ev_icc()}}, as in the examples.}
 
-\item{cluster_size}{Questions per cluster. Default \code{1}, meaning no clustering,
-in which case \code{icc} has no effect and a positive value gives a warning.}
+\item{cluster_size}{Questions in each cluster.}
 }
 \value{
-An \code{evaluatellm_mde} object with elements \code{mde}, \code{n_items}, \code{df},
-\code{n_effective}, \code{sd_diff}, \code{power}, \code{alpha}, \code{design_effect}, and \code{icc}.
+An \code{evaluatellm_mde} object: a list with \code{mde}, \code{n_items}, \code{df},
+\code{n_effective} (the number of independent questions that would say as much),
+\code{sd_diff}, \code{sd_source}, \code{power}, \code{alpha}, \code{design_effect}, \code{icc} and
+\code{cluster_size}.
 }
 \description{
-The mirror of \code{\link[=ev_power]{ev_power()}}. Given the number of questions available, returns
-the smallest true difference the evaluation has a decent chance of detecting.
+The reverse of \code{\link[=ev_power]{ev_power()}}: given the number of questions you have, the smallest
+true difference you have a good chance of finding.
 }
 \details{
-Run this before an evaluation, not after. If the minimum detectable effect
-comes back larger than the gain you expect, the evaluation cannot answer the
-question and a null result will mean nothing. Reporting the minimum
-detectable effect alongside a null finding is what separates "the models are
-equivalent" from "this evaluation was too small to tell".
+Look at this before you run an evaluation. If the answer is larger than the gain
+you expect, finding nothing will say little about the models. Report it beside
+any result that finds no difference. Miller (2024, equation 10) gives the same
+calculation with the normal distribution.
 }
 \examples{
-# 500 questions, binary scoring, models correlated at 0.7
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 
-# Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
+# The same number of questions, 8 on each passage
 ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-       icc = 0.25, cluster_size = 8)
+       icc = 0.05, cluster_size = 8)
 
+}
+\references{
+Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
 \seealso{
 Other planning:
-\code{\link[=ev_power]{ev_power()}}
+\code{\link[=ev_power]{ev_power()}},
+\code{\link[=ev_resample]{ev_resample()}}
 }
 \concept{planning}

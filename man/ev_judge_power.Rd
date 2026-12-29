@@ -2,7 +2,7 @@
 % Please edit documentation in R/judge.R
 \name{ev_judge_power}
 \alias{ev_judge_power}
-\title{How Many Human Labels a Debiased Evaluation Needs}
+\title{How Many Human Labels Are Needed?}
 \usage{
 ev_judge_power(
   n_total,
@@ -17,62 +17,62 @@ ev_judge_power(
 )
 }
 \arguments{
-\item{n_total}{Number of items the judge will score.}
+\item{n_total}{Number of answers the judge will score.}
 
-\item{correlation}{Correlation between judge and human scores, from a pilot.
-A fitted \code{\link[=ev_judge_debias]{ev_judge_debias()}} result may be passed instead via \code{pilot}.}
+\item{correlation}{Correlation between judge and human scores, from a pilot.}
 
-\item{target_se}{Target standard error for the final estimate. Supply this or
-\code{target_mde}.}
+\item{target_se}{The standard error you want.}
 
-\item{target_mde}{Target minimum detectable effect, converted to a standard
-error at the given \code{power} and \code{alpha}.}
+\item{target_mde}{Instead of \code{target_se}: the smallest difference from a fixed
+value that you want to be able to detect, given \code{power} and \code{alpha}.}
 
-\item{sd_gold}{Standard deviation of the human scores. Defaults to \code{0.5}, the
-maximum for a binary score, which is conservative.}
+\item{sd_gold}{Standard deviation of the human scores. The default, 0.5, is the
+largest it can be for pass or fail scores.}
 
-\item{sd_judge}{Standard deviation of the judge scores. Defaults to \code{sd_gold}.
-It changes \code{lambda} but not the number of labels.}
+\item{sd_judge}{Standard deviation of the judge's scores, if it differs. It
+changes \code{lambda} but not the number of labels.}
 
-\item{pilot}{Optional \code{\link[=ev_judge_debias]{ev_judge_debias()}} result to take \code{correlation},
-\code{sd_gold} and \code{sd_judge} from.}
+\item{pilot}{A result from \code{\link[=ev_judge_debias]{ev_judge_debias()}} to take the correlation and the
+standard deviations from. Values you give yourself come first.}
 
-\item{power, alpha}{Used only when \code{target_mde} is supplied. Defaults \code{0.8}
-and \code{0.05}.}
+\item{power, alpha}{Used only with \code{target_mde}.}
 }
 \value{
-An \code{evaluatellm_judge_power} object with elements \code{n_labels},
-\code{n_labels_without_judge}, \code{saving}, \code{achieved_se}, \code{target_se},
-\code{correlation}, \code{lambda}, and \code{n_total}.
+An \code{evaluatellm_judge_power} object: a list with \code{n_labels},
+\code{n_labels_without_judge}, \code{saving}, \code{achieved_se}, \code{best_possible_se} (with a
+human label on every answer), \code{target_se}, \code{correlation}, \code{lambda}, \code{sd_gold},
+\code{sd_judge} and \code{n_total}. If no number of labels reaches the target,
+\code{n_labels} is \code{NA} and a warning says so.
 }
 \description{
-Sizes the human-labelling budget for an evaluation graded by a model judge.
-Given how many items the judge will score and how well it tracks human
-labels, returns the number of human labels needed to hit a target precision.
+Human labels cost time and money. This says how many \code{\link[=ev_judge_debias]{ev_judge_debias()}} needs
+for the precision you want, given how closely the judge follows people.
 }
 \details{
-This is the question that actually has a budget attached, since human labels
-are the expensive input. With \code{n} human labels, \code{N} judged items and a
-correlation of \code{r}, the variance of the tuned prediction-powered estimator is
-\code{sd_gold^2 / n * (1 - r^2 * (N - n) / N)}. The function returns the smallest
-\code{n} that meets the target, alongside the number of labels needed without a
-judge.
+With \code{n} labels among \code{N} answers and a correlation of \code{r} between judge and
+human scores, the variance of the estimate is about
+\code{sd_gold^2 / n * (1 - r^2 * (N - n) / N)}. This follows from the best \code{lambda} in
+PPI++ (Angelopoulos, Duchi and Zrnic 2026, example 6.1). The function returns
+the smallest \code{n} that reaches the target. When \code{N} is large, a judge with a
+correlation of 0.8 saves up to 64\% of the labels, and one with 0.4 up to 16\%.
 
-With many judged items, a judge correlated at 0.8 with human labels saves up
-to 64\% of the labels and one at 0.4 up to 16\%.
+With few labels, the standard error comes out a little larger than you asked
+for: 0.105 instead of 0.1 with 37 labels, in a simulation. The advice in
+\code{\link[=ev_judge_debias]{ev_judge_debias()}} applies as well: have enough labels to see the judge make
+several mistakes, whatever this says.
 }
 \examples{
-# 20,000 judge-scored items, judge correlates 0.8 with humans,
-# want a standard error of 0.01
+# 20,000 answers, a judge with a correlation of 0.8, a standard error of 0.01
 ev_judge_power(n_total = 20000, correlation = 0.8, target_se = 0.01)
 
-# A weaker judge needs far more human labels
-ev_judge_power(n_total = 20000, correlation = 0.4, target_se = 0.01)
-
+}
+\references{
+Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
+prediction-powered inference. \emph{The Annals of Applied Statistics}, 20(3),
+2235-2252. \doi{10.1214/26-AOAS2215}
 }
 \seealso{
-Other judge:
-\code{\link[=ev_judge_agreement]{ev_judge_agreement()}},
+Other judge functions:
 \code{\link[=ev_judge_debias]{ev_judge_debias()}}
 }
-\concept{judge}
+\concept{judge functions}

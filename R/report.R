@@ -1,23 +1,20 @@
-#' Collect Results into a Table
+#' Put Results in a Table
 #'
-#' Flattens one or more `evaluatellm` results into a plain data frame with a common
-#' set of columns, ready for a paper table or a plot.
+#' Turns one or more results into a plain data frame, one row each.
 #'
-#' It takes results that are one estimate with a standard error: those from
-#' [ev_score()], [ev_cluster()], [ev_resample()], [ev_bootstrap()],
-#' [ev_variance_reduction()], [ev_paired()], [ev_unpaired()] and
-#' [ev_judge_debias()]. Anything else is an error. [ev_rank()], [ev_elo()] and
-#' [ev_multi()] hold a table of their own, in `$models` or `$tasks`.
+#' It takes any result that is one estimate with a standard error: from
+#' [ev_score()], [ev_cluster()], [ev_resample()], [ev_variance_reduction()],
+#' [ev_paired()], [ev_unpaired()] and [ev_judge_debias()]. The result of
+#' [ev_multi()] has a table of its own, in `$tasks`.
 #'
-#' @param ... One or more `evaluatellm` result objects, or a single list of them.
-#'   Names, where given, become the `label` column.
+#' @param ... Results, or one list of them. Names become the `label` column.
 #'
-#' @return A data frame with columns `label`, `term`, `estimate`, `se`,
-#'   `conf_low`, `conf_high`, `p_value`, and `n`, the number of items: human
-#'   labels for [ev_judge_debias()], and both models together for
-#'   [ev_unpaired()].
+#' @return A data frame with columns `label`, `term` (what kind of estimate it is),
+#'   `estimate`, `se`, `conf_low`, `conf_high`, `p_value` (`NA` for a score) and
+#'   `n`: the number of questions, or for [ev_judge_debias()] of human labels.
 #'
 #' @examples
+#' # Simulated: two models, 300 questions
 #' set.seed(14)
 #' d <- data.frame(
 #'   q = rep(1:300, 2),
@@ -25,173 +22,133 @@
 #'   correct = rbinom(600, 1, rep(c(0.74, 0.68), each = 300))
 #' )
 #' e <- as_eval(d, score = correct, item = q, model = m)
-#' ev_table(
-#'   new = ev_score(e, model = "new"),
-#'   old = ev_score(e, model = "old"),
-#'   gain = ev_paired(e, model_a = "new", model_b = "old")
-#' )
+#' ev_table(new = ev_score(e, "new"), old = ev_score(e, "old"),
+#'          gain = ev_paired(e, "new", "old"))
 #'
-#' @family reporting
+#' @family results
 #' @export
 ev_table <- function(...) {
   dots <- list(...)
   if (length(dots) == 1L && is.list(dots[[1L]]) && !inherits(dots[[1L]], "ev_result")) {
     dots <- dots[[1L]]
   }
-  if (!length(dots)) cli_abort("Supply at least one result.")
-
-  nms <- names(dots)
-  if (is.null(nms)) nms <- rep("", length(dots))
-
-  rows <- lapply(seq_along(dots), function(i) {
-    z <- dots[[i]]
-    if (!inherits(z, "ev_result")) {
-      cli_abort("Element {i} is not an {.pkg evaluatellm} result.")
-    }
-    lab <- if (nzchar(nms[i])) nms[i] else default_label(z, i)
-    one_row(z, lab)
-  })
+  if (!length(dots)) cli_abort("Give at least one result.")
+  nms <- names(dots) %||% rep("", length(dots))
+  rows <- lapply(seq_along(dots), function(i) one_row(dots[[i]], nms[i], i))
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out
 }
 
-default_label <- function(z, i) {
-  if (!is.null(z$model_a) && !is.null(z$model_b)) {
-    return(paste0(z$model_a, " - ", z$model_b))
-  }
-  if (!is.null(z$model) && length(z$model) == 1L) return(as.character(z$model))
-  paste0("result_", i)
-}
-
-one_row <- function(z, label) {
+one_row <- function(z, label, i) {
   term <- switch(
     class(z)[1L],
-    evaluatellm_score     = "score",
-    evaluatellm_cluster   = "score",
-    evaluatellm_resample  = "score",
-    evaluatellm_bootstrap = "score",
-    evaluatellm_vr        = "score (adjusted)",
-    evaluatellm_paired    = "difference (paired)",
-    evaluatellm_unpaired  = "difference (unpaired)",
-    evaluatellm_debias    = "score (debiased)",
+    evaluatellm_score    = ,
+    evaluatellm_cluster  = ,
+    evaluatellm_resample = "score",
+    evaluatellm_vr       = "score (adjusted)",
+    evaluatellm_debias   = "score (debiased)",
+    evaluatellm_paired   = "difference (paired)",
+    evaluatellm_unpaired = "difference (unpaired)",
     cli_abort(c(
-      "Cannot show {.val {label}} here: a {.cls {class(z)[1L]}} result is not one estimate with a standard error.",
+      "Result {i} is a {.cls {class(z)[1L]}}, not one estimate with a standard error.",
       i = "See {.fn ev_table} for the results it takes."
     ))
   )
-  n <- if (!is.null(z[["n_a"]])) z[["n_a"]] + z[["n_b"]] else
-    z[["n_items"]] %||% z[["n_labelled"]]
-  # [[ ]], because $ would match a longer name: z$se found z$sensitivity
+  if (is.na(label) || !nzchar(label)) {
+    label <- if (!is.null(z$model_a)) paste(z$model_a, "-", z$model_b) else
+      z$model %||% paste0("result_", i)
+  }
   data.frame(
     label     = label,
     term      = term,
-    estimate  = as.numeric(z[["estimate"]]),
-    se        = as.numeric(z[["se"]]),
-    conf_low  = as.numeric(z[["conf_low"]]),
-    conf_high = as.numeric(z[["conf_high"]]),
-    p_value   = as.numeric(z[["p_value"]] %||% NA_real_),
-    n         = as.integer(n),
-    stringsAsFactors = FALSE
+    estimate  = z$estimate,
+    se        = z$se,
+    conf_low  = z$conf_low,
+    conf_high = z$conf_high,
+    p_value   = z$p_value %||% NA_real_,
+    n         = as.integer(if (!is.null(z$n_a)) z$n_a + z$n_b else z$n_items %||% z$n_labelled)
   )
 }
 
-#' Plot Results with Error Bars
+#' Draw Results with their Margins of Error
 #'
-#' Draws the results as a horizontal interval plot, the format this package
-#' exists to make routine. Accepts the same input as [ev_table()], and also
-#' plots [ev_rank()], [ev_elo()] and [ev_multi()] objects directly.
+#' A dot for each estimate and a line for its interval.
 #'
-#' @param x An `evaluatellm` result, a list of them, or a data frame from
-#'   [ev_table()].
-#' @param ... Further results, or named graphical parameters passed to
-#'   [graphics::plot()], such as `xlim`.
-#' @param reference Optional vertical reference line, for example `0` for
-#'   differences. Default `NULL`, which draws none.
-#' @param xlab,main Axis and title labels.
-#' @param col Colour for points and intervals.
+#' @param x A result, a list of them, a table from [ev_table()], or the result of
+#'   [ev_multi()].
+#' @param ... More results, or settings for [graphics::plot()] such as `xlim`.
+#' @param reference Where to draw a dashed line, such as `0` for differences.
+#' @param xlab,main Axis label and title.
+#' @param col Colour of the dots and lines.
 #'
-#' @return The plotted data frame, invisibly.
+#' @return The data frame that was drawn, invisibly.
 #'
 #' @examples
+#' # Simulated: five tasks
 #' set.seed(15)
 #' runs <- lapply(1:5, function(i) {
 #'   d <- data.frame(
 #'     q = rep(1:200, 2),
 #'     m = rep(c("new", "old"), each = 200),
-#'     correct = rbinom(400, 1, rep(c(0.72, 0.68), each = 200))
+#'     correct = rbinom(400, 1, rep(c(0.74, 0.66), each = 200))
 #'   )
-#'   ev_paired(as_eval(d, score = correct, item = q, model = m),
-#'             model_a = "new", model_b = "old")
+#'   ev_paired(as_eval(d, score = correct, item = q, model = m), "new", "old")
 #' })
-#' names(runs) <- paste0("task ", 1:5)
-#' ev_plot(runs, reference = 0)
+#' names(runs) <- paste("task", 1:5)
+#' ev_plot(runs, reference = 0, xlab = "New less old")
 #'
-#' @family reporting
+#' @family results
 #' @export
-ev_plot <- function(x, ..., reference = NULL, xlab = NULL, main = NULL,
-                    col = "#1b365d") {
+ev_plot <- function(x, ..., reference = NULL, xlab = "Estimate", main = NULL,
+                    col = "#1f4e79") {
   dots <- list(...)
   is_result <- vapply(dots, inherits, logical(1), what = "ev_result")
   more <- dots[is_result]
-  graphics_args <- dots[!is_result]
-  if (length(graphics_args) &&
-      (is.null(names(graphics_args)) || any(names(graphics_args) == ""))) {
-    cli_abort("Everything in {.arg ...} must be an {.pkg evaluatellm} result or a named graphical parameter.")
+  settings <- dots[!is_result]
+  if (length(settings) && (is.null(names(settings)) || any(names(settings) == ""))) {
+    cli_abort("Everything in {.arg ...} must be a result, or a named setting for {.fn graphics::plot}.")
   }
-  if (length(more) && (is.data.frame(x) || inherits(
-    x, c("evaluatellm_rank", "evaluatellm_multi", "evaluatellm_elo")))) {
-    cli_abort("Further results cannot be added to a table or a leaderboard. Put them in {.fn ev_table} together.")
+  if (!is.null(reference) && !is_number(reference)) {
+    cli_abort("{.arg reference} must be a single number.")
+  }
+  if (length(more) && (is.data.frame(x) || inherits(x, "evaluatellm_multi"))) {
+    cli_abort("More results cannot be added to a table. Put them all in {.fn ev_table} first.")
   }
 
-  tab <- if (is.data.frame(x) && all(c("estimate", "conf_low") %in% names(x))) {
-    if (is.null(x$label)) x$label <- paste0("row_", seq_len(nrow(x)))
+  tab <- if (is.data.frame(x)) {
+    lost <- setdiff(c("label", "estimate", "conf_low", "conf_high"), names(x))
+    if (length(lost)) cli_abort("{.arg x} has no column {.val {lost}}. Use a table from {.fn ev_table}.")
     x
-  } else if (inherits(x, "evaluatellm_rank")) {
-    m <- x$models
-    data.frame(label = m$model, estimate = m$estimate,
-               conf_low = m$conf_low, conf_high = m$conf_high,
-               stringsAsFactors = FALSE)
   } else if (inherits(x, "evaluatellm_multi")) {
-    m <- x$tasks
-    data.frame(label = m$task, estimate = m$estimate,
-               conf_low = m$conf_low, conf_high = m$conf_high,
-               stringsAsFactors = FALSE)
-  } else if (inherits(x, "evaluatellm_elo")) {
-    m <- x$models
-    data.frame(label = m$model, estimate = m$elo,
-               conf_low = m$elo_low, conf_high = m$elo_high,
-               stringsAsFactors = FALSE)
-  } else {
+    data.frame(label = x$tasks$task, x$tasks[c("estimate", "conf_low", "conf_high")])
+  } else if (inherits(x, "ev_result")) {
     do.call(ev_table, c(list(x), more))
+  } else if (is.list(x)) {
+    do.call(ev_table, c(x, more))
+  } else {
+    cli_abort("{.arg x} must be a result, a list of results or a table from {.fn ev_table}.")
   }
-
-  if (!nrow(tab)) cli_abort("Nothing to plot.")
+  ends <- c(tab$conf_low, tab$conf_high, reference)
+  if (!nrow(tab) || !any(is.finite(ends))) cli_abort("There is nothing to draw.")
 
   k <- nrow(tab)
-  ypos <- rev(seq_len(k))
-  ends <- c(tab$conf_low, tab$conf_high, reference)
-  if (!any(is.finite(ends))) cli_abort("Nothing to plot: no interval is finite.")
-  xr <- range(ends[is.finite(ends)])
-  pad <- diff(xr) * 0.08
-  if (!is.finite(pad) || pad == 0) pad <- 0.01
+  y <- rev(seq_len(k))
+  range <- range(ends[is.finite(ends)])
+  pad <- if (diff(range) > 0) 0.05 * diff(range) else 0.01
+  left <- max(graphics::strwidth(tab$label, units = "inches", cex = 1)) + 0.3
+  old <- graphics::par(mai = c(0.9, min(left, 0.5 * graphics::par("din")[1]), 0.5, 0.2),
+                       las = 1, bty = "l")
+  on.exit(graphics::par(old), add = TRUE)
 
-  op <- graphics::par(mar = c(4.5, max(6, max(nchar(tab$label)) * 0.6), 3, 2))
-  on.exit(graphics::par(op), add = TRUE)
-
-  frame <- list(NA, xlim = c(xr[1] - pad, xr[2] + pad), ylim = c(0.5, k + 0.5),
-                yaxt = "n", xlab = xlab %||% "estimate", ylab = "", bty = "n")
-  frame$main <- main
-  frame[names(graphics_args)] <- graphics_args
+  frame <- list(NA, xlim = range + c(-pad, pad), ylim = c(0.5, k + 0.5), yaxs = "i",
+                yaxt = "n", xlab = xlab, ylab = "")
+  frame[names(settings)] <- settings
   do.call(graphics::plot, frame)
-  graphics::axis(2, at = ypos, labels = tab$label, las = 1, tick = FALSE,
-                 cex.axis = 0.9)
-  graphics::abline(h = ypos, col = grDevices::grey(0.94), lwd = 8)
-  if (!is.null(reference)) {
-    graphics::abline(v = reference, lty = 2, col = grDevices::grey(0.45))
-  }
-  graphics::segments(tab$conf_low, ypos, tab$conf_high, ypos, col = col, lwd = 2)
-  graphics::points(tab$estimate, ypos, pch = 19, col = col, cex = 1.1)
-
+  if (!is.null(main)) graphics::title(main, adj = 0, font.main = 1)
+  graphics::axis(2, at = y, labels = tab$label, tick = FALSE)
+  if (!is.null(reference)) graphics::abline(v = reference, lty = 2, col = "grey50")
+  graphics::segments(tab$conf_low, y, tab$conf_high, y, col = col, lwd = 2)
+  graphics::points(tab$estimate, y, pch = 19, col = col, cex = 1.2)
   invisible(tab)
 }

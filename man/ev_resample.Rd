@@ -2,7 +2,7 @@
 % Please edit documentation in R/resample.R
 \name{ev_resample}
 \alias{ev_resample}
-\title{Variance Decomposition for Repeated Sampling}
+\title{Would Asking Each Question More Often Help?}
 \usage{
 ev_resample(
   data,
@@ -13,59 +13,54 @@ ev_resample(
 )
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object with several rows per item and model, or
-a data frame passed to \code{\link[=as_eval]{as_eval()}} along with \code{...}.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}}, with several responses to at least some
+questions, or a data frame with its columns named in \code{...}.}
 
-\item{model}{Which model to score. Optional when the data holds only one.}
+\item{model}{Which model. Not needed when there is only one.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{level}{Confidence level.}
 
-\item{k_grid}{Numbers of responses per question, 1 or more, at which to report
-the projected standard error. Default \code{c(1, 2, 4, 8, 16, Inf)}.}
+\item{k_grid}{Numbers of responses to each question to work out the standard
+error for. \code{Inf} gives the floor.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_resample} object with elements \code{estimate}, \code{se},
-\code{se_floor}, \code{var_between}, \code{var_within}, \code{share_within}, \code{n_items},
-\code{k_mean}, \code{projection}, \code{df}, and \code{level}.
+An \code{evaluatellm_resample} object: a list with \code{estimate}, \code{se},
+\code{se_floor}, \code{conf_low}, \code{conf_high}, \code{var_between}, \code{var_between_raw} (before
+a negative value is set to zero), \code{var_within},
+\code{share_within} (the share of the variance of the mean that is luck),
+\code{n_items}, \code{n_responses}, \code{n_clusters}, \code{k_mean}, \code{projection} (a data frame
+with \code{k}, \code{se} and \code{responses}), \code{df}, \code{level} and \code{model}.
 }
 \description{
-When an evaluation draws several responses per question, the observed spread
-of question means mixes two sources: genuine variation between questions, and
-sampling noise in the model's own responses. This function separates them,
-and reports how far more sampling can take you.
+Models do not always give the same answer twice. When you have several responses
+to each question, this splits the spread of the scores in two: real differences
+between questions, and luck in the responses. It then shows what the standard
+error would be with more or fewer responses to each question.
 }
 \details{
-Writing \code{s_ij} for the score of response \code{j} to item \code{i}, the estimator is the
-equal-weighted mean of item means. Its variance is \verb{var(item means) / n},
-which is unbiased whatever \code{k} is. The decomposition uses
-\verb{E[var(item means)] = var_between + E[var_within / k]}, so
+More responses only reduce the luck. There is a floor that no number of
+responses can beat, and going below it takes more questions (Miller 2024,
+section 3.1).
 
-\verb{var_between = var(item means) - mean(var_within / k)}
-
-An item with a single response shows no spread of its own, so it is given the
-average \code{var_within} of the other items.
-
-The practical consequence is that more responses per question buys precision
-only against the within-question term, and there is a floor at
-\code{sqrt(var_between / n)} that no amount of resampling can beat. Reaching below
-it requires more questions. Sampling noise can push the estimated between
-component below zero, in which case it is reported as zero.
+The variance of the mean over \code{n} questions with \code{k} responses each is
+\code{(var_between + var_within / k) / n}. \code{var_within} is the average variance of
+responses to one question. \code{var_between} is what is left of the variance of the
+question means once \code{var_within / k} is taken out, or zero if that is negative.
+A question with one response shows no spread of its own, so it is given the
+average of the others. With a cluster column, the standard errors allow for the
+clusters, as in \code{\link[=ev_cluster]{ev_cluster()}}.
 }
 \examples{
+# Simulated: 150 questions, some harder than others, 8 responses to each
 set.seed(4)
-# 150 questions, 8 sampled responses each, item difficulty varies
-diff <- plogis(rnorm(150, 0.8, 1.1))
-d <- data.frame(
-  q       = rep(1:150, each = 8),
-  draw    = rep(1:8, times = 150),
-  correct = rbinom(1200, 1, rep(diff, each = 8))
-)
-ev_resample(as_eval(d, score = correct, item = q, sample = draw))
+chance <- plogis(rnorm(150, 0.8, 1.1))
+d <- data.frame(q = rep(1:150, each = 8),
+                correct = rbinom(1200, 1, rep(chance, each = 8)))
+ev_resample(as_eval(d, score = correct, item = q))
 
 }
 \references{
@@ -73,10 +68,8 @@ Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }
 \seealso{
-Other single model:
-\code{\link[=ev_bootstrap]{ev_bootstrap()}},
-\code{\link[=ev_cluster]{ev_cluster()}},
-\code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_score]{ev_score()}}
+Other planning:
+\code{\link[=ev_mde]{ev_mde()}},
+\code{\link[=ev_power]{ev_power()}}
 }
-\concept{single model}
+\concept{planning}

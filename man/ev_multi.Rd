@@ -2,80 +2,77 @@
 % Please edit documentation in R/multi.R
 \name{ev_multi}
 \alias{ev_multi}
-\title{Multiplicity Adjustment Across a Benchmark Suite}
+\title{Many Tasks at Once}
 \usage{
 ev_multi(results, method = "holm", level = 0.95)
 }
 \arguments{
-\item{results}{A list of objects from \code{\link[=ev_paired]{ev_paired()}} or \code{\link[=ev_unpaired]{ev_unpaired()}},
-optionally named by task. A score is not a comparison, so results from
-\code{\link[=ev_score]{ev_score()}} and the like are an error. Alternatively a data frame with columns
-\code{estimate} and \code{se}, and optionally \code{task} and \code{df}.}
+\item{results}{A list of results from \code{\link[=ev_paired]{ev_paired()}} or \code{\link[=ev_unpaired]{ev_unpaired()}}, with
+the names of the tasks. Or a data frame with columns \code{estimate} and \code{se}, and
+if you like \code{task} and \code{df}.}
 
-\item{method}{Multiplicity adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}. One of
-\code{"holm"} (default), \code{"BH"}, \code{"bonferroni"}, \code{"hochberg"}, \code{"BY"},
-\code{"hommel"}, or \code{"none"}.}
+\item{method}{How to adjust the p-values: \code{"holm"}, \code{"BH"}, \code{"bonferroni"},
+\code{"hochberg"}, \code{"hommel"}, \code{"BY"}, \code{"fdr"} or \code{"none"}.}
 
-\item{level}{Confidence level for the per-task intervals. Default \code{0.95}.
-Simultaneous intervals use \code{1 - (1 - level) / k}.}
+\item{level}{Confidence level.}
 }
 \value{
-An \code{evaluatellm_multi} object with elements \code{tasks} (a data frame),
-\code{pooled}, \code{pooled_se}, \code{pooled_conf_low}, \code{pooled_conf_high},
-\code{pooled_p_value}, \code{q_statistic}, \code{q_p_value}, \code{i_squared}, \code{n_tasks},
-\code{n_significant}, \code{method}, and \code{level}. The pooled effect and the
-heterogeneity test are \code{NA} when the results compare different models.
+An \code{evaluatellm_multi} object: a list with \code{tasks}, \code{pooled},
+\code{pooled_se}, \code{pooled_conf_low}, \code{pooled_conf_high}, \code{pooled_p_value},
+\code{q_statistic}, \code{q_df}, \code{q_p_value}, \code{i_squared}, \code{n_tasks}, \code{n_significant}
+(after adjustment), \code{n_nominal} (before), \code{method} and \code{level}. \code{tasks} is a
+data frame with one row for each task: \code{task}, \code{estimate}, \code{se}, \code{df},
+\code{p_value}, \code{p_adjusted}, \code{conf_low}, \code{conf_high}, and \code{sim_low} and
+\code{sim_high}, wider intervals that hold for all tasks at once (Bonferroni).
+The average and the test of variation are \code{NA} when the results compare
+different pairs of models.
 }
 \description{
-Takes the per-task comparisons that make up a benchmark suite and reports
-them together: multiplicity-adjusted p-values, simultaneous confidence
-intervals, a pooled effect, and a heterogeneity check on whether the tasks
-are telling the same story.
+Run a model on twelve tasks and look for the ones it wins, and luck will give you
+some. With no true difference anywhere, twelve separate tests at the 5\% level
+find at least one 46\% of the time (\code{1 - 0.95^12}). This puts the comparisons in
+one table, adjusts the p-values for how many there are, and averages the
+differences.
 }
 \details{
-Running a model against twelve tasks and reporting the two that reached
-significance is a recipe for false positives: at the five per cent level,
-twelve independent tasks with no true difference produce at least one spurious
-win 46 per cent of the time (\code{1 - 0.95^12}). Adjustment fixes this. Holm controls the
-family-wise error rate and is the default, appropriate when a single false
-win would be embarrassing. Benjamini-Hochberg controls the false discovery
-rate and is more permissive, appropriate for screening many tasks.
+Holm's method, the default, keeps the chance of any false win at 5\%.
+\code{"BH"} (Benjamini and Hochberg) allows more: it limits the share of wins that
+are false. Both come from \code{\link[stats:p.adjust]{stats::p.adjust()}}.
 
-The pooled estimate is inverse-variance weighted, which is the
-minimum-variance combination when the tasks estimate a common effect.
-Cochran's Q and \code{i_squared} test that assumption: a large \code{i_squared} means
-the per-task effects genuinely differ and the pooled number is hiding
-something, so read the per-task rows instead. The pooled interval takes each
-standard error as known. With small tasks it is too narrow: with eight tasks,
-the 95\% interval covered 88\% of the time at 10 questions a task, 91\% at 20 and
-94\% at 100.
+The average gives more weight to tasks measured more precisely (\code{1 / se^2}).
+It makes sense if the true difference is about the same on every task.
+\code{i_squared} is the share of the variation between tasks that is more than
+chance, and \code{q_p_value} tests whether there is any. When \code{i_squared} is large,
+read the tasks one by one. The interval for the average takes the difference
+to be the same on every task. When it varies, the interval is too narrow: with
+8 tasks and an average \code{i_squared} of 0.68, the 95\% interval held the mean
+difference 67\% of the time. \code{rma()} in the metafor package allows for that.
+With few questions it is a little narrow too: 90\% with 10 questions a task,
+and 95\% with 100.
 
-Results that compare different pairs of models get adjusted p-values but no
-pooled effect, since an average over different pairs means nothing. The same
-two models taken in opposite directions are an error.
+Comparisons of different pairs of models get adjusted p-values but no average,
+which would mean nothing. The same two models taken in opposite directions are
+an error.
 }
 \examples{
+# Simulated: six tasks, and a small true gain on each
 set.seed(9)
-# Six tasks, a small true gain on each
 runs <- lapply(1:6, function(i) {
-  difficulty <- rnorm(250)
+  hard <- rnorm(250)
   d <- data.frame(
     q = rep(1:250, 2),
     m = rep(c("new", "old"), each = 250),
-    correct = rbinom(500, 1,
-      plogis(c(0.8, 0.65)[rep(1:2, each = 250)] - rep(difficulty, 2)))
+    correct = rbinom(500, 1, plogis(rep(c(0.8, 0.55), each = 250) - rep(hard, 2)))
   )
-  ev_paired(as_eval(d, score = correct, item = q, model = m),
-            model_a = "new", model_b = "old")
+  ev_paired(as_eval(d, score = correct, item = q, model = m), "new", "old")
 })
-names(runs) <- paste0("task_", 1:6)
+names(runs) <- paste("task", 1:6)
 ev_multi(runs)
 
 }
 \seealso{
-Other comparison:
+Other comparisons:
 \code{\link[=ev_paired]{ev_paired()}},
-\code{\link[=ev_unpaired]{ev_unpaired()}},
-\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
+\code{\link[=ev_unpaired]{ev_unpaired()}}
 }
-\concept{comparison}
+\concept{comparisons}

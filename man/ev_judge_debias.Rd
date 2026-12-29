@@ -2,106 +2,108 @@
 % Please edit documentation in R/judge.R
 \name{ev_judge_debias}
 \alias{ev_judge_debias}
-\title{Debias a Model Judge with a Small Human Sample}
+\title{Correct a Model Judge with a Few Human Labels}
 \usage{
 ev_judge_debias(judge, gold, lambda = NULL, level = 0.95)
 }
 \arguments{
-\item{judge}{Numeric or logical vector of judge scores for every item.}
+\item{judge}{The judge's score for every answer: numbers, or \code{TRUE} and \code{FALSE}.}
 
-\item{gold}{Numeric or logical vector of human scores, the same length as
-\code{judge}, with \code{NA} where no human label exists.}
+\item{gold}{The human score for the same answers, in the same order, with \code{NA}
+where nobody marked it.}
 
-\item{lambda}{Optional fixed tuning coefficient. Default \code{NULL}, meaning the
-variance-minimising value is estimated. \code{lambda = 1} gives the original
-prediction-powered estimator, \code{lambda = 0} the human-only mean. Any real
-value gives an unbiased estimator. The tuned value is not restricted to
-\verb{[0, 1]}: a judge that reports probabilities or works on a compressed scale
-needs \code{lambda} above 1 to use its information fully, and a judge that runs
-against the human labels needs it below 0.}
+\item{lambda}{A fixed weight for the judge. Left out, it is estimated. \code{1} gives
+the 2023 estimator and \code{0} the human labels alone. It can be above 1, for a
+judge that uses only part of the scale, or below 0, for one that runs against
+the human labels.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{level}{Confidence level.}
 }
 \value{
-An \code{evaluatellm_debias} object with elements \code{estimate}, \code{se},
-\code{conf_low}, \code{conf_high}, \code{lambda}, \code{estimate_classical}, \code{se_classical},
-\code{estimate_judge}, \code{judge_bias}, \code{effective_n}, \code{precision_gain},
-\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, \code{sd_gold}, \code{sd_judge}, \code{df},
-and \code{level}.
+An \code{evaluatellm_debias} object: a list with \code{estimate}, \code{se},
+\code{conf_low}, \code{conf_high}, \code{lambda}, \code{lambda_estimated}, \code{estimate_classical}
+and \code{se_classical} (human labels alone), \code{estimate_judge} (judge alone),
+\code{judge_bias} (its average error on the labelled answers), \code{effective_n} (how
+many human labels alone would do as well), \code{precision_gain}, \code{n_total},
+\code{n_labelled}, \code{n_unlabelled}, \code{correlation}, \code{sd_gold}, \code{sd_judge}, \code{df} and
+\code{level}.
 }
 \description{
-Combines a large set of judge-scored items with a small set of human-labelled
-items to estimate the score a full human evaluation would have produced. This
-is prediction-powered inference.
+Marking answers with another model is cheap, but the judge may be too generous
+or too harsh, and marking more answers does not make that go away. Marking by
+hand is right but slow. This combines the two: the judge's average over
+everything, corrected by its average error on the answers that people also
+marked.
 }
 \details{
-Grading with a model judge is cheap but biased, and the bias does not shrink
-as more items are judged. Grading by hand is unbiased but small. The
-prediction-powered estimator takes the judge's mean over everything and
-subtracts the judge's measured error on the human-labelled subset:
-
 \code{estimate = lambda * mean(judge, unlabelled) + mean(gold - lambda * judge, labelled)}
 
-This is unbiased for any fixed \code{lambda}, so it makes no assumption about how
-good the judge is. The default tunes \code{lambda} to minimise variance
-(Angelopoulos, Duchi and Zrnic 2026), so in large samples the result is never
-less precise than ignoring the judge and using the human labels alone. When
-the judge is uninformative \code{lambda} goes to zero and the estimator falls back
-to the human-only mean, though estimating \code{lambda} has a small cost when labels
-are few: with a useless judge the variance is about 6 per cent larger at 20
-labels and 2 per cent at 50. With many judged items, labels are worth
-\code{1 / (1 - r^2)} times their number, where \code{r} is the correlation between judge
-and human scores: 2.8 times at 0.8 and 5.3 times at 0.9.
+With \code{lambda = 1} this is prediction-powered inference (Angelopoulos and others
+2023). \code{lambda} says how much weight the judge gets. Choosing it from the data,
+to make the variance as small as possible, is PPI++ (Angelopoulos, Duchi and
+Zrnic 2026, example 6.1). The estimate is unbiased for any fixed \code{lambda}, so
+nothing is assumed about how good the judge is. A useless judge gets a \code{lambda}
+near zero. Then the result is close to the human labels alone, with a variance
+about 6\% larger at 20 labels and 2\% at 50.
 
-Intervals use the t distribution on the number of human labels less one, or
-less two when \code{lambda} is tuned, and the standard error allows for the tuning.
-The published interval uses the normal distribution, which suits large samples
-and is too narrow with few labels. In simulations of the 95\% interval with
-continuous scores, the normal one covered 88\% of the time with 10 labels and
-93\% with 20, and this one 94\% and 95\%. Pass or fail scores with a mean near 0
-or 1 need more labels: at a mean of 0.85 it covered 84\% with 20 labels, 91\%
-with 50 and 94\% with 100.
-
-The reported \code{effective_n} is the headline: the number of human labels that
-would have been needed to reach this precision without the judge.
-
-\code{gold} is expected to be \code{NA} for items that were not labelled by a human. The
-labelled items must be a random sample of the evaluated items. If humans were
-asked to label the cases the judge found hard, this estimator is not valid.
-
-The standard error treats items as independent. If items come in clusters,
-such as several questions about one passage, it will be too small, and by a
-wide margin when clusters are large: treat the interval as a lower bound on
-the uncertainty.
+Two details differ from the papers. They use the normal distribution, which
+gives intervals that are too narrow with few labels. This uses the t
+distribution on the number of labels less two, or less one if you fix \code{lambda}.
+And PPI++ measures the spread of the judge's scores on all the answers, where
+this uses the labelled ones, as a regression does.
 }
-\examples{
-set.seed(11)
-n_total <- 5000
-truth <- rbinom(n_total, 1, 0.62)
-# Judge agrees 88 per cent of the time and leans generous
-judge <- ifelse(runif(n_total) < 0.88, truth, 1 - truth)
-judge[truth == 0 & runif(n_total) < 0.12] <- 1
+\section{How far to trust the interval}{
 
-# Humans labelled a random 250 of them
-gold <- rep(NA_real_, n_total)
-idx <- sample(n_total, 250)
-gold[idx] <- truth[idx]
+\strong{Labels must be a random sample.} If people marked the answers that looked
+hard, the result is wrong. The function warns when the judge's scores on
+labelled and unlabelled answers are too different to be chance, but it cannot
+see every way of choosing.
+
+\strong{You need to see the judge make mistakes.} Suppose the judge never fails a
+right answer but passes 5\% of wrong ones, and the true pass rate is 0.6. With
+20 labels, people will often see no mistake at all, and the 95\% interval held
+the truth only 60\% of the time. It was 78\% with 50 labels, 90\% with 100 and
+94\% with 200. With a judge that errs more often, or both ways, it was 91 to
+96\% from 20 labels up. As a rough guide, have enough labels to see at least
+five disagreements. The function warns when people agreed with the judge on
+every label.
+
+\strong{Pass rates near 0 or 1 need more labels.} At a true rate of 0.9, the
+interval held the truth 75\% of the time with 20 labels, 89\% with 50, 92\% with
+100 and 95\% with 200.
+
+\strong{Answers are taken as independent.} If they come in groups, such as several
+about one passage, the interval is too narrow. With 100 groups of 10 and 20
+groups marked, it held the truth 81\% of the time. For groups of equal size,
+mark whole groups and give the function each group's average, in both \code{judge}
+and \code{gold}: that brought it to 95\%.
+}
+
+\examples{
+# Simulated: a judge that passes 30\% of wrong answers and fails 5\% of right ones
+set.seed(11)
+truth <- rbinom(5000, 1, 0.62)
+judge <- rbinom(5000, 1, ifelse(truth == 1, 0.95, 0.30))
+
+# People mark a random 250 of the 5,000
+gold <- rep(NA, 5000)
+marked <- sample(5000, 250)
+gold[marked] <- truth[marked]
 
 ev_judge_debias(judge, gold)
 
 }
 \references{
-Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., and Zrnic, T.
-(2023). Prediction-powered inference. \emph{Science}.
+Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and Zrnic, T.
+(2023). Prediction-powered inference. \emph{Science}, 382(6671), 669-674.
 \doi{10.1126/science.adi6000}
 
-Angelopoulos, A. N., Duchi, J. C., and Zrnic, T. (2026). PPI++: Efficient
-Prediction-Powered Inference. \emph{The Annals of Applied Statistics},
-20(3), 2235-2252. \doi{10.1214/26-AOAS2215}
+Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
+prediction-powered inference. \emph{The Annals of Applied Statistics}, 20(3),
+2235-2252. \doi{10.1214/26-AOAS2215}
 }
 \seealso{
-Other judge:
-\code{\link[=ev_judge_agreement]{ev_judge_agreement()}},
+Other judge functions:
 \code{\link[=ev_judge_power]{ev_judge_power()}}
 }
-\concept{judge}
+\concept{judge functions}

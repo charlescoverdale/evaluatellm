@@ -1,40 +1,45 @@
-# Shared engine for power and MDE ---------------------------------------
+# What ev_power() and ev_mde() share ----------------------------------------
 
-resolve_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
-  if (!is.null(sd_diff)) {
-    if (!is.numeric(sd_diff) || length(sd_diff) != 1L || !is.finite(sd_diff) ||
-        sd_diff <= 0) {
-      cli_abort("{.arg sd_diff} must be a single positive number.")
-    }
-    return(list(sd = sd_diff, source = "supplied"))
+# The standard deviation of the difference on one question, from whichever of the
+# three sources was given
+find_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
+  given <- c(!is.null(sd_diff), !is.null(pilot), !is.null(p_a) || !is.null(p_b))
+  if (sum(given) != 1L) {
+    cli_abort(c(
+      if (any(given)) "Give only one of {.arg sd_diff}, {.arg pilot}, or {.arg p_a} and {.arg p_b}." else
+        "How much does the difference vary from question to question?",
+      i = "Give {.arg sd_diff}, or a {.arg pilot} from {.fn ev_paired}, or for pass or fail scores {.arg p_a} and {.arg p_b}."
+    ))
   }
-  if (!is.null(pilot)) {
-    if (inherits(pilot, "evaluatellm_paired")) {
-      return(list(sd = pilot$se * sqrt(pilot$n_items), source = "pilot comparison",
-                  clustered = isTRUE(pilot$clustered)))
-    }
-    cli_abort("{.arg pilot} must be a result from {.fn ev_paired}.")
+  if (!is.null(correlation) && !given[3]) {
+    cli_abort("{.arg correlation} is only used with {.arg p_a} and {.arg p_b}.")
   }
-  if (!is.null(p_a) && !is.null(p_b)) {
-    rho <- correlation %||% 0
-    p <- c(p_a, p_b)
-    if (!is.numeric(p) || length(p) != 2L || anyNA(p) || any(p < 0) || any(p > 1)) {
-      cli_abort("{.arg p_a} and {.arg p_b} must each be a single number between 0 and 1.")
-    }
-    if (!is.numeric(rho) || length(rho) != 1L || is.na(rho) || rho < -1 || rho > 1) {
-      cli_abort("{.arg correlation} must be a single number between -1 and 1.")
-    }
-    check_binary_correlation(p_a, p_b, rho)
-    va <- p_a * (1 - p_a)
-    vb <- p_b * (1 - p_b)
-    v <- va + vb - 2 * rho * sqrt(va * vb)
-    if (v <= 0) cli_abort("The implied variance of the difference is not positive.")
-    return(list(sd = sqrt(v), source = "binary scores"))
+  if (given[1]) {
+    return(list(sd = validate_positive(sd_diff, "sd_diff"), source = "supplied", clustered = FALSE))
   }
-  cli_abort(c(
-    "Cannot determine the standard deviation of the per-item difference.",
-    i = "Supply one of {.arg sd_diff}, {.arg pilot}, or {.arg p_a} and {.arg p_b}."
-  ))
+  if (given[2]) {
+    if (!inherits(pilot, "evaluatellm_paired")) {
+      cli_abort("{.arg pilot} must be a result from {.fn ev_paired}.")
+    }
+    if (pilot$se == 0) {
+      cli_abort("In {.arg pilot} the difference was the same on every question, so it says nothing about how much it varies.")
+    }
+    return(list(sd = pilot$se * sqrt(pilot$n_items), source = "pilot comparison",
+                clustered = pilot$clustered))
+  }
+  rho <- correlation %||% 0
+  if (!is_number(p_a) || !is_number(p_b) || min(p_a, p_b) < 0 || max(p_a, p_b) > 1) {
+    cli_abort("{.arg p_a} and {.arg p_b} must each be a single number between 0 and 1.")
+  }
+  if (!is_number(rho) || abs(rho) > 1) {
+    cli_abort("{.arg correlation} must be a single number between -1 and 1.")
+  }
+  check_binary_correlation(p_a, p_b, rho)
+  va <- p_a * (1 - p_a)
+  vb <- p_b * (1 - p_b)
+  v <- va + vb - 2 * rho * sqrt(va * vb)
+  if (v <= 0) cli_abort("With these values the two models never differ, so there is nothing to detect.")
+  list(sd = sqrt(v), source = "binary scores", clustered = FALSE)
 }
 
 # Two pass or fail scores with different means cannot be perfectly correlated.
@@ -54,33 +59,26 @@ check_binary_correlation <- function(p_a, p_b, rho) {
   invisible(NULL)
 }
 
-design_effect <- function(icc, cluster_size) {
-  if (!is.numeric(icc) || length(icc) != 1L || icc < 0 || icc > 1) {
+design_effect <- function(icc, cluster_size, clustered_pilot) {
+  if (!is_number(icc) || icc < 0 || icc > 1) {
     cli_abort("{.arg icc} must be a single number between 0 and 1.")
   }
-  if (!is.numeric(cluster_size) || length(cluster_size) != 1L || cluster_size < 1) {
+  if (!is_number(cluster_size) || cluster_size < 1) {
     cli_abort("{.arg cluster_size} must be a single number of at least 1.")
   }
   if (icc > 0 && cluster_size == 1) {
     cli_warn(c(
       "{.arg icc} has no effect because {.arg cluster_size} is 1.",
-      i = "Give the number of questions per cluster in {.arg cluster_size}."
+      i = "Give the number of questions in each cluster in {.arg cluster_size}."
+    ))
+  }
+  if (icc > 0 && clustered_pilot) {
+    cli_abort(c(
+      "The {.arg pilot} already allows for clusters, so {.arg icc} would count them twice.",
+      i = "Leave {.arg icc} out and keep {.arg cluster_size}, or use a pilot from {.code ev_paired(..., cluster = FALSE)}."
     ))
   }
   1 + (cluster_size - 1) * icc
-}
-
-# A cluster-robust pilot already carries its design effect in sd_diff, so an
-# icc on top would count clustering twice.
-check_pilot_icc <- function(s, icc) {
-  if (isTRUE(s$clustered) && icc > 0) {
-    cli_abort(c(
-      "The pilot comparison is cluster-robust, so its standard deviation already includes the design effect.",
-      i = "Setting {.arg icc} as well would count clustering twice.",
-      i = "Drop {.arg icc} and keep {.arg cluster_size} for the degrees of freedom, or pass a pilot from {.code ev_paired(..., cluster = FALSE)} and supply {.arg icc}."
-    ))
-  }
-  invisible(NULL)
 }
 
 # Degrees of freedom of the eventual paired test: items minus one, or clusters
@@ -112,64 +110,60 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
   stats::uniroot(f, c(lo, hi), tol = 1e-10)$root
 }
 
-#' Number of Questions Needed to Detect a Difference
+#' How Many Questions Are Needed?
 #'
-#' Plans a paired model comparison: given the size of the gain worth detecting
-#' and the variability of the per-item difference, returns how many questions
-#' the evaluation needs.
+#' Works out how many questions two models must both answer for a real difference of
+#' a given size to be found. Do this before you run the evaluation.
 #'
-#' The calculation finds the smallest number of questions at which a two-sided
-#' paired t test reaches the target power, using the non-central t distribution
-#' exactly as [stats::power.t.test()] does, applied to the effective sample size
-#' `n / design_effect` with design effect `1 + (cluster_size - 1) * icc`. The
-#' degrees of freedom are `n - 1`, or the number of clusters minus one when
-#' questions come in clusters, matching [ev_paired()]. With few clusters this
-#' asks for noticeably more questions than the normal approximation
-#' `(z_alpha/2 + z_beta)^2 * sd_diff^2 / delta^2 * design_effect`, which
-#' versions before 0.1.1 used.
+#' It finds the smallest number at which the test in [ev_paired()] has the power you
+#' ask for, as [stats::power.t.test()] does. Miller (2024, equation 9) uses the
+#' normal distribution, which asks for one or two questions fewer. If questions
+#' come in clusters, the number goes up by `1 + (cluster_size - 1) * icc`, and the
+#' degrees of freedom are the number of clusters less one.
 #'
-#' Getting `sd_diff` right is the whole exercise. It is the standard deviation of
-#' the per-question difference, not of the scores, and it is much smaller than
-#' people expect because the two models face the same questions. The reliable
-#' way to get it is a pilot run passed through [ev_paired()] and handed back here
-#' as `pilot`. Failing that, supply `p_a`, `p_b` and a correlation for binary
-#' scoring. The correlation matters: at 0.7 an evaluation needs less than half the
-#' questions it needs at 0.3. Take it from a pilot if you can.
+#' The answer depends most on how much the *difference* between the models varies
+#' from question to question. The best source is a small pilot, given in `pilot`.
+#' For pass or fail scores you can give the two pass rates and their correlation
+#' instead.
 #'
-#' @param delta The difference worth detecting, on the score scale: 0.02 for two
-#'   percentage points of pass or fail scores.
-#' @param sd_diff Standard deviation of the per-item difference.
-#' @param pilot A result from [ev_paired()] to take `sd_diff` from. A
-#'   cluster-robust pilot already includes the design effect, so it cannot be
-#'   combined with a positive `icc`.
-#' @param p_a,p_b Expected scores of the two models, for binary grading.
-#' @param correlation Expected correlation between the two models' item scores.
-#'   Used with `p_a` and `p_b`. Default `0`, which is conservative when the true
-#'   correlation is positive. A value that two pass or fail scores with those
-#'   averages cannot reach is an error.
-#' @param power Target power. Default `0.8`.
-#' @param alpha Two-sided significance level. Default `0.05`.
-#' @param icc Intra-cluster correlation of the per-item *differences* between
-#'   the two models. Default `0`. This is usually much smaller than the ICC of
-#'   either model's scores, because pairing removes the difficulty both models
-#'   share. Estimate it by passing the differences from a pilot through
-#'   [ev_icc()], as in the examples; using the score ICC overstates the cost of
-#'   clustering.
-#' @param cluster_size Questions per cluster. Default `1`, meaning no clustering,
-#'   in which case `icc` has no effect and a positive value gives a warning.
+#' In simulations asking for 80%, the power came out at 80 to 83%, with and
+#' without clusters of equal size. With the same number of questions in clusters
+#' of very uneven size it was 69 to 73%, so ask for more if yours are uneven.
 #'
-#' @return An `evaluatellm_power` object with elements `n_items`, `n_clusters`,
-#'   `df`, `delta`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+#' @param delta The difference you want to find, on the scale of the scores: 0.02
+#'   for two percentage points of pass or fail scores.
+#' @param sd_diff Standard deviation of the difference on one question. Give this,
+#'   or `pilot`, or `p_a` and `p_b`.
+#' @param pilot A result from [ev_paired()].
+#' @param p_a,p_b Pass rates you expect. They are only used to work out how much the
+#'   difference varies.
+#' @param correlation Correlation between the two models' scores, used with `p_a`
+#'   and `p_b`. The default, 0, is the cautious choice. At 0.7 you need less than
+#'   half the questions you need at 0.3, so take it from a pilot if you can.
+#' @param power Chance of finding the difference if it is real.
+#' @param alpha Chance of finding one that is not there (two-sided).
+#' @param icc How alike the *differences* are within a cluster. It can be much lower
+#'   than for the scores themselves. Work it out from a pilot with
+#'   [ev_icc()], as in the examples.
+#' @param cluster_size Questions in each cluster.
+#'
+#' @return An `evaluatellm_power` object: a list with `n_items`, `n_clusters`
+#'   (`NA` without clusters), `df`, `delta`, `sd_diff`, `sd_source`, `power`,
+#'   `alpha`, `design_effect`, `icc` and `cluster_size`.
+#'
+#' @references
+#' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+#' Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 #'
 #' @examples
-#' # Detect a 2 point gain, binary scoring, models correlated at 0.7
+#' # To find a gain of two points between models that pass about 70% of questions
 #' ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #'
-#' # The same target, but questions come 8 to a passage
+#' # The same, with 8 questions on each passage
 #' ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-#'          icc = 0.25, cluster_size = 8)
+#'          icc = 0.05, cluster_size = 8)
 #'
-#' # The ICC to plan with is that of the per-item differences in a pilot
+#' # The icc to use is that of the differences in a pilot (simulated here)
 #' set.seed(1)
 #' passage <- rep(1:40, each = 8)
 #' skill <- rnorm(40)[passage]
@@ -183,9 +177,7 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL,
                      correlation = NULL, power = 0.8, alpha = 0.05,
                      icc = 0, cluster_size = 1) {
-  if (!is.numeric(delta) || length(delta) != 1L || !is.finite(delta) || delta == 0) {
-    cli_abort("{.arg delta} must be a single non-zero number.")
-  }
+  if (!is_number(delta) || delta == 0) cli_abort("{.arg delta} must be a single number other than 0.")
   if (is.null(sd_diff) && is.null(pilot) && abs(delta) > 1) {
     cli_abort(c(
       "{.arg delta} is {delta}, but pass or fail scores cannot differ by more than 1.",
@@ -195,9 +187,8 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   validate_prob(power, "power")
   validate_prob(alpha, "alpha")
 
-  s <- resolve_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
-  deff <- design_effect(icc, cluster_size)
-  check_pilot_icc(s, icc)
+  s <- find_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
+  deff <- design_effect(icc, cluster_size, s$clustered)
 
   n <- solve_n(delta, s$sd, deff, alpha, power, cluster_size)
   n_items <- ceiling(n)
@@ -218,45 +209,46 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   new_ev_result(out, "evaluatellm_power")
 }
 
-#' Smallest Difference an Evaluation Can Detect
+#' What Is the Smallest Difference an Evaluation Can Find?
 #'
-#' The mirror of [ev_power()]. Given the number of questions available, returns
-#' the smallest true difference the evaluation has a decent chance of detecting.
+#' The reverse of [ev_power()]: given the number of questions you have, the smallest
+#' true difference you have a good chance of finding.
 #'
-#' Run this before an evaluation, not after. If the minimum detectable effect
-#' comes back larger than the gain you expect, the evaluation cannot answer the
-#' question and a null result will mean nothing. Reporting the minimum
-#' detectable effect alongside a null finding is what separates "the models are
-#' equivalent" from "this evaluation was too small to tell".
+#' Look at this before you run an evaluation. If the answer is larger than the gain
+#' you expect, finding nothing will say little about the models. Report it beside
+#' any result that finds no difference. Miller (2024, equation 10) gives the same
+#' calculation with the normal distribution.
 #'
 #' @inheritParams ev_power
-#' @param n_items Number of questions available.
+#' @param n_items Number of questions.
 #'
-#' @return An `evaluatellm_mde` object with elements `mde`, `n_items`, `df`,
-#'   `n_effective`, `sd_diff`, `power`, `alpha`, `design_effect`, and `icc`.
+#' @return An `evaluatellm_mde` object: a list with `mde`, `n_items`, `df`,
+#'   `n_effective` (the number of independent questions that would say as much),
+#'   `sd_diff`, `sd_source`, `power`, `alpha`, `design_effect`, `icc` and
+#'   `cluster_size`.
+#'
+#' @references
+#' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
+#' Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 #'
 #' @examples
-#' # 500 questions, binary scoring, models correlated at 0.7
 #' ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7)
 #'
-#' # Same questions, but clustered 8 to a passage: the MDE is 1.7 times as large
+#' # The same number of questions, 8 on each passage
 #' ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
-#'        icc = 0.25, cluster_size = 8)
+#'        icc = 0.05, cluster_size = 8)
 #'
 #' @family planning
 #' @export
 ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL,
                    correlation = NULL, power = 0.8, alpha = 0.05,
                    icc = 0, cluster_size = 1) {
-  if (!is.numeric(n_items) || length(n_items) != 1L || n_items < 2) {
-    cli_abort("{.arg n_items} must be a single number of at least 2.")
-  }
+  validate_whole(n_items, "n_items", 2)
   validate_prob(power, "power")
   validate_prob(alpha, "alpha")
 
-  s <- resolve_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
-  deff <- design_effect(icc, cluster_size)
-  check_pilot_icc(s, icc)
+  s <- find_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
+  deff <- design_effect(icc, cluster_size, s$clustered)
   n_eff <- n_items / deff
 
   df <- power_df(n_items, cluster_size)
@@ -288,43 +280,27 @@ ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
 
 #' @export
 print.evaluatellm_power <- function(x, ...) {
-  cat("\nEvaluation size required\n\n")
-  cat("  Questions      ", x$n_items, "\n", sep = "")
-  if (!is.na(x$n_clusters)) {
-    cat("  Clusters       ", x$n_clusters, " of ", x$cluster_size, "\n", sep = "")
-  }
-  cat("\n  To detect      ", fmt(x$delta), "\n", sep = "")
-  cat("  SD of diff     ", fmt(x$sd_diff), " (", x$sd_source, ")\n", sep = "")
-  cat("  Power          ", format(100 * x$power), "%\n", sep = "")
-  cat("  Alpha          ", x$alpha, " two-sided\n", sep = "")
-  cat("  Test           paired t on ", fmt(x$df, 0), " df\n", sep = "")
-  if (x$design_effect > 1) {
-    cat("  Design effect  ", fmt(x$design_effect, 2), " (ICC ", x$icc,
-        ", ", x$cluster_size, " per cluster)\n", sep = "")
-    cat("\n  Clustering costs ", ceiling(x$n_items - x$n_items / x$design_effect),
-        " extra questions.\n", sep = "")
-  }
-  cat("\n")
+  cat("\nQuestions needed: ", format(x$n_items, big.mark = ",", scientific = FALSE), "\n\n", sep = "")
+  print_plan(x)
+  cat("  To find a difference of  ", fmt(x$delta), "\n\n", sep = "")
   invisible(x)
 }
 
 #' @export
 print.evaluatellm_mde <- function(x, ...) {
-  cat("\nMinimum detectable effect\n\n")
-  cat("  MDE            ", fmt(x$mde), "\n", sep = "")
-  cat("\n  Questions      ", x$n_items, sep = "")
-  if (x$design_effect > 1) {
-    cat(" (effective ", fmt(x$n_effective, 0), ")", sep = "")
-  }
+  cat("\nSmallest difference you can expect to find: ", fmt(x$mde), "\n\n", sep = "")
+  cat("  Questions                ", x$n_items, "\n", sep = "")
+  print_plan(x)
   cat("\n")
-  cat("  SD of diff     ", fmt(x$sd_diff), " (", x$sd_source, ")\n", sep = "")
-  cat("  Power          ", format(100 * x$power), "%\n", sep = "")
-  cat("  Alpha          ", x$alpha, " two-sided\n", sep = "")
-  cat("  Test           paired t on ", fmt(x$df, 0), " df\n", sep = "")
-  if (x$design_effect > 1) {
-    cat("  Design effect  ", fmt(x$design_effect, 2), "\n", sep = "")
-  }
-  cat("\n  A true difference below ", fmt(x$mde),
-      " will usually be missed.\n\n", sep = "")
   invisible(x)
+}
+
+print_plan <- function(x) {
+  if (x$cluster_size > 1) {
+    cat("  In clusters of           ", format(x$cluster_size), ", which takes ",
+        fmt(x$design_effect, 2), " times as many questions\n", sep = "")
+  }
+  cat("  Spread of the difference ", fmt(x$sd_diff), " (", x$sd_source, ")\n", sep = "")
+  cat("  Power                    ", format(100 * x$power), "%, at the ",
+      format(100 * x$alpha), "% level\n", sep = "")
 }

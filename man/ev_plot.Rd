@@ -2,49 +2,52 @@
 % Please edit documentation in R/report.R
 \name{ev_plot}
 \alias{ev_plot}
-\title{Plot Results with Error Bars}
+\title{Draw Results with their Margins of Error}
 \usage{
-ev_plot(x, ..., reference = NULL, xlab = NULL, main = NULL, col = "#1b365d")
+ev_plot(
+  x,
+  ...,
+  reference = NULL,
+  xlab = "Estimate",
+  main = NULL,
+  col = "#1f4e79"
+)
 }
 \arguments{
-\item{x}{An \code{evaluatellm} result, a list of them, or a data frame from
-\code{\link[=ev_table]{ev_table()}}.}
+\item{x}{A result, a list of them, a table from \code{\link[=ev_table]{ev_table()}}, or the result of
+\code{\link[=ev_multi]{ev_multi()}}.}
 
-\item{...}{Further results, or named graphical parameters passed to
-\code{\link[graphics:plot]{graphics::plot()}}, such as \code{xlim}.}
+\item{...}{More results, or settings for \code{\link[graphics:plot]{graphics::plot()}} such as \code{xlim}.}
 
-\item{reference}{Optional vertical reference line, for example \code{0} for
-differences. Default \code{NULL}, which draws none.}
+\item{reference}{Where to draw a dashed line, such as \code{0} for differences.}
 
-\item{xlab, main}{Axis and title labels.}
+\item{xlab, main}{Axis label and title.}
 
-\item{col}{Colour for points and intervals.}
+\item{col}{Colour of the dots and lines.}
 }
 \value{
-The plotted data frame, invisibly.
+The data frame that was drawn, invisibly.
 }
 \description{
-Draws the results as a horizontal interval plot, the format this package
-exists to make routine. Accepts the same input as \code{\link[=ev_table]{ev_table()}}, and also
-plots \code{\link[=ev_rank]{ev_rank()}}, \code{\link[=ev_elo]{ev_elo()}} and \code{\link[=ev_multi]{ev_multi()}} objects directly.
+A dot for each estimate and a line for its interval.
 }
 \examples{
+# Simulated: five tasks
 set.seed(15)
 runs <- lapply(1:5, function(i) {
   d <- data.frame(
     q = rep(1:200, 2),
     m = rep(c("new", "old"), each = 200),
-    correct = rbinom(400, 1, rep(c(0.72, 0.68), each = 200))
+    correct = rbinom(400, 1, rep(c(0.74, 0.66), each = 200))
   )
-  ev_paired(as_eval(d, score = correct, item = q, model = m),
-            model_a = "new", model_b = "old")
+  ev_paired(as_eval(d, score = correct, item = q, model = m), "new", "old")
 })
-names(runs) <- paste0("task ", 1:5)
-ev_plot(runs, reference = 0)
+names(runs) <- paste("task", 1:5)
+ev_plot(runs, reference = 0, xlab = "New less old")
 
 }
 \seealso{
-Other reporting:
+Other results:
 \code{\link[=ev_table]{ev_table()}}
 }
-\concept{reporting}
+\concept{results}

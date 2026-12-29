@@ -2,61 +2,65 @@
 % Please edit documentation in R/score.R
 \name{ev_score}
 \alias{ev_score}
-\title{Evaluation Score with a Standard Error}
+\title{A Model's Score, with its Margin of Error}
 \usage{
 ev_score(data, model = NULL, level = 0.95, cluster = TRUE, ...)
 }
 \arguments{
-\item{data}{An \code{evaluatellm_eval} object from \code{\link[=as_eval]{as_eval()}}, a data frame, or a
-bare numeric or logical vector of scores.}
+\item{data}{The result of \code{\link[=as_eval]{as_eval()}}, or a vector of scores, or a data frame
+with its columns named in \code{...}.}
 
-\item{model}{Which model to score. Optional when the data holds only one.}
+\item{model}{Which model. Not needed when there is only one.}
 
-\item{level}{Confidence level. Default \code{0.95}.}
+\item{level}{Confidence level.}
 
-\item{cluster}{Logical. Use cluster-robust standard errors when a cluster
-column is present. Default \code{TRUE}. Set to \code{FALSE} to force the independent
-calculation, which is useful only for comparison.}
+\item{cluster}{\code{TRUE} or \code{FALSE}: allow for clusters when the data have them?
+\code{FALSE} is only useful to see what difference they make.}
 
-\item{...}{Passed to \code{\link[=as_eval]{as_eval()}} when \code{data} is a plain data frame, to name
-its columns: \verb{score = }, \verb{item = } and so on. An argument listed above keeps
-its own meaning, so where \code{model} or \code{cluster} is one of them, use
-\code{\link[=as_eval]{as_eval()}} first to name that column.}
+\item{...}{Columns of a plain data frame, passed to \code{\link[=as_eval]{as_eval()}}, such as
+\verb{score = correct, item = q}. An argument listed above keeps its own meaning,
+so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{as_eval()}} first.}
 }
 \value{
-An \code{evaluatellm_score} object with elements \code{estimate}, \code{se}, \code{conf_low},
-\code{conf_high}, \code{n_items}, \code{n_responses}, \code{df}, \code{level}, \code{clustered}, and,
-when clustered, \code{n_clusters} and \code{design_effect}.
+An \code{evaluatellm_score} object: a list with \code{estimate}, \code{se}, \code{conf_low},
+\code{conf_high}, \code{n_items}, \code{n_responses}, \code{n_clusters}, \code{design_effect}, \code{df},
+\code{level}, \code{clustered} and \code{model}. \code{n_clusters} and \code{design_effect} are \code{NA}
+without clusters.
 }
 \description{
-Reports the mean score of a model together with the standard error and
-confidence interval implied by treating the questions as a sample. Few
+Gives a model's mean score, its standard error and a confidence interval. Few
 benchmarks report one: in a review of 445, Bean et al. (2025) found that 16\%
 used uncertainty estimates or statistical tests to compare results.
 }
 \details{
-The standard error follows the central limit theorem applied to the item
-means: \code{sd(score) / sqrt(n)}, where \code{n} counts items, not responses. When
-\code{cluster} is present in the data the calculation switches to a
-cluster-robust standard error, since questions sharing a passage or a source
-document are not independent draws. See \code{\link[=ev_cluster]{ev_cluster()}} for the detail.
+The standard error is \code{sd(score) / sqrt(n)}, where \code{n} counts questions, not
+responses (Miller 2024, equation 1). If the data have a cluster column, it
+allows for the clusters instead: see \code{\link[=ev_cluster]{ev_cluster()}}.
 
-Confidence intervals use the t distribution with \code{n - 1} degrees of freedom,
-or \code{G - 1} when clustered, which is slightly wider than the normal interval
-used in Miller (2024) and better behaved on the short evaluations that
-appear in practice.
+Miller's interval is the mean plus or minus 1.96 standard errors. This one uses
+the t distribution, which is slightly wider and does better with few questions.
+It is the interval that \code{\link[stats:t.test]{stats::t.test()}} gives.
 }
+\section{How far to trust the interval}{
+
+\strong{Pass rates near 0 or 1.} The interval is too narrow. With 100 questions,
+the 95\% interval holds the truth 93\% of the time when the true rate is 0.90,
+88\% at 0.95 and 63\% at 0.99. With 500 it is 94\%, 93\% and 87\%. For a single
+pass rate near the ends, use
+\code{prop.test(sum(x), length(x), correct = FALSE)$conf.int}.
+
+\strong{Clusters.} See \code{\link[=ev_cluster]{ev_cluster()}}.
+}
+
 \examples{
+# Simulated: 400 questions, about 72\% answered correctly
 set.seed(1)
-# 400 questions, 72 per cent correct
 ev_score(rbinom(400, 1, 0.72))
 
-# The same accuracy, but questions come in groups of 8 per passage
-d <- data.frame(
-  q       = 1:400,
-  passage = rep(1:50, each = 8),
-  correct = rbinom(400, 1, 0.72)
-)
+# The same, but with 8 questions about each of 50 passages
+passage <- rep(1:50, each = 8)
+d <- data.frame(q = 1:400, passage = passage,
+                correct = rbinom(400, 1, plogis(1.2 + rnorm(50)[passage])))
 ev_score(as_eval(d, score = correct, item = q, cluster = passage))
 
 }
@@ -68,10 +72,10 @@ Bean, A. M. et al. (2025). Measuring what Matters: Construct Validity in Large
 Language Model Benchmarks. \doi{10.48550/arXiv.2511.04703}
 }
 \seealso{
-Other single model:
-\code{\link[=ev_bootstrap]{ev_bootstrap()}},
+Other scores:
+\code{\link[=as_eval]{as_eval()}},
 \code{\link[=ev_cluster]{ev_cluster()}},
 \code{\link[=ev_icc]{ev_icc()}},
-\code{\link[=ev_resample]{ev_resample()}}
+\code{\link[=ev_variance_reduction]{ev_variance_reduction()}}
 }
-\concept{single model}
+\concept{scores}
