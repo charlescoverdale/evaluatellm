@@ -250,7 +250,8 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   })
 
   out <- list(
-    n_items       = ceiling(k * cl$size),
+    # 27 clusters of 7 / 3 questions are 63, but 27 * (7 / 3) is a hair above
+    n_items       = ceiling(k * cl$size - 1e-6),
     n_clusters    = if (cl$size > 1) k else NA_integer_,
     df            = k - 1,
     delta         = delta,
@@ -347,7 +348,10 @@ print.evaluatellm_mde <- function(x, ...) {
 
 print_plan <- function(x) {
   if (x$cluster_size > 1) {
-    cat("  Clusters                 ", ceiling(x$n_items / x$cluster_size), " of ",
+    # The smallest number of clusters that holds the questions, when the average size
+    # need not be whole: 83 clusters of 7.175 hold 596
+    k <- x$n_clusters %||% (floor((x$n_items - 1) / x$cluster_size + 1e-6) + 1)
+    cat("  Clusters                 ", k, " of ",
         format(round(x$cluster_size, 1)), if (x$design_effect > 1) {
           paste0(", which takes ", fmt(x$design_effect, 2), " times as many questions")
         }, "\n", sep = "")

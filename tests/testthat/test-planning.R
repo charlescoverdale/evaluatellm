@@ -43,6 +43,25 @@ test_that("a pilot plans for clusters of another size than its own", {
   expect_identical(ev_power(0.3, pilot = pilot), ev_power(0.3, pilot = pilot, cluster_size = 2))
 })
 
+test_that("the printed number of clusters is the one in the result", {
+  printed <- function(x) {
+    line <- grep("Clusters", capture.output(print(x)), value = TRUE)
+    as.numeric(sub("^ *Clusters +([0-9]+) of .*", "\\1", line))
+  }
+  # Average sizes that are not whole, as pilots with uneven clusters have
+  for (size in c(7.175, 7 / 3, 2.6, 8)) {
+    for (delta in c(0.05, 0.08, 0.13, 0.2, 0.37)) {
+      p <- ev_power(delta, sd_diff = 1, icc = 0.1, cluster_size = size)
+      expect_equal(printed(p), p$n_clusters)
+      expect_lt(p$n_items - p$n_clusters * size, 1 - 1e-6)
+      m <- ev_mde(p$n_items, sd_diff = 1, icc = 0.1, cluster_size = size)
+      expect_equal(printed(m), p$n_clusters)
+    }
+  }
+  # 62 clusters of 8 and one of 4
+  expect_equal(printed(ev_mde(500, sd_diff = 1, icc = 0.1, cluster_size = 8)), 63)
+})
+
 test_that("uneven clusters in the pilot count in the plan", {
   grouped <- ev_paired(as_eval(uneven, score = s, item = q, model = m, cluster = cl))
   expect_equal(grouped$cluster_sizes, c(1, 2, 3, 4, 6))
