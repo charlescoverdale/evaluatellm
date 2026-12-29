@@ -75,7 +75,20 @@ test_that("ev_judge_power() gives the smallest number that will do", {
   pilot <- ev_judge_debias(j, c(0, 1, 1, 0, 0, 0, 1, 0, 1, 0, rep(NA, 190)))
   p <- ev_judge_power(5000, pilot = pilot, target_mde = 0.1)
   expect_equal(p[c("correlation", "sd_gold", "sd_judge")], pilot[c("correlation", "sd_gold", "sd_judge")])
-  expect_equal(p$target_se, 0.1 / (qnorm(0.975) + qnorm(0.8)))
+})
+
+test_that("ev_judge_power(target_mde = ) plans for the t test that ev_judge_debias() makes", {
+  se <- function(n, r) sqrt((1 - r^2 * (5000 - n) / 5000) / n)
+  power <- function(n, r, gap) pt(qt(0.975, n - 2), n - 2, gap / se(n, r), lower.tail = FALSE)
+  for (a in list(c(0.8, 0.8), c(0.8, 0.4), c(0.5, 0.5))) {
+    p <- ev_judge_power(5000, a[1], target_mde = a[2], sd_gold = 1)
+    expect_true(power(p$n_labels, a[1], a[2]) >= 0.8 && power(p$n_labels - 1, a[1], a[2]) < 0.8)
+    expect_gte(p$target_se, p$achieved_se)
+    plain <- power.t.test(delta = a[2], sd = 1, power = 0.8, type = "one.sample")$n
+    expect_equal(p$n_labels_without_judge, ceiling(plain))
+  }
+  expect_warning(ev_judge_power(100, 0.5, target_mde = 0.02), "No number of labels")
+  expect_output(print(p), "To find a difference of 0.5")
 })
 
 test_that("ev_judge_power() checks what it is given", {

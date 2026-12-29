@@ -71,9 +71,11 @@ was 90 to 97\% from 20 labels up. As a rough guide, five disagreements give abou
 90\%, and ten give 93\%. The function warns when people disagreed with the judge on
 fewer than five labels.
 
-\strong{Pass rates near 0 or 1 need more labels.} At a true rate of 0.9, the
-interval held the truth 75\% of the time with 20 labels, 89\% with 50, 92\% with
-100 and 94\% with 200.
+\strong{Pass rates near 0 or 1 need more labels.} At a true rate of 0.9, with a judge
+that passes 90\% of right answers and 15\% of wrong ones, the interval held the truth
+75\% of the time with 20 labels, 89\% with 50, 92\% with 100 and 94\% with 200. A better
+judge makes few mistakes for people to see. With one that passes 95\% and 10\%, it was
+60\%, 84\%, 92\% and 94\%.
 
 \strong{Answers are taken as independent.} If they come in groups, such as several
 about one passage, the interval is too narrow. With 100 groups of 10 and 20

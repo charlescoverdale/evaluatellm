@@ -40,9 +40,11 @@
 #' 90%, and ten give 93%. The function warns when people disagreed with the judge on
 #' fewer than five labels.
 #'
-#' **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, the
-#' interval held the truth 75% of the time with 20 labels, 89% with 50, 92% with
-#' 100 and 94% with 200.
+#' **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, with a judge
+#' that passes 90% of right answers and 15% of wrong ones, the interval held the truth
+#' 75% of the time with 20 labels, 89% with 50, 92% with 100 and 94% with 200. A better
+#' judge makes few mistakes for people to see. With one that passes 95% and 10%, it was
+#' 60%, 84%, 92% and 94%.
 #'
 #' **Answers are taken as independent.** If they come in groups, such as several
 #' about one passage, the interval is too narrow. With 100 groups of 10 and 20
@@ -212,6 +214,13 @@ warn_not_random <- function(judge, lab) {
 #' `N` is large, a judge with a correlation of 0.8 saves up to 64% of the labels,
 #' and one with 0.4 up to 16%.
 #'
+#' With `target_mde`, it returns the smallest `n` at which the t test behind
+#' [ev_judge_debias()], on `n - 2` degrees of freedom, finds the difference with the
+#' `power` you ask for. In simulations asking for 80%, the power came out at 78 to 83%
+#' for scores on a scale, from 7 labels up. For pass or fail scores it was 76 to 86%
+#' with 27 labels and 78 to 84% with 70 to 100. The lower figures are for a true rate
+#' above the value you compare it with.
+#'
 #' The formula leaves out the small cost of estimating `lambda`: about 1.5% of the
 #' standard error with 37 labels, and less with more. The advice in
 #' [ev_judge_debias()] matters more: have enough labels to see the judge make
@@ -232,9 +241,10 @@ warn_not_random <- function(judge, lab) {
 #'
 #' @return An `evaluatellm_judge_power` object: a list with `n_labels`,
 #'   `n_labels_without_judge`, `saving`, `achieved_se`, `best_possible_se` (with a
-#'   human label on every answer), `target_se`, `correlation`, `lambda`, `sd_gold`,
-#'   `sd_judge` and `n_total`. If no number of labels reaches the target,
-#'   `n_labels` is `NA` and a warning says so.
+#'   human label on every answer), `target_se`, `target_mde`, `correlation`, `lambda`,
+#'   `sd_gold`, `sd_judge` and `n_total`. With `target_mde`, `target_se` is the
+#'   standard error that finds it with this many labels. If no number of labels
+#'   reaches the target, `n_labels` is `NA` and a warning says so.
 #'
 #' @references
 #' Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
@@ -270,36 +280,36 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
   if (is.null(target_se) == is.null(target_mde)) {
     cli_abort("Give one of {.arg target_se} and {.arg target_mde}, and not both.")
   }
-  if (is.null(target_se)) {
-    validate_positive(target_mde, "target_mde")
-    target_se <- target_mde / (stats::qnorm(1 - alpha / 2) + stats::qnorm(power))
-  }
-  validate_positive(target_se, "target_se")
+  if (!is.null(target_se)) validate_positive(target_se, "target_se")
+  if (!is.null(target_mde)) validate_positive(target_mde, "target_mde")
   validate_positive(sd_gold, "sd_gold")
   sd_judge <- validate_positive(sd_judge %||% sd_gold, "sd_judge")
-  if (target_se >= sd_gold) {
+  # The standard error that will do. For a difference to be found, it depends on the
+  # degrees of freedom of the t test in ev_judge_debias().
+  wanted <- function(df) target_se %||% (target_mde / needed_ncp(power, alpha, df))
+  if (wanted(Inf) >= sd_gold) {
     cli_abort(c(
-      "A standard error of {signif(target_se, 3)} is no smaller than the spread of single scores, {signif(sd_gold, 3)}.",
+      "A standard error of {signif(wanted(Inf), 3)} is no smaller than the spread of single scores, {signif(sd_gold, 3)}.",
       i = "Write one percentage point as {.code 0.01}."
     ))
   }
 
-  # The variance falls as n rises, so the smallest n has a closed form
   vy <- sd_gold^2
   r2 <- correlation^2
   se_at <- function(n) sqrt(vy / n * (1 - r2 * (n_total - n) / n_total))
+  # Labels less two, as lambda is estimated. With a label on every answer the judge is
+  # not used, and it is less one.
+  df_at <- function(n) if (n < n_total) n - 2 else n - 1
   best <- se_at(n_total)
-  if (target_se < best * (1 - 1e-12)) {
+  n_lab <- smallest_whole(function(n) se_at(n) <= wanted(df_at(n)) * (1 + 1e-9), 3, n_total)
+  goal <- wanted(df_at(if (is.na(n_lab)) n_total else n_lab))
+  if (is.na(n_lab)) {
     cli_warn(c(
-      "No number of labels gives a standard error of {signif(target_se, 3)} with {n_total} answers.",
+      "No number of labels gives a standard error of {signif(goal, 3)} with {n_total} answers.",
       i = "The best possible is {signif(best, 3)}, with a human label on every one."
     ))
-    n_lab <- NA_integer_
-  } else {
-    n_lab <- ceiling(vy * (1 - r2) / (target_se^2 - vy * r2 / n_total) - 1e-9)
-    n_lab <- min(max(3, n_lab), n_total)
   }
-  n_plain <- max(3, ceiling(vy / target_se^2 - 1e-9))
+  n_plain <- smallest_whole(function(n) sd_gold / sqrt(n) <= wanted(n - 1) * (1 + 1e-9), 3)
 
   new_ev_result(list(
     n_labels               = n_lab,
@@ -307,7 +317,8 @@ ev_judge_power <- function(n_total, correlation = NULL, target_se = NULL,
     saving                 = 1 - n_lab / n_plain,
     achieved_se            = if (is.na(n_lab)) best else se_at(n_lab),
     best_possible_se       = best,
-    target_se              = target_se,
+    target_se              = goal,
+    target_mde             = target_mde %||% NA_real_,
     correlation            = correlation,
     lambda                 = correlation * sd_gold / sd_judge * (n_total - n_lab) / n_total,
     sd_gold                = sd_gold,
@@ -347,7 +358,8 @@ print.evaluatellm_judge_power <- function(x, ...) {
   }
   cat("  With the judge     ", x$n_labels, "\n", sep = "")
   cat("  Without it         ", x$n_labels_without_judge, "\n", sep = "")
-  cat("\n  For a standard error of ", fmt(x$target_se), ", with ",
+  cat("\n  ", if (is.na(x$target_mde)) paste("For a standard error of", fmt(x$target_se)) else
+        paste("To find a difference of", fmt(x$target_mde)), ", with ",
       format(x$n_total, big.mark = ",", scientific = FALSE),
       " answers and a correlation of ", fmt(x$correlation, 2), "\n\n", sep = "")
   invisible(x)

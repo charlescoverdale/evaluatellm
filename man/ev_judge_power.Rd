@@ -40,9 +40,10 @@ standard deviations from. Values you give yourself come first.}
 \value{
 An \code{evaluatellm_judge_power} object: a list with \code{n_labels},
 \code{n_labels_without_judge}, \code{saving}, \code{achieved_se}, \code{best_possible_se} (with a
-human label on every answer), \code{target_se}, \code{correlation}, \code{lambda}, \code{sd_gold},
-\code{sd_judge} and \code{n_total}. If no number of labels reaches the target,
-\code{n_labels} is \code{NA} and a warning says so.
+human label on every answer), \code{target_se}, \code{target_mde}, \code{correlation}, \code{lambda},
+\code{sd_gold}, \code{sd_judge} and \code{n_total}. With \code{target_mde}, \code{target_se} is the
+standard error that finds it with this many labels. If no number of labels
+reaches the target, \code{n_labels} is \code{NA} and a warning says so.
 }
 \description{
 Human labels cost time and money. This says how many \code{\link[=ev_judge_debias]{ev_judge_debias()}} needs
@@ -56,6 +57,13 @@ PPI++ (Angelopoulos, Duchi and Zrnic 2026: example 6.1 in the version on arXiv,
 2311.01453). The function returns the smallest \code{n} that reaches the target. When
 \code{N} is large, a judge with a correlation of 0.8 saves up to 64\% of the labels,
 and one with 0.4 up to 16\%.
+
+With \code{target_mde}, it returns the smallest \code{n} at which the t test behind
+\code{\link[=ev_judge_debias]{ev_judge_debias()}}, on \code{n - 2} degrees of freedom, finds the difference with the
+\code{power} you ask for. In simulations asking for 80\%, the power came out at 78 to 83\%
+for scores on a scale, from 7 labels up. For pass or fail scores it was 76 to 86\%
+with 27 labels and 78 to 84\% with 70 to 100. The lower figures are for a true rate
+above the value you compare it with.
 
 The formula leaves out the small cost of estimating \code{lambda}: about 1.5\% of the
 standard error with 37 labels, and less with more. The advice in
