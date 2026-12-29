@@ -297,8 +297,10 @@ print.evaluatellm_mde <- function(x, ...) {
 
 print_plan <- function(x) {
   if (x$cluster_size > 1) {
-    cat("  In clusters of           ", format(x$cluster_size), ", which takes ",
-        fmt(x$design_effect, 2), " times as many questions\n", sep = "")
+    cat("  Clusters                 ", ceiling(x$n_items / x$cluster_size), " of ",
+        format(x$cluster_size), if (x$design_effect > 1) {
+          paste0(", which takes ", fmt(x$design_effect, 2), " times as many questions")
+        }, "\n", sep = "")
   }
   cat("  Spread of the difference ", fmt(x$sd_diff), " (", x$sd_source, ")\n", sep = "")
   cat("  Power                    ", format(100 * x$power), "%, at the ",

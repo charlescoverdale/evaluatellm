@@ -1,6 +1,6 @@
 # evaluatellm
 
-> Treats language model evaluations as statistical experiments and supplies the inference they require. Provides central limit theorem and cluster-robust standard errors for evaluation scores, paired and unpaired model comparisons, variance decomposition when several responses are drawn per question, control-variate variance reduction, multiplicity adjustment across benchmark suites, and power and minimum detectable effect calculations for planning evaluations, following Miller (2024) <doi:10.48550/arXiv.2411.00640>. For evaluations scored by a model judge, implements agreement statistics against a human gold standard and prediction-powered inference (Angelopoulos et al. 2023) <doi:10.1126/science.adi6000> with the power-tuned estimator of Angelopoulos, Duchi and Zrnic (2026) <doi:10.1214/26-AOAS2215>, so a small set of human labels debiases a large set of judge scores. Leaderboards are supported through bootstrap rank intervals and Bradley-Terry ratings (Bradley and Terry 1952) <doi:10.2307/2334029>. Accepts scores from any evaluation harness. Install with `install.packages("evaluatellm")`.
+> Works out standard errors, confidence intervals and sample sizes for evaluations of language models, from scores that any tool has produced. Scores, paired and unpaired comparisons of two models, repeated responses and sample sizes follow Miller (2024) <doi:10.48550/arXiv.2411.00640>. Questions that come in groups are allowed for with clustered standard errors, corrected for few or uneven groups (Pustejovsky and Tipton 2018) <doi:10.1080/07350015.2016.1247004>. Scores given by a model judge are corrected with a small set of human labels by prediction-powered inference (Angelopoulos and others 2023) <doi:10.1126/science.adi6000>, tuned as in Angelopoulos, Duchi and Zrnic (2026) <doi:10.1214/26-AOAS2215>. Also adjusts for testing many tasks, and for how hard a sample of questions is when a reference model's score on the full benchmark is known. Install with `install.packages("evaluatellm")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/evaluatellm/main/llms-full.txt
 
@@ -8,29 +8,25 @@ Version: 0.1.1.9000. License: MIT.
 
 ## Functions
 
-- [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.html): Build an Evaluation Object
-- [`ev_bootstrap()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_bootstrap.html): Bootstrap for an Arbitrary Statistic
-- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.html): Cluster-Robust Standard Error for an Evaluation
-- [`ev_elo()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_elo.html): Bradley-Terry Ratings from Pairwise Preferences
-- [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.html): Intra-Cluster Correlation
-- [`ev_judge_agreement()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_agreement.html): Agreement Between a Model Judge and a Human Gold Standard
-- [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.html): Debias a Model Judge with a Small Human Sample
-- [`ev_judge_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.html): How Many Human Labels a Debiased Evaluation Needs
-- [`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.html): Smallest Difference an Evaluation Can Detect
-- [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.html): Multiplicity Adjustment Across a Benchmark Suite
-- [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.html): Paired Comparison of Two Models
-- [`ev_plot()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_plot.html): Plot Results with Error Bars
-- [`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.html): Number of Questions Needed to Detect a Difference
-- [`ev_rank()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_rank.html): Bootstrap Rank Intervals for a Leaderboard
-- [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.html): Variance Decomposition for Repeated Sampling
-- [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.html): Evaluation Score with a Standard Error
-- [`ev_table()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_table.html): Collect Results into a Table
-- [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.html): Unpaired Comparison of Two Models
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.html): Variance Reduction with a Reference Model
+- [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.html): Name the Columns of an Evaluation
+- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.html): How Much Clusters Widen the Margin of Error
+- [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.html): How Alike Questions in One Cluster Are
+- [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.html): Correct a Model Judge with a Few Human Labels
+- [`ev_judge_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.html): How Many Human Labels Are Needed?
+- [`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.html): What Is the Smallest Difference an Evaluation Can Find?
+- [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.html): Many Tasks at Once
+- [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.html): Is One Model Better, on the Same Questions?
+- [`ev_plot()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_plot.html): Draw Results with their Margins of Error
+- [`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.html): How Many Questions Are Needed?
+- [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.html): Would Asking Each Question More Often Help?
+- [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.html): A Model's Score, with its Margin of Error
+- [`ev_table()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_table.html): Put Results in a Table
+- [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.html): Is One Model Better, on Different Questions?
+- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.html): A Sharper Score, with Help from a Model Whose Score Is Known
 
 ## Guides
 
-- [Getting started with evaluatellm](https://charlescoverdale.github.io/evaluatellm/articles/evaluatellm.html)
+- [An evaluation from start to finish](https://charlescoverdale.github.io/evaluatellm/articles/evaluatellm.html)
 
 ## Documentation
 

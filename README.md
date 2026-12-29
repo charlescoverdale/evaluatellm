@@ -1,5 +1,5 @@
 
-<!-- README.md is built from README.Rmd. Edit that file. -->
+<!-- README.md is made from README.Rmd. Edit README.Rmd. -->
 
 # evaluatellm
 
@@ -14,263 +14,379 @@ downloads](https://cranlogs.r-pkg.org/badges/evaluatellm)](https://CRAN.R-projec
 MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Standard errors, comparisons and sample sizes for language model
-evaluations.
+Margins of error, model comparisons and sample sizes for evaluations of
+language models.
 
-An evaluation is an experiment, and its score has a standard error. Few
-benchmarks report one: in a review of 445, [Bean et al.
-(2025)](https://doi.org/10.48550/arXiv.2511.04703) found that 16 per
-cent used uncertainty estimates or statistical tests to compare results.
-`evaluatellm` works them out. It runs no evaluations and calls no APIs.
-You give it scores from any harness, and it gives you the statistics.
+## 75.6 beats 72.0. Or does it?
+
+A new language model answers 500 test questions and gets 75.6 per cent
+right. The old one got 72.0. Is the new one better?
+
+You can’t tell from the scores alone. Another 500 questions, just as
+fair, would have given two other scores. So the gap has a margin of
+error: here it runs from -1.4 to +8.6 points. (The scores are simulated.
+More on that below.) An opinion poll would print its margin. Evaluations
+rarely do: [Bean and others
+(2025)](https://doi.org/10.48550/arXiv.2511.04703) reviewed 445
+benchmarks and found that 16 per cent used uncertainty estimates or
+statistical tests to compare results.
+
+Getting the margin right takes some care:
+
+- **Both models saw the same questions.** That makes the comparison
+  sharper, if you use it
+- **Questions come in groups.** Eight questions about one passage are
+  not eight separate pieces of evidence
+- **Models answer differently each time.** Asking again tells you about
+  luck, not about harder or easier questions
+- **Another model often does the marking.** It has its own habits, and
+  marking more answers doesn’t remove them
+- **Try enough tests and you will win some.** With twelve tasks and no
+  real difference, the chance of at least one false win is 46 per cent
+
+`evaluatellm` deals with each of these. It runs no models and calls no
+service: bring the scores from any tool, and it does the statistics.
+
+## How is this different from what already exists?
+
+If each question has one score and the questions are unrelated, base R
+is enough, and gives the same answer as this package:
+
+``` r
+t.test(new, old, paired = TRUE)
+```
+
+`evaluatellm` is for when they are not. Name the columns once, and every
+function that follows allows for the groups and the repeated answers:
+
+``` r
+e <- as_eval(results, score = correct, item = question, model = model, cluster = passage)
+ev_paired(e, "new", "old")
+```
+
+Other tools cover parts of this, and some go further on their part:
+
+- [Inspect](https://inspect.aisi.org.uk/metrics.html) (Python) and
+  [vitals](https://CRAN.R-project.org/package=vitals) (R) run
+  evaluations. Inspect can also report a confidence interval for a
+  score, with groups if you ask
+- [clubSandwich](https://CRAN.R-project.org/package=clubSandwich)
+  handles groups in regressions of many kinds. For the averages and
+  differences here, the two packages agree
+- [ipd](https://CRAN.R-project.org/package=ipd) corrects predictions
+  with a few true labels, for medians and regressions too. For an
+  average with the same weight on the judge, the estimates agree
+- [judgeaudit](https://CRAN.R-project.org/package=judgeaudit) plans and
+  analyses a check of a model judge against people
 
 ## Installation
 
 ``` r
 install.packages("evaluatellm")
 
-# Development version
-# install.packages("pak")
-pak::pak("charlescoverdale/evaluatellm")
+# Or install the development version from GitHub
+# install.packages("devtools")
+devtools::install_github("charlescoverdale/evaluatellm")
 ```
 
-This page describes the development version. The version on CRAN has
-faults that
-[NEWS](https://github.com/charlescoverdale/evaluatellm/blob/main/NEWS.md)
-lists.
+This page describes the development version. **Some results differ from
+the version on CRAN**, which gives margins of error that are too small
+in several cases: the [change
+log](https://charlescoverdale.github.io/evaluatellm/news/) lists them.
 
-## Why it matters
+## Examples
 
-Reading comprehension evaluations ask several questions about each
-passage. Those questions are not independent draws, so the usual
-standard error is too small.
+Five questions you might ask with a table of results in front of you.
+All the figures are simulated, so that we know the right answer. They
+say nothing about any real model.
 
-We simulated 1,500 evaluations of 30 passages with 10 questions each,
-where passages differ in difficulty, and counted how often a 95 per cent
-interval held the true score:
+### 1. Is the new model better than the old one?
 
-| Method                             | Held the true score | Mean width |
-|------------------------------------|---------------------|------------|
-| `ev_score()` with a cluster column | **94.5%**           | 0.196      |
-| Ignoring the passages              | **72.1%**           | 0.107      |
-
-## Use
-
-Two models answer the same 400 questions, eight on each of 50 passages.
+Here are the 500 questions from the top of the page. `results` has a row
+for each answer: the question, the model, and 1 for right or 0 for
+wrong.
 
 ``` r
 library(evaluatellm)
+head(results, 3)
+#>   question model correct
+#> 1        1   new       1
+#> 2        2   new       1
+#> 3        3   new       1
 
+e <- as_eval(results, score = correct, item = question, model = model)
+gap <- ev_paired(e, "new", "old")
+gap
+#> 
+#> Same questions: new against old
+#> 
+#>   new          0.7560
+#>   old          0.7200
+#>   Difference   0.0360  95% CI [-0.0143, 0.0863] (p = 0.160)
+#> 
+#>   Std. error   0.0256
+#>   t = 1.41 on 499 degrees of freedom
+#>   Questions    500
+#>   Correlation  0.15
+#>   On different questions the standard error would be 0.0278
+```
+
+Not proven. The new model may be 9 points better or slightly worse. That
+is not the same as “no difference”: the test may just be too small,
+which is question 3.
+
+### 2. What if the questions come in groups?
+
+Reading tests ask several questions about each passage. If a passage is
+hard, all its questions are. Here are 50 passages with 8 questions each:
+
+``` r
 set.seed(3)
-passage_difficulty <- rnorm(50, 0, 1.3)
-results <- expand.grid(question = 1:400, model = c("new", "old"),
-                       stringsAsFactors = FALSE)
-results$passage <- (results$question - 1) %/% 8 + 1
-skill <- c(new = 0.95, old = 0.72)[results$model]
-results$correct <- rbinom(800, 1, plogis(skill - passage_difficulty[results$passage]))
+skill <- rep(rnorm(50, sd = 1.3), each = 8)
+reading <- data.frame(question = 1:400, passage = rep(1:50, each = 8),
+                      correct = rbinom(400, 1, plogis(0.9 + skill)))
 
-e <- as_eval(results, score = correct, item = question, model = model,
-             cluster = passage)
-ev_score(e, "new")
-#> 
-#> Evaluation score: new
-#> 
-#>   Estimate   0.6925
-#>   Std. error 0.0347
-#>   95% CI     [0.6228, 0.7622]
-#> 
-#>   Items      400
-#>   Clusters   50
-#>   Design eff 2.25 (SE is 1.50x the independent estimate)
-#>   Cluster-robust standard error, t on 49 df.
+r <- as_eval(reading, score = correct, item = question, cluster = passage)
+grouped <- ev_score(r)
+ignored <- ev_score(r, cluster = FALSE)
+ev_table(counted = grouped, ignored = ignored)[c("label", "estimate", "se", "conf_low", "conf_high")]
+#>     label estimate         se  conf_low conf_high
+#> 1 counted    0.645 0.03751870 0.5696033 0.7203967
+#> 2 ignored    0.645 0.02395563 0.5979050 0.6920950
 ```
 
-Comparing the two models uses the fact that they answered the same
-questions:
+The score is the same, but the true margin is 1.6 times as wide. We ran
+this 1,500 times to see how often a “95 per cent” interval held the
+right answer. Counting the passages, it was 94 per cent of the time.
+Ignoring them, 76.
+
+### 3. How many questions do I need?
+
+Ask before you run anything. With two models that each get about 70 per
+cent right, this is the smallest gap you have a good chance (80 per
+cent) of finding:
 
 ``` r
-gain <- ev_paired(e, model_a = "new", model_b = "old")
-gain
-#> 
-#> Paired comparison: new vs old
-#> 
-#>   new  0.6925
-#>   old  0.6225
-#> 
-#>   Difference   0.0700  [0.0162, 0.1238] (p = 0.012)
-#>   Std. error   0.0268  (cluster-robust, 50 clusters)
-#>   t = 2.615 on 49 df
-#> 
-#>   Items        400
-#>   Correlation  0.286
-#>   Pairing cut the variance by 3.9x versus an unpaired comparison
-#>   (unpaired SE would be 0.0531).
+n <- c(seq(100, 1000, 50), seq(1100, 5000, 100))
+smallest <- function(n, ...) {
+  100 * ev_mde(n, p_a = 0.72, p_b = 0.70, correlation = 0.5, ...)$mde
+}
+single <- sapply(n, smallest)
+groups <- sapply(n, smallest, icc = 0.1, cluster_size = 8)
+
+par(mar = c(4, 4, 2.5, 1.5), las = 1, bty = "l")
+plot(n, groups, type = "l", lwd = 2.5, col = "#c0562f", xlim = c(0, 5000), ylim = c(0, 20),
+     xaxs = "i", yaxs = "i", xaxt = "n", xlab = "Questions", ylab = "Percentage points")
+axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ","))
+lines(n, single, lwd = 2.5, col = "#1f4e79")
+abline(h = 2, lty = 2, col = "grey50")
+text(4950, 1.2, "A gap of 2 points", adj = 1, col = "grey40")
+title("The smallest gap you can expect to find", adj = 0, font.main = 1)
+legend("topright", c("In groups of 8", "Separate questions"), lwd = 2.5,
+       col = c("#c0562f", "#1f4e79"), bty = "n")
 ```
 
-Because questions share passages, the standard error of the score is
-1.50 times what it would otherwise be. The interval for the difference
-is above zero, so on questions like these the new model does better. How
-much better is much less clear.
-
-## Before you run an evaluation
+<img src="man/figures/README-size-1.png" alt="Line chart of the smallest gap that can be found, in percentage points, against the number of questions, for separate questions and for groups of eight"  />
 
 ``` r
-mde <- ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.5,
-              icc = 0.05, cluster_size = 8)
-mde
+ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.5)
 #> 
-#> Minimum detectable effect
+#> Questions needed: 4,042
 #> 
-#>   MDE            0.0671
-#> 
-#>   Questions      500 (effective 370)
-#>   SD of diff     0.4537 (binary scores)
-#>   Power          80%
-#>   Alpha          0.05 two-sided
-#>   Test           paired t on 62 df
-#>   Design effect  1.35
-#> 
-#>   A true difference below 0.0671 will usually be missed.
+#>   Spread of the difference 0.4537 (binary scores)
+#>   Power                    80%, at the 5% level
+#>   To find a difference of  0.0200
 ```
 
-Five hundred questions like these cannot detect a gain of two points. If
-the two models come out level, that says little about them. `ev_power()`
-gives the number of questions that would be enough. The correlation and
-`icc` here are guesses: take both from a pilot with `ev_paired()` and
-`ev_icc()`.
+With 500 questions you can expect to find a gap of 6 points, not 2. For
+2 points you need about 4,000. The answer depends on how alike the two
+models’ scores are (`correlation`), so take that from a small trial run
+if you can: `ev_power(pilot = )` does it for you.
 
-## Model judges
+### 4. What if another model did the marking?
 
-A judge with a bias keeps it however many items it grades. Measure the
-bias, then correct it with a random sample of human labels:
+Marking by machine is cheap. But suppose the judge is generous, and
+passes 3 in 10 wrong answers. Ask people to mark a random 250 of the
+5,000 answers too:
 
 ``` r
 set.seed(11)
 truth <- rbinom(5000, 1, 0.62)
-# A generous judge: it passes 30% of wrong answers and fails 5% of right ones
 judge <- rbinom(5000, 1, ifelse(truth == 1, 0.95, 0.30))
 
-human <- rep(NA, 5000)                           # people label 250 at random
-labelled <- sample(5000, 250)
-human[labelled] <- truth[labelled]
+human <- rep(NA, 5000)
+marked <- sample(5000, 250)
+human[marked] <- truth[marked]
 
 fixed <- ev_judge_debias(judge, human)
 fixed
 #> 
-#> Prediction-powered evaluation score
+#> Judge corrected with human labels
 #> 
-#>   Estimate     0.6288  [0.5844, 0.6731]
-#>   Std. error   0.0225  (t on 248 df)
+#>   Corrected     0.6288  95% CI [0.5844, 0.6731]
+#>   Judge alone   0.7022
+#>   Humans alone  0.6360
+#>   Std. error    0.0225  (humans alone: 0.0305)
 #> 
-#>   For comparison:
-#>     humans only    0.6360  (SE 0.0305)
-#>     judge only     0.7022  (biased by 0.0760)
-#> 
-#>   Items        5000 judged, 250 human-labelled
-#>   Lambda       0.700 (tuned)
-#>   Correlation  0.694
-#> 
-#>   Your 250 human labels carry the precision of 459.
+#>   5000 answers, 250 with a human label
+#>   On those, the judge scored 0.0760 above people on average.
+#>   Weight on the judge (lambda) 0.70
+#>   This is as precise as 459 human labels alone.
 ```
 
-People would have given these 5,000 answers a pass rate of 0.617.
+The right answer is 0.6166. The judge alone is well above it, however
+many answers it marks. Together, the judge and the 250 human marks land
+close to it, with a smaller margin than the human marks alone.
+`ev_judge_power()` says how many human marks to pay for.
 
-`ev_judge_agreement()` compares judge and human labels directly, and
-`ev_judge_power()` says how many human labels to buy.
+### 5. I tried ten tasks. Which wins are real?
+
+``` r
+set.seed(8)
+gain <- c(0.9, rep(0, 9))     # only task A has a true gain
+tasks <- lapply(gain, function(g) {
+  hard <- rnorm(300)
+  d <- data.frame(question = rep(1:300, 2), model = rep(c("new", "old"), each = 300),
+                  correct = rbinom(600, 1, plogis(rep(c(0.8 + g, 0.8), each = 300) - rep(hard, 2))))
+  ev_paired(as_eval(d, score = correct, item = question, model = model), "new", "old")
+})
+names(tasks) <- paste("Task", LETTERS[1:10])
+
+all <- ev_multi(tasks)
+ev_plot(all, reference = 0, xlab = "Share right, new less old", main = "Ten tasks, one real gain")
+```
+
+<img src="man/figures/README-tasks-1.png" alt="Dot chart of the difference between two models on ten tasks, with 95 per cent margins of error"  />
+
+``` r
+all$tasks[all$tasks$p_value < 0.05, c("task", "estimate", "p_value", "p_adjusted")]
+#>     task  estimate      p_value  p_adjusted
+#> 1 Task A 0.1166667 0.0004483975 0.004483975
+#> 6 Task F 0.0700000 0.0480386563 0.432347907
+```
+
+Taken one at a time, two tasks look like real differences. Adjusted for
+having tried ten, only task A does, and that is the one we gave a true
+gain.
 
 ## Functions
 
-|  |  |
+### Start here
+
+| Function | Description |
 |----|----|
-| `as_eval()` | Name the columns that hold scores, questions, models and clusters |
-| `ev_score()` | Mean score with a standard error and interval |
-| `ev_cluster()`, `ev_icc()` | Effect of clustering, and the correlation within clusters |
-| `ev_resample()` | Split differences between questions from noise between responses |
-| `ev_bootstrap()` | Intervals for statistics that are not means |
-| `ev_paired()`, `ev_unpaired()` | Compare two models |
-| `ev_variance_reduction()` | Use a reference model whose true score is known |
-| `ev_multi()` | Adjust for testing many tasks, and pool them |
-| `ev_power()`, `ev_mde()` | Size an evaluation, or find what it can detect |
-| `ev_judge_agreement()`, `ev_judge_debias()`, `ev_judge_power()` | Check and correct a model judge |
-| `ev_rank()`, `ev_elo()` | Leaderboards with intervals, and Bradley-Terry ratings |
-| `ev_table()`, `ev_plot()` | Collect and draw results |
+| `as_eval()` | Say which columns hold the scores, questions, models, groups and repeated answers |
 
-## How it is tested
+### One model
 
-- `ev_score()`, `ev_paired()` and `ev_unpaired()` give the same answers
-  as `t.test()`, and `ev_power()` and `ev_mde()` the same as
-  `power.t.test()`, when nothing is clustered.
-- `ev_cluster()` gives the same answer as
-  `sandwich::vcovCL(type = "HC0", cadjust = TRUE)`.
-- `ev_variance_reduction()` gives the interval of a regression
-  prediction from `lm()`.
-- The standard error of kappa (Fleiss, Cohen and Everitt 1969) is
-  checked against a bootstrap, and `ev_judge_debias()` by simulation.
+| Function | Description |
+|----|----|
+| `ev_score()` | A score with its margin of error |
+| `ev_cluster()` | The same, with how much the groups matter |
+| `ev_icc()` | How alike the questions in a group are |
+| `ev_resample()` | How much of the spread is luck in the answers, and what more answers would buy |
+| `ev_variance_reduction()` | A sharper score, using a model whose score on the full benchmark is known |
 
-## Limits
+### Two models or more
 
-**Pass rates near 0 and 1.** Standard errors and intervals follow Miller
-(2024) in using the central limit theorem, which fails near the ends of
-the scale. A 95 per cent interval for a pass rate of 0.95 on 100
-questions holds the truth 87.7 per cent of the time, and for 0.99 on 500
-questions 87.1 per cent. A Wilson interval holds it 96.6 and 96.2 per
-cent. Near the ends, use
-`prop.test(sum(x), length(x), correct = FALSE)$conf.int`.
+| Function | Description |
+|----|----|
+| `ev_paired()` | Compare two models on the same questions |
+| `ev_unpaired()` | Compare two models on different questions |
+| `ev_multi()` | Many tasks at once: adjust for the number of tests, and average |
 
-**Few or uneven clusters.** Precision depends on the number of clusters,
-not of questions. In simulations with clusters of very different sizes,
-95 per cent intervals covered about 88 per cent with 5 to 12 clusters,
-90 with 20 and 93 with 40. Below about 40 clusters, check against
-[clubSandwich](https://CRAN.R-project.org/package=clubSandwich).
-`ev_unpaired()`, `ev_resample()` and `ev_variance_reduction()` ignore
-the cluster column and warn when there is one. `ev_judge_debias()`
-assumes independent items.
+### Planning
 
-**Close rankings.** Rank intervals from `ev_rank()` are not valid
-confidence sets when models are nearly tied, and `p_best` favours
-whichever model leads in the sample. Test the pair with `ev_paired()`
-before saying that one beats another.
+| Function     | Description                             |
+|--------------|-----------------------------------------|
+| `ev_power()` | How many questions you need             |
+| `ev_mde()`   | The smallest gap you can expect to find |
 
-**Human labels must be random.** If people labelled the cases that
-looked hard, `ev_judge_debias()` gives a confident wrong answer, and it
-cannot tell.
+### Marking by a model
 
-## Scores from other tools
+| Function            | Description                                  |
+|---------------------|----------------------------------------------|
+| `ev_judge_debias()` | Correct a model judge with a few human marks |
+| `ev_judge_power()`  | How many human marks you need                |
 
-[vitals](https://vitals.tidyverse.org/) runs evaluations in R. Its
-scorers return an ordered factor (`I`, `P` and `C` for incorrect,
-partial and correct), so turn it into numbers first:
+### Tables and charts
 
-``` r
-s <- task$get_samples()
-s$correct <- c(I = 0, P = 0.5, C = 1)[as.character(s$score)]
-e <- as_eval(s, score = correct, item = id)   # add sample = epoch if epochs > 1
-```
+| Function     | Description                           |
+|--------------|---------------------------------------|
+| `ev_table()` | Results in a data frame               |
+| `ev_plot()`  | Results as dots with margins of error |
 
-Scores from Inspect, lm-evaluation-harness or your own pipeline work in
-the same way once they are numeric or logical.
+### Good to know
 
-## References
+- **Scores near 0 or 100 per cent.** The margin comes out too small.
+  With 100 questions and a true rate of 95 per cent, a 95 per cent
+  interval holds the truth 88 per cent of the time. For a single pass
+  rate use `prop.test(sum(x), length(x), correct = FALSE)$conf.int`
+- **What counts is the number of groups,** not of questions. Name them
+  with `cluster` in `as_eval()`, and every function but
+  `ev_judge_debias()` allows for them
+- **Question numbers that start again** in each group are an error.
+  Paste the group and the number together first
+- **Human marks must be a random sample.** If people marked the answers
+  that looked hard, the correction is wrong. And if they never catch the
+  judge in a mistake, you need more of them: you get a warning
+- **Margins are for new questions of the same kind.** They don’t tell
+  you whether the questions measure the right thing, or were in the
+  model’s training data
+- **How far to trust each interval** is in its help page, with figures
+  from simulations. The code for them is in
+  [data-raw](https://github.com/charlescoverdale/evaluatellm/tree/main/data-raw)
+- **Scores from vitals** are the letters C, P and I. Turn them into
+  numbers first: `c(I = 0, P = 0.5, C = 1)[as.character(x$score)]`
 
-Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and Zrnic,
-T. (2023). Prediction-powered inference. *Science*, 382(6671).
-<https://doi.org/10.1126/science.adi6000>
+## Academic references
 
-Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++: Efficient
-prediction-powered inference. *The Annals of Applied Statistics*, 20(3),
-2235-2252. <https://doi.org/10.1214/26-AOAS2215>
+- Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach
+  to Language Model Evaluations.
+  [doi:10.48550/arXiv.2411.00640](https://doi.org/10.48550/arXiv.2411.00640).
+  The place to start. Sets out standard errors, groups of questions,
+  paired comparisons and sample sizes for evaluations.
+- Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. and
+  Zrnic, T. (2023). Prediction-powered inference. *Science*, 382(6671),
+  669-674.
+  [doi:10.1126/science.adi6000](https://doi.org/10.1126/science.adi6000).
+  How to combine many machine predictions with a few true labels and
+  still get a valid interval.
+- Angelopoulos, A. N., Duchi, J. C. and Zrnic, T. (2026). PPI++:
+  Efficient prediction-powered inference. *The Annals of Applied
+  Statistics*, 20(3), 2235-2252.
+  [doi:10.1214/26-AOAS2215](https://doi.org/10.1214/26-AOAS2215). Sets
+  how much weight the predictions get, from the data.
+  `ev_judge_debias()` uses this.
+- Pustejovsky, J. E. and Tipton, E. (2018). Small-Sample Methods for
+  Cluster-Robust Variance Estimation and Hypothesis Testing in Fixed
+  Effects Models. *Journal of Business & Economic Statistics*, 36(4),
+  672-683.
+  [doi:10.1080/07350015.2016.1247004](https://doi.org/10.1080/07350015.2016.1247004).
+  Why few or uneven groups need a correction. This package uses it for
+  groups of questions.
 
-Bean, A. M. et al. (2025). Measuring what Matters: Construct Validity in
-Large Language Model Benchmarks.
-<https://doi.org/10.48550/arXiv.2511.04703>
+## Related packages
 
-Bradley, R. A. and Terry, M. E. (1952). Rank analysis of incomplete
-block designs: I. The method of paired comparisons. *Biometrika*,
-39(3/4), 324. <https://doi.org/10.2307/2334029>
+| Package | What it adds |
+|----|----|
+| [predictset](https://github.com/charlescoverdale/predictset) | Prediction intervals and sets for any model |
+| [vitals](https://CRAN.R-project.org/package=vitals) | Runs evaluations of language models from R |
+| [ipd](https://CRAN.R-project.org/package=ipd) | Corrects predictions with true labels, for more than averages |
+| [clubSandwich](https://CRAN.R-project.org/package=clubSandwich) | Standard errors with few groups, for regressions |
+| [BradleyTerry2](https://CRAN.R-project.org/package=BradleyTerry2) | Ratings from “which answer is better?” votes |
+| [csranks](https://CRAN.R-project.org/package=csranks) | Margins of error for places in a league table |
+| [irr](https://CRAN.R-project.org/package=irr) | Agreement between people, or between a judge and people |
 
-Fleiss, J. L., Cohen, J. and Everitt, B. S. (1969). Large sample
-standard errors of kappa and weighted kappa. *Psychological Bulletin*,
-72(5), 323-327. <https://doi.org/10.1037/h0028106>
+## Licence
 
-Miller, E. (2024). Adding error bars to evals: a statistical approach to
-language model evaluations. <https://doi.org/10.48550/arXiv.2411.00640>
+MIT. The package contains no data.
+
+Please report problems at [GitHub
+Issues](https://github.com/charlescoverdale/evaluatellm/issues).
+
+## Keywords
+
+language models, LLM evaluation, benchmarks, standard errors, confidence
+intervals, clustered data, paired comparison, statistical power, sample
+size, model judges, prediction-powered inference, multiple testing

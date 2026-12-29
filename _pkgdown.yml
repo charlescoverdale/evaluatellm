@@ -4,42 +4,35 @@ template:
   bootstrap: 5
 
 reference:
-  - title: "Core"
+  - title: "Start here"
     contents:
       - as_eval
 
-  - title: "Scoring a Single Model"
+  - title: "One model"
     contents:
       - ev_score
       - ev_cluster
       - ev_icc
       - ev_resample
-      - ev_bootstrap
+      - ev_variance_reduction
 
-  - title: "Comparing Models"
+  - title: "Two models or more"
     contents:
       - ev_paired
       - ev_unpaired
-      - ev_variance_reduction
       - ev_multi
 
-  - title: "Planning an Evaluation"
+  - title: "Planning"
     contents:
       - ev_power
       - ev_mde
 
-  - title: "Model Judges"
+  - title: "Marking by a model"
     contents:
-      - ev_judge_agreement
       - ev_judge_debias
       - ev_judge_power
 
-  - title: "Leaderboards"
-    contents:
-      - ev_rank
-      - ev_elo
-
-  - title: "Reporting"
+  - title: "Tables and charts"
     contents:
       - ev_table
       - ev_plot

@@ -26,9 +26,9 @@ test_that("the spread of the difference comes from one source", {
   expect_error(ev_power(0.1), "How much does the difference vary")
   expect_error(ev_power(0.1, sd_diff = 0.5, pilot = pilot), "only one")
   expect_error(ev_power(0.1, sd_diff = 0.5, correlation = 0.5), "only used with")
-  robust <- ev_paired(as_eval(uneven, score = s, item = q, model = m, cluster = cl))
-  expect_error(ev_power(0.1, pilot = robust, icc = 0.1, cluster_size = 4), "count them twice")
-  expect_equal(ev_power(0.1, pilot = robust, cluster_size = 4)$design_effect, 1)
+  grouped <- ev_paired(as_eval(uneven, score = s, item = q, model = m, cluster = cl))
+  expect_error(ev_power(0.1, pilot = grouped, icc = 0.1, cluster_size = 4), "count them twice")
+  expect_equal(ev_power(0.1, pilot = grouped, cluster_size = 4)$design_effect, 1)
   expect_error(ev_mde(100, pilot = quiet(ev_paired(pair(rep(1:0, each = 5))))), "same on every")
 })
 
