@@ -125,11 +125,9 @@ reason.
 
 * `ev_judge_debias()` no longer clips the tuned `lambda` to `[0, 1]`. PPI++
   allows any real value, and the estimator is unbiased for all of them.
-  Clipping threw away most of the gain from a judge that reports
-  probabilities or works on a compressed scale: in one such case the
-  unclipped standard error is 0.013 where the clipped one was 0.024. Results
-  change whenever the tuned value fell outside `[0, 1]`. `ev_judge_power()`
-  is unclipped to match.
+  Clipping threw away part of the gain from a judge that reports
+  probabilities or works on a compressed scale. Results change whenever the
+  tuned value fell outside `[0, 1]`. `ev_judge_power()` is unclipped to match.
 
 * `ev_judge_power()` now takes `sd_gold` and `sd_judge` from `pilot`, as its
   documentation always said. It previously took only the correlation and fell
