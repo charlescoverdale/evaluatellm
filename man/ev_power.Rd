@@ -13,8 +13,8 @@ ev_power(
   correlation = NULL,
   power = 0.8,
   alpha = 0.05,
-  icc = 0,
-  cluster_size = 1
+  icc = NULL,
+  cluster_size = NULL
 )
 }
 \arguments{
@@ -38,15 +38,17 @@ half the questions you need at 0.3, so take it from a pilot if you can.}
 \item{alpha}{Chance of finding one that is not there (two-sided).}
 
 \item{icc}{How alike the \emph{differences} are within a cluster. It can be much lower
-than for the scores themselves. Work it out from a pilot with
-\code{\link[=ev_icc]{ev_icc()}}, as in the examples.}
+than for the scores themselves. Leave it out when \code{pilot} has clusters. To work
+it out yourself, use \code{\link[=ev_icc]{ev_icc()}} as in the examples.}
 
-\item{cluster_size}{Questions in each cluster.}
+\item{cluster_size}{Questions in each cluster of the evaluation you plan. Left out,
+it is the average in \code{pilot} if that has clusters, and otherwise 1.}
 }
 \value{
 An \code{evaluatellm_power} object: a list with \code{n_items}, \code{n_clusters}
 (\code{NA} without clusters), \code{df}, \code{delta}, \code{sd_diff}, \code{sd_source}, \code{power},
-\code{alpha}, \code{design_effect}, \code{icc} and \code{cluster_size}.
+\code{alpha}, \code{design_effect} (how many times as many questions the clusters take),
+\code{icc} and \code{cluster_size}.
 }
 \description{
 Works out how many questions two models must both answer for a real difference of
@@ -57,18 +59,36 @@ It finds the smallest number at which the test in \code{\link[=ev_paired]{ev_pai
 ask for, as \code{\link[stats:power.t.test]{stats::power.t.test()}} does. Miller (2024, equation 9) uses the
 normal distribution, which asks for about two questions fewer at the 5\% level.
 If questions come in clusters, the number is multiplied by
-\code{1 + (cluster_size - 1) * icc}, and the degrees of freedom are the number of
-clusters less one.
+\code{1 + (cluster_size - 1) * icc} and rounded up to whole clusters, and the degrees of
+freedom are the number of clusters less one.
 
 The answer depends most on how much the \emph{difference} between the models varies
 from question to question. The best source is a small pilot, given in \code{pilot}.
 For pass or fail scores you can give the two pass rates and their correlation
 instead.
+}
+\section{Planning from a pilot}{
+
+If the pilot has clusters, \code{icc} is worked out from it. Its clusters need not be the
+size you plan: give that in \code{cluster_size}. Uneven clusters are taken to be as
+uneven in the real evaluation. Ask each question as many times in the pilot as you
+will later, because the average of several answers varies less than one answer.
+
+A small pilot gives a rough number. In simulations asking for 80\%, plans from
+pilots of 40 clusters of 8 had a power of 78 to 79\% on average, but one in ten had
+less than 62 to 68\%. The further the planned size is from the pilot's, the rougher
+it gets. From pilots of 100 clusters of 2, plans for clusters of 16 had 75 to 78\% on
+average, and one in ten had less than 45 to 61\%.
+}
+
+\section{How far to trust the number}{
 
 In simulations asking for 80\%, the power came out at 80 to 83\%, with and
-without clusters of equal size. With the same number of questions in clusters
-of very uneven size it was 69 to 73\%, so ask for more if yours are uneven.
+without clusters of equal size. With \code{icc} given by hand and the same number of
+questions in clusters of very uneven size it was 69 to 73\%, so ask for more if yours
+are uneven.
 }
+
 \examples{
 # To find a gain of two points between models that pass about 70\% of questions
 ev_power(delta = 0.02, p_a = 0.72, p_b = 0.70, correlation = 0.7)

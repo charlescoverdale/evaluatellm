@@ -37,7 +37,10 @@ so to name a \code{model} or \code{cluster} column, call \code{\link[=as_eval]{a
 An \code{evaluatellm_paired} object: a list with \code{estimate}, \code{se},
 \code{se_unpaired}, \code{conf_low}, \code{conf_high}, \code{statistic}, \code{p_value},
 \code{correlation}, \code{variance_reduction}, \code{mean_a}, \code{mean_b}, \code{model_a},
-\code{model_b}, \code{n_items}, \code{n_clusters}, \code{clustered}, \code{df} and \code{level}.
+\code{model_b}, \code{n_items}, \code{n_clusters}, \code{clustered}, \code{df} and \code{level}. Three more are
+for planning with \code{\link[=ev_power]{ev_power()}}: \code{sd_diff}, the standard deviation of the
+difference on one question, and with clusters \code{icc}, how alike the differences are
+within one, and \code{cluster_sizes}, the number of questions in each.
 }
 \description{
 Compares two models that answered the same questions. This is the comparison to

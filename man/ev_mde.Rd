@@ -13,8 +13,8 @@ ev_mde(
   correlation = NULL,
   power = 0.8,
   alpha = 0.05,
-  icc = 0,
-  cluster_size = 1
+  icc = NULL,
+  cluster_size = NULL
 )
 }
 \arguments{
@@ -37,10 +37,11 @@ half the questions you need at 0.3, so take it from a pilot if you can.}
 \item{alpha}{Chance of finding one that is not there (two-sided).}
 
 \item{icc}{How alike the \emph{differences} are within a cluster. It can be much lower
-than for the scores themselves. Work it out from a pilot with
-\code{\link[=ev_icc]{ev_icc()}}, as in the examples.}
+than for the scores themselves. Leave it out when \code{pilot} has clusters. To work
+it out yourself, use \code{\link[=ev_icc]{ev_icc()}} as in the examples.}
 
-\item{cluster_size}{Questions in each cluster.}
+\item{cluster_size}{Questions in each cluster of the evaluation you plan. Left out,
+it is the average in \code{pilot} if that has clusters, and otherwise 1.}
 }
 \value{
 An \code{evaluatellm_mde} object: a list with \code{mde}, \code{n_items}, \code{df},

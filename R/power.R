@@ -15,17 +15,20 @@ find_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
     cli_abort("{.arg correlation} is only used with {.arg p_a} and {.arg p_b}.")
   }
   if (given[1]) {
-    return(list(sd = validate_positive(sd_diff, "sd_diff"), source = "supplied", clustered = FALSE))
+    return(list(sd = validate_positive(sd_diff, "sd_diff"), source = "supplied"))
   }
   if (given[2]) {
     if (!inherits(pilot, "evaluatellm_paired")) {
       cli_abort("{.arg pilot} must be a result from {.fn ev_paired}.")
     }
-    if (pilot$se == 0) {
+    if (is.null(pilot$sd_diff)) {
+      cli_abort("{.arg pilot} was made by an older version of evaluatellm. Run {.fn ev_paired} again.")
+    }
+    if (pilot$sd_diff == 0) {
       cli_abort("In {.arg pilot} the difference was the same on every question, so it says nothing about how much it varies.")
     }
-    return(list(sd = pilot$se * sqrt(pilot$n_items), source = "pilot comparison",
-                clustered = pilot$clustered))
+    return(list(sd = pilot$sd_diff, source = "pilot comparison", icc = pilot$icc,
+                cluster_sizes = pilot$cluster_sizes))
   }
   rho <- correlation %||% 0
   if (!is_number(p_a) || !is_number(p_b) || min(p_a, p_b) < 0 || max(p_a, p_b) > 1) {
@@ -39,7 +42,7 @@ find_sd_diff <- function(sd_diff, pilot, p_a, p_b, correlation) {
   vb <- p_b * (1 - p_b)
   v <- va + vb - 2 * rho * sqrt(va * vb)
   if (v <= 0) cli_abort("With these values the two models never differ, so there is nothing to detect.")
-  list(sd = sqrt(v), source = "binary scores", clustered = FALSE)
+  list(sd = sqrt(v), source = "binary scores")
 }
 
 # Two pass or fail scores with different means cannot be perfectly correlated.
@@ -59,55 +62,87 @@ check_binary_correlation <- function(p_a, p_b, rho) {
   invisible(NULL)
 }
 
-design_effect <- function(icc, cluster_size, clustered_pilot) {
-  if (!is_number(icc) || icc < 0 || icc > 1) {
+# How many questions to a cluster, how alike they are, and how much that raises the
+# variance of the mean. `s` comes from find_sd_diff().
+#
+# Say the difference on one question has variance v, of which its cluster shares icc * v.
+# With m[g] questions in cluster g and n in all, the mean over the questions has variance
+#   sum(m[g] * (1 - icc) * v + m[g]^2 * icc * v) / n^2
+#     = v / n * (1 + (sum(m^2) / n - 1) * icc).
+# sum(m^2) / n is the size of the clusters when they are equal, and mean(m) * uneven in
+# general, with uneven = mean(m^2) / mean(m)^2. The plan takes `uneven` from the pilot.
+plan_clusters <- function(icc, cluster_size, s) {
+  if (!is.null(icc) && (!is_number(icc) || icc < 0 || icc > 1)) {
     cli_abort("{.arg icc} must be a single number between 0 and 1.")
   }
-  if (!is_number(cluster_size) || cluster_size < 1) {
+  if (!is.null(cluster_size) && (!is_number(cluster_size) || cluster_size < 1)) {
     cli_abort("{.arg cluster_size} must be a single number of at least 1.")
   }
-  if (icc > 0 && cluster_size == 1) {
-    cli_warn(c(
-      "{.arg icc} has no effect because {.arg cluster_size} is 1.",
-      i = "Give the number of questions in each cluster in {.arg cluster_size}."
-    ))
+  uneven <- 1
+  # NA for a pilot without clusters, or with a single question in each
+  if (is_number(s$icc)) {
+    if (!is.null(icc)) {
+      cli_abort(c(
+        "The {.arg pilot} has clusters, so {.arg icc} is worked out from it.",
+        i = "Leave {.arg icc} out. To use another value, give {.arg sd_diff} and {.arg icc} instead of {.arg pilot}."
+      ))
+    }
+    icc <- s$icc
+    pilot_size <- mean(s$cluster_sizes)
+    uneven <- mean(s$cluster_sizes^2) / pilot_size^2
+    cluster_size <- cluster_size %||% pilot_size
+    if (icc == 0 && cluster_size > pilot_size) {
+      cli_warn(c(
+        "The {.arg pilot} shows no likeness between questions in a cluster, so the plan takes them as unrelated.",
+        i = "It had {round(pilot_size, 1)} questions in a cluster and you plan {round(cluster_size, 1)}. A weak likeness that a small pilot misses can matter a lot in larger clusters."
+      ))
+    }
+  } else {
+    cluster_size <- cluster_size %||% 1
+    if (is.null(icc) && cluster_size > 1) {
+      cli_warn(c(
+        "{.arg cluster_size} is {cluster_size} but {.arg icc} is missing, so the plan takes questions in a cluster as unrelated.",
+        i = "If they are alike, it asks for too few. Give {.arg icc}, or a {.arg pilot} with clusters. If they are not, set {.code icc = 0}."
+      ))
+    }
+    icc <- icc %||% 0
+    if (icc > 0 && cluster_size == 1) {
+      cli_warn(c(
+        "{.arg icc} has no effect because {.arg cluster_size} is 1.",
+        i = "Give the number of questions in each cluster in {.arg cluster_size}."
+      ))
+    }
   }
-  if (icc > 0 && clustered_pilot) {
-    cli_abort(c(
-      "The {.arg pilot} already allows for clusters, so {.arg icc} would count them twice.",
-      i = "Leave {.arg icc} out and keep {.arg cluster_size}, or use a pilot from {.code ev_paired(..., cluster = FALSE)}."
-    ))
-  }
-  1 + (cluster_size - 1) * icc
+  list(icc = icc, size = cluster_size,
+       deff = if (cluster_size > 1) 1 + (cluster_size * uneven - 1) * icc else 1)
 }
 
-# Degrees of freedom of the eventual paired test: items minus one, or clusters
-# minus one when questions come in clusters, matching ev_paired().
-power_df <- function(n, cluster_size) {
-  if (cluster_size > 1) n / cluster_size - 1 else n - 1
+# How many standard errors from zero the true difference must be for the two-sided t
+# test to find it with this power: from the noncentral t distribution, as
+# stats::power.t.test() does it (strict = FALSE).
+needed_ncp <- function(power, alpha, df) {
+  tcrit <- stats::qt(alpha / 2, df, lower.tail = FALSE)
+  f <- function(ncp) stats::pt(tcrit, df, ncp = ncp, lower.tail = FALSE) - power
+  # Few questions and a small alpha need more than 100, so let the range grow
+  stats::uniroot(f, c(0, 100), tol = 1e-12, extendInt = "upX")$root
 }
 
-# Power of the two-sided paired t test at `n` items, computed the way
-# stats::power.t.test() does (non-central t, strict = FALSE) on the effective
-# sample size n / deff.
-power_at <- function(n, delta, sd, deff, alpha, cluster_size) {
-  df <- power_df(n, cluster_size)
-  ncp <- abs(delta) / sd * sqrt(n / deff)
-  stats::pt(stats::qt(alpha / 2, df, lower.tail = FALSE), df, ncp = ncp,
-            lower.tail = FALSE)
-}
-
-# Smallest (continuous) n reaching the target power.
-solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
-  lo <- if (cluster_size > 1) 2 * cluster_size else 2
-  f <- function(n) power_at(n, delta, sd, deff, alpha, cluster_size) - power
-  if (f(lo) >= 0) return(lo)
-  hi <- 2 * lo
-  while (f(hi) < 0) {
-    hi <- hi * 2
-    if (hi > 1e12) cli_abort("Required sample size exceeds 1e12 items.")
+# The smallest whole number from `lo` up for which `ok()` holds, when it holds for every
+# number after that. NA if it does not hold at `hi`.
+smallest_whole <- function(ok, lo, hi = Inf) {
+  if (!is.finite(hi)) {
+    hi <- lo
+    while (!ok(hi)) {
+      hi <- 2 * hi
+      if (hi > 1e12) cli_abort("The number needed is above 1e12.")
+    }
   }
-  stats::uniroot(f, c(lo, hi), tol = 1e-10)$root
+  if (!ok(hi)) return(NA_integer_)
+  while (hi > lo) {
+    mid <- floor((lo + hi) / 2)
+    if (ok(mid)) hi <- mid else lo <- mid + 1
+  }
+  hi
 }
 
 #' How Many Questions Are Needed?
@@ -119,17 +154,31 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #' ask for, as [stats::power.t.test()] does. Miller (2024, equation 9) uses the
 #' normal distribution, which asks for about two questions fewer at the 5% level.
 #' If questions come in clusters, the number is multiplied by
-#' `1 + (cluster_size - 1) * icc`, and the degrees of freedom are the number of
-#' clusters less one.
+#' `1 + (cluster_size - 1) * icc` and rounded up to whole clusters, and the degrees of
+#' freedom are the number of clusters less one.
 #'
 #' The answer depends most on how much the *difference* between the models varies
 #' from question to question. The best source is a small pilot, given in `pilot`.
 #' For pass or fail scores you can give the two pass rates and their correlation
 #' instead.
 #'
+#' @section Planning from a pilot:
+#' If the pilot has clusters, `icc` is worked out from it. Its clusters need not be the
+#' size you plan: give that in `cluster_size`. Uneven clusters are taken to be as
+#' uneven in the real evaluation. Ask each question as many times in the pilot as you
+#' will later, because the average of several answers varies less than one answer.
+#'
+#' A small pilot gives a rough number. In simulations asking for 80%, plans from
+#' pilots of 40 clusters of 8 had a power of 78 to 79% on average, but one in ten had
+#' less than 62 to 68%. The further the planned size is from the pilot's, the rougher
+#' it gets. From pilots of 100 clusters of 2, plans for clusters of 16 had 75 to 78% on
+#' average, and one in ten had less than 45 to 61%.
+#'
+#' @section How far to trust the number:
 #' In simulations asking for 80%, the power came out at 80 to 83%, with and
-#' without clusters of equal size. With the same number of questions in clusters
-#' of very uneven size it was 69 to 73%, so ask for more if yours are uneven.
+#' without clusters of equal size. With `icc` given by hand and the same number of
+#' questions in clusters of very uneven size it was 69 to 73%, so ask for more if yours
+#' are uneven.
 #'
 #' @param delta The difference you want to find, on the scale of the scores: 0.02
 #'   for two percentage points of pass or fail scores.
@@ -144,13 +193,15 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #' @param power Chance of finding the difference if it is real.
 #' @param alpha Chance of finding one that is not there (two-sided).
 #' @param icc How alike the *differences* are within a cluster. It can be much lower
-#'   than for the scores themselves. Work it out from a pilot with
-#'   [ev_icc()], as in the examples.
-#' @param cluster_size Questions in each cluster.
+#'   than for the scores themselves. Leave it out when `pilot` has clusters. To work
+#'   it out yourself, use [ev_icc()] as in the examples.
+#' @param cluster_size Questions in each cluster of the evaluation you plan. Left out,
+#'   it is the average in `pilot` if that has clusters, and otherwise 1.
 #'
 #' @return An `evaluatellm_power` object: a list with `n_items`, `n_clusters`
 #'   (`NA` without clusters), `df`, `delta`, `sd_diff`, `sd_source`, `power`,
-#'   `alpha`, `design_effect`, `icc` and `cluster_size`.
+#'   `alpha`, `design_effect` (how many times as many questions the clusters take),
+#'   `icc` and `cluster_size`.
 #'
 #' @references
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
@@ -177,7 +228,7 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #' @export
 ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL,
                      correlation = NULL, power = 0.8, alpha = 0.05,
-                     icc = 0, cluster_size = 1) {
+                     icc = NULL, cluster_size = NULL) {
   if (!is_number(delta) || delta == 0) cli_abort("{.arg delta} must be a single number other than 0.")
   if (is.null(sd_diff) && is.null(pilot) && abs(delta) > 1) {
     cli_abort(c(
@@ -189,23 +240,27 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
   validate_prob(alpha, "alpha")
 
   s <- find_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
-  deff <- design_effect(icc, cluster_size, s$clustered)
+  cl <- plan_clusters(icc, cluster_size, s)
 
-  n <- solve_n(delta, s$sd, deff, alpha, power, cluster_size)
-  n_items <- ceiling(n)
+  # Whole clusters, each of `size` questions: without clusters, that is one question
+  k <- smallest_whole(lo = 2, function(k) {
+    ncp <- abs(delta) / s$sd * sqrt(k * cl$size / cl$deff)
+    stats::pt(stats::qt(alpha / 2, k - 1, lower.tail = FALSE), k - 1, ncp = ncp,
+              lower.tail = FALSE) >= power
+  })
 
   out <- list(
-    n_items       = n_items,
-    n_clusters    = if (cluster_size > 1) ceiling(n_items / cluster_size) else NA_integer_,
-    df            = power_df(n_items, cluster_size),
+    n_items       = ceiling(k * cl$size),
+    n_clusters    = if (cl$size > 1) k else NA_integer_,
+    df            = k - 1,
     delta         = delta,
     sd_diff       = s$sd,
     sd_source     = s$source,
     power         = power,
     alpha         = alpha,
-    design_effect = deff,
-    icc           = icc,
-    cluster_size  = cluster_size
+    design_effect = cl$deff,
+    icc           = cl$icc,
+    cluster_size  = cl$size
   )
   new_ev_result(out, "evaluatellm_power")
 }
@@ -243,28 +298,22 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
 #' @export
 ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL,
                    correlation = NULL, power = 0.8, alpha = 0.05,
-                   icc = 0, cluster_size = 1) {
+                   icc = NULL, cluster_size = NULL) {
   validate_whole(n_items, "n_items", 2)
   validate_prob(power, "power")
   validate_prob(alpha, "alpha")
 
   s <- find_sd_diff(sd_diff, pilot, p_a, p_b, correlation)
-  deff <- design_effect(icc, cluster_size, s$clustered)
-  n_eff <- n_items / deff
+  cl <- plan_clusters(icc, cluster_size, s)
+  n_eff <- n_items / cl$deff
 
-  df <- power_df(n_items, cluster_size)
+  df <- n_items / cl$size - 1
   if (df < 1) {
-    cli_abort("{.arg n_items} must span at least 2 clusters of {.arg cluster_size}.")
+    cli_abort("{.arg n_items} must span at least 2 clusters of {round(cl$size, 1)} questions.")
   }
-  # Non-centrality at which the two-sided t test reaches the target power.
-  tcrit <- stats::qt(alpha / 2, df, lower.tail = FALSE)
-  f <- function(ncp) stats::pt(tcrit, df, ncp = ncp, lower.tail = FALSE) - power
-  # Few items and a small alpha need more than 100, so let the range grow
-  ncp <- stats::uniroot(f, c(0, 100), tol = 1e-12, extendInt = "upX")$root
-  mde <- ncp * s$sd / sqrt(n_eff)
 
   out <- list(
-    mde           = mde,
+    mde           = needed_ncp(power, alpha, df) * s$sd / sqrt(n_eff),
     n_items       = n_items,
     df            = df,
     n_effective   = n_eff,
@@ -272,9 +321,9 @@ ev_mde <- function(n_items, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
     sd_source     = s$source,
     power         = power,
     alpha         = alpha,
-    design_effect = deff,
-    icc           = icc,
-    cluster_size  = cluster_size
+    design_effect = cl$deff,
+    icc           = cl$icc,
+    cluster_size  = cl$size
   )
   new_ev_result(out, "evaluatellm_mde")
 }
@@ -299,7 +348,7 @@ print.evaluatellm_mde <- function(x, ...) {
 print_plan <- function(x) {
   if (x$cluster_size > 1) {
     cat("  Clusters                 ", ceiling(x$n_items / x$cluster_size), " of ",
-        format(x$cluster_size), if (x$design_effect > 1) {
+        format(round(x$cluster_size, 1)), if (x$design_effect > 1) {
           paste0(", which takes ", fmt(x$design_effect, 2), " times as many questions")
         }, "\n", sep = "")
   }

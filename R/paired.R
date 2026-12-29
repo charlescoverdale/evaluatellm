@@ -29,7 +29,10 @@
 #' @return An `evaluatellm_paired` object: a list with `estimate`, `se`,
 #'   `se_unpaired`, `conf_low`, `conf_high`, `statistic`, `p_value`,
 #'   `correlation`, `variance_reduction`, `mean_a`, `mean_b`, `model_a`,
-#'   `model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`.
+#'   `model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`. Three more are
+#'   for planning with [ev_power()]: `sd_diff`, the standard deviation of the
+#'   difference on one question, and with clusters `icc`, how alike the differences are
+#'   within one, and `cluster_sizes`, the number of questions in each.
 #'
 #' @references
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
@@ -68,6 +71,7 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
   warn_interval(est, se, half, level, what = "difference",
                 same = max(dif) - min(dif) <= 1e-12 * max(abs(c(both$a, both$b))))
   tstat <- if (se > 0) est / se else NA_real_
+  parts <- if (is.null(cl)) list(total = NA, raw = NA) else one_way(dif, cl)
 
   new_ev_result(list(
     estimate           = est,
@@ -86,6 +90,10 @@ ev_paired <- function(data, model_a = NULL, model_b = NULL, level = 0.95,
     n_items            = length(dif),
     n_clusters         = v$n_clusters,
     clustered          = !is.null(cl),
+    sd_diff            = drop_rounding(sqrt(if (is.na(parts$raw)) stats::var(dif) else parts$total),
+                                       c(both$a, both$b)),
+    icc                = if (is.na(parts$raw)) NA_real_ else max(parts$raw, 0),
+    cluster_sizes      = if (is.null(cl)) NA_integer_ else tabulate(match(cl, unique(cl))),
     df                 = v$df,
     level              = level
   ), "evaluatellm_paired")
@@ -108,8 +116,9 @@ correlation <- function(a, b) {
 #' sets of questions share passages, the interval is wider than it needs to be.
 #'
 #' @section How far to trust it:
-#' With as many questions for each model, a test at the 5% level finds a
-#' difference that is not there at most 6% of the time. Take care when one model
+#' With as many questions for each model, and at least 35, a test at the 5% level
+#' finds a difference in pass rates that is not there at most 6% of the time. With 25
+#' each it can be 6.5%, and with 8 each 7.7%. Take care when one model
 #' has far fewer questions and pass rates are high. With 500 and 50 questions it
 #' is 8% at a pass rate of 0.90 and 9% at 0.95. With 200 and 20 it is 13% and
 #' 36%. With 6 or 20 clusters for each model it was 4 to 7%, the highest when one

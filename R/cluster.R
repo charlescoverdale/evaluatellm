@@ -19,11 +19,15 @@
 #' degrees of freedom are the number of clusters less one.
 #'
 #' @section How far to trust the interval:
-#' In simulations of pass or fail scores with 5, 10, 20 and 40 clusters, the 95%
-#' interval held the truth 93 to 95% of the time with 8 questions in each
-#' cluster, 92 to 94% with very uneven clusters, and 94 to 96% when one cluster
-#' held half the questions. Without the correction for uneven clusters, that last
-#' figure fell to about 88% with 5 clusters and 69% with 40.
+#' In simulations of pass or fail scores with 5, 10, 20 and 40 clusters and a pass
+#' rate of about 0.6, the 95% interval held the truth 93 to 96% of the time. That is
+#' with 8 questions in each cluster, with very uneven clusters, and with half of the
+#' questions in one cluster. Without the correction for uneven clusters, the last
+#' figure fell to about 90% with 5 clusters and 70% with 40.
+#'
+#' Pass rates near 0 or 1 need more clusters. At a rate of 0.9, with 8 questions in
+#' each cluster and a correlation of 0.3, the interval held the truth about 90% of the
+#' time with 20 clusters, 92% with 40 and 94% with 100.
 #'
 #' @inheritParams ev_score
 #' @param data The result of [as_eval()], with a cluster column.
@@ -121,19 +125,25 @@ ev_icc <- function(data, model = NULL, ...) {
   icc
 }
 
-# One-way analysis of variance estimate, for clusters of any size
-icc_oneway <- function(score, cluster) {
+# One-way analysis of variance, for clusters of any size: the variance of one score
+# (`total`) and the share of it that questions in a cluster have in common (`raw`)
+one_way <- function(score, cluster) {
   id <- match(cluster, unique(cluster))
   m <- tabulate(id)
   G <- length(m)
   n <- length(score)
-  if (G < 2L || n <= G) return(structure(NA_real_, raw = NA_real_))
+  if (G < 2L || n <= G) return(list(total = NA_real_, raw = NA_real_))
   means <- as.numeric(rowsum(score, id)) / m
   msb <- sum(m * (means - mean(score))^2) / (G - 1)
   msw <- sum((score - means[id])^2) / (n - G)
   m0 <- (n - sum(m^2) / n) / (G - 1)
   denom <- msb + (m0 - 1) * msw
-  raw <- if (denom > 1e-24 * max(abs(score))^2) (msb - msw) / denom else NA_real_
+  list(total = denom / m0,
+       raw = if (denom > 1e-24 * max(abs(score))^2) (msb - msw) / denom else NA_real_)
+}
+
+icc_oneway <- function(score, cluster) {
+  raw <- one_way(score, cluster)$raw
   structure(min(max(raw, 0), 1), raw = raw)
 }
 
