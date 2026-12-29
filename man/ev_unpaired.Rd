@@ -51,7 +51,8 @@ With as many questions for each model, a test at the 5\% level finds a
 difference that is not there at most 6\% of the time. Take care when one model
 has far fewer questions and pass rates are high. With 500 and 50 questions it
 is 8\% at a pass rate of 0.90 and 9\% at 0.95. With 200 and 20 it is 13\% and
-36\%.
+36\%. With 6 or 20 clusters for each model it was 4 to 7\%, the highest when one
+cluster held half of each model's questions.
 }
 
 \examples{

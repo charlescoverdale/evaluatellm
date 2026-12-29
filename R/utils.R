@@ -63,8 +63,9 @@ validate_cluster_switch <- function(cluster) {
 
 # Every interval in the package starts here. Without clusters it is the usual
 # var / n on n - 1 degrees of freedom. With clusters it is the CR2 variance with
-# Satterthwaite degrees of freedom (Pustejovsky and Tipton 2018), which has a closed form for a mean. With m[g] questions in
-# cluster g, each cluster's sum of deviations is scaled by 1 / (1 - m[g] / n).
+# Satterthwaite degrees of freedom (Pustejovsky and Tipton 2018), which has a
+# closed form for a mean. With m[g] questions in cluster g, the square of each
+# cluster's sum of deviations is scaled by 1 / (1 - m[g] / n).
 # For clusters of equal size that is G / (G - 1) on G - 1 degrees of freedom.
 mean_var <- function(score, cluster = NULL) {
   n <- length(score)
@@ -130,7 +131,7 @@ warn_interval <- function(est, se, half, level, what = "score", same = TRUE,
       "The standard error is zero, so the interval has no width.",
       i = "{why} That does not make the estimate certain.",
       i = if (!is.null(w)) {
-        "A {100 * level}% Wilson interval on the same scores is {fmt_ci(w[1], w[2])}."
+        "The {100 * level}% Wilson interval on the same scores is {fmt_ci(w[1], w[2])}."
       }
     ))
   } else if (pass_fail && is.finite(lo) && (lo < 0 || hi > 1)) {

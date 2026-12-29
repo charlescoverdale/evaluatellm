@@ -52,13 +52,14 @@ for the precision you want, given how closely the judge follows people.
 With \code{n} labels among \code{N} answers and a correlation of \code{r} between judge and
 human scores, the variance of the estimate is about
 \code{sd_gold^2 / n * (1 - r^2 * (N - n) / N)}. This follows from the best \code{lambda} in
-PPI++ (Angelopoulos, Duchi and Zrnic 2026, example 6.1). The function returns
-the smallest \code{n} that reaches the target. When \code{N} is large, a judge with a
-correlation of 0.8 saves up to 64\% of the labels, and one with 0.4 up to 16\%.
+PPI++ (Angelopoulos, Duchi and Zrnic 2026: example 6.1 in the version on arXiv,
+2311.01453). The function returns the smallest \code{n} that reaches the target. When
+\code{N} is large, a judge with a correlation of 0.8 saves up to 64\% of the labels,
+and one with 0.4 up to 16\%.
 
-With few labels, the standard error comes out a little larger than you asked
-for: 0.105 instead of 0.1 with 37 labels, in a simulation. The advice in
-\code{\link[=ev_judge_debias]{ev_judge_debias()}} applies as well: have enough labels to see the judge make
+The formula leaves out the small cost of estimating \code{lambda}: about 1.5\% of the
+standard error with 37 labels, and less with more. The advice in
+\code{\link[=ev_judge_debias]{ev_judge_debias()}} matters more: have enough labels to see the judge make
 several mistakes, whatever this says.
 }
 \examples{

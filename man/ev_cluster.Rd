@@ -39,17 +39,17 @@ The standard error adds up the deviations from the mean within each cluster,
 as in Miller (2024, equation 4). That formula suits many clusters of similar
 size. This one also corrects for few clusters and for uneven ones, with the
 "CR2" variance and the Satterthwaite degrees of freedom described by
-Pustejovsky and Tipton (2018). It gives the same answer as their package
-clubSandwich. When clusters are the same size, the degrees of freedom are the
-number of clusters less one.
+Pustejovsky and Tipton (2018). It gives the same answer as the clubSandwich
+package, which goes with that paper. When clusters are the same size, the
+degrees of freedom are the number of clusters less one.
 }
 \section{How far to trust the interval}{
 
 In simulations of pass or fail scores with 5, 10, 20 and 40 clusters, the 95\%
 interval held the truth 93 to 95\% of the time with 8 questions in each
-cluster, 93 to 96\% with very uneven clusters, and 94 to 95\% when one cluster
+cluster, 92 to 94\% with very uneven clusters, and 94 to 96\% when one cluster
 held half the questions. Without the correction for uneven clusters, that last
-figure fell to about 70\%.
+figure fell to about 88\% with 5 clusters and 69\% with 40.
 }
 
 \examples{

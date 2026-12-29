@@ -57,8 +57,8 @@ the degrees of freedom allow for the clusters, as in \code{\link[=ev_cluster]{ev
 \section{How far to trust it}{
 
 For pass or fail scores with no true difference, the test finds one at most
-5.4\% of the time at the 5\% level, for 20 to 200 questions and however rarely
-the models disagree. With clusters, see \code{\link[=ev_cluster]{ev_cluster()}}.
+5.4\% of the time at the 5\% level. That is for 20 to 200 questions, and models
+that disagree on up to half of them. With clusters, see \code{\link[=ev_cluster]{ev_cluster()}}.
 }
 
 \examples{

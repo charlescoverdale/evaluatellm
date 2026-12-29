@@ -101,8 +101,8 @@ The score of one model is less certain than the gap between two:
 ev_cluster(full, "new")
 ```
 
-A design effect of `r round(new$design_effect, 1)` means that these questions say as
-much as a list of unrelated ones `r round(new$design_effect, 1)` times shorter. Much
+A design effect of `r round(new$design_effect, 2)` means that these questions say as
+much as a list of unrelated ones `r round(new$design_effect, 2)` times shorter. Much
 of that cancels out in the comparison, because both models saw the same passages.
 
 ## Ask again, or ask something new?
@@ -129,8 +129,8 @@ Asking many more times would take the standard error no lower than
 
 ## When a model does the marking
 
-Pass or fail is easy to mark for multiple choice, and slow for essays, so a second
-model often does it. Let it mark everything, and have people mark a random sample.
+Pass or fail is easy to mark for multiple choice, and slow for essays, so you might
+use a second model. Let it mark everything, and have people mark a random sample.
 First, how many should people mark?
 
 ```{r}

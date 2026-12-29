@@ -117,9 +117,10 @@ solve_n <- function(delta, sd, deff, alpha, power, cluster_size) {
 #'
 #' It finds the smallest number at which the test in [ev_paired()] has the power you
 #' ask for, as [stats::power.t.test()] does. Miller (2024, equation 9) uses the
-#' normal distribution, which asks for one or two questions fewer. If questions
-#' come in clusters, the number goes up by `1 + (cluster_size - 1) * icc`, and the
-#' degrees of freedom are the number of clusters less one.
+#' normal distribution, which asks for about two questions fewer at the 5% level.
+#' If questions come in clusters, the number is multiplied by
+#' `1 + (cluster_size - 1) * icc`, and the degrees of freedom are the number of
+#' clusters less one.
 #'
 #' The answer depends most on how much the *difference* between the models varies
 #' from question to question. The best source is a small pilot, given in `pilot`.

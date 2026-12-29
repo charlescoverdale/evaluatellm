@@ -41,7 +41,8 @@ marked.
 With \code{lambda = 1} this is prediction-powered inference (Angelopoulos and others
 2023). \code{lambda} says how much weight the judge gets. Choosing it from the data,
 to make the variance as small as possible, is PPI++ (Angelopoulos, Duchi and
-Zrnic 2026, example 6.1). The estimate is unbiased for any fixed \code{lambda}, so
+Zrnic 2026: example 6.1 in the version on arXiv, 2311.01453). The estimate is
+unbiased for any fixed \code{lambda}, so
 nothing is assumed about how good the judge is. A useless judge gets a \code{lambda}
 near zero. Then the result is close to the human labels alone, with a variance
 about 6\% larger at 20 labels and 2\% at 50.
@@ -61,16 +62,18 @@ see every way of choosing.
 
 \strong{You need to see the judge make mistakes.} Suppose the judge never fails a
 right answer but passes 5\% of wrong ones, and the true pass rate is 0.6. With
-20 labels, people will often see no mistake at all, and the 95\% interval held
-the truth only 60\% of the time. It was 78\% with 50 labels, 90\% with 100 and
-94\% with 200. With a judge that errs more often, or both ways, it was 91 to
-96\% from 20 labels up. As a rough guide, have enough labels to see at least
-five disagreements. The function warns when people agreed with the judge on
+20 labels, people will often see no mistake at all. If the judge marked 3,000
+answers, the 95\% interval held the truth only 62\% of the time. It was 78\% with
+50 labels, 91\% with 100 and 94\% with 200. \strong{More answers make this worse:} the
+interval gets narrower, but not better. With 100,000 answers the four figures
+were 33\%, 63\%, 86\% and 91\%. With a judge that errs more often, or both ways, it
+was 90 to 97\% from 20 labels up. As a rough guide, five disagreements give about
+90\%, and ten give 93\%. The function warns when people agreed with the judge on
 every label.
 
 \strong{Pass rates near 0 or 1 need more labels.} At a true rate of 0.9, the
 interval held the truth 75\% of the time with 20 labels, 89\% with 50, 92\% with
-100 and 95\% with 200.
+100 and 94\% with 200.
 
 \strong{Answers are taken as independent.} If they come in groups, such as several
 about one passage, the interval is too narrow. With 100 groups of 10 and 20

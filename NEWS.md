@@ -17,12 +17,12 @@ its interval or test is right, and the help pages give the results.
 
 These faults are in version 0.1.0, the one on CRAN:
 
-* `ev_elo()` read any winner it did not know as a tie, so labels such as
-  `"model_a"` gave wrong ratings without a message. A model that never lost got an
-  arbitrary rating, 3882 in one example. `n_games` counted only the games listed
-  under `model_a`.
+* `ev_elo()` read any winner it did not know as a tie, so a name spelt another way,
+  such as `"A"` for `"a"`, gave wrong ratings without a message. A model that never
+  lost got an arbitrary rating, 3882 in one example. `n_games` counted only the
+  games listed under `model_a`.
 * `ev_bootstrap()` gave intervals that were too narrow with few clusters. With 10,
-  a 95% interval held the truth 89% of the time.
+  a 95% interval held the truth about 90% of the time.
 * `ev_rank()` gave rank intervals that are not valid when models are nearly level,
   and dropped questions that not every model had answered without a message.
 * `ev_judge_agreement()` treated marks such as 0, 0.5 and 1 as measurements and not
@@ -50,12 +50,12 @@ These faults are in version 0.1.0, the one on CRAN:
   time with 10 questions.
 
 * `ev_resample()` no longer understates luck when some questions have one response.
-  With half of them at one response, the variance between questions was 0.185
-  against a true value of 0.090. It is now 0.091.
+  In one example, with half of them at one response, the variance between questions
+  was 0.185 against a true value of 0.090. It is now 0.091.
 
 * `ev_paired()` uses the clusters in `se_unpaired` and on both sides of
-  `variance_reduction`. For two unrelated models, where that should be about 1, it
-  was 0.17 and is now 0.92.
+  `variance_reduction`. In one example with two unrelated models, where that should
+  be about 1, it was 0.17 and is now 0.92.
 
 * `ev_multi()` gives no average for results that compare different pairs of models.
 

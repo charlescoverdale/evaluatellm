@@ -4,7 +4,7 @@
 #
 #   Rscript data-raw/coverage.R exact clusters judge ...
 #
-# Each part takes about a minute. The sampling error of a 95% coverage from 2,000
+# Each part takes a minute or a few. The sampling error of a 95% coverage from 2,000
 # runs is 0.5 points.
 library(evaluatellm)
 q <- suppressWarnings
@@ -35,13 +35,14 @@ if ("exact" %in% part) {
   for (n in c(20, 50, 100, 500)) cat(n, pct(sapply(c(0.5, 0.7, 0.9, 0.95, 0.99), one, n = n)), "\n")
   stopifnot(hold(ev_score(rep(1:0, c(90, 10))), 0.85), !hold(ev_score(rep(1:0, c(90, 10))), 0.83))
 
-  cat("\nPaired test, pass or fail, no true difference: largest exact size over the share of questions the models disagree on\n")
+  cat("\nPaired test, pass or fail, no true difference: largest exact size while the models disagree on up to half of the questions\n")
   size <- function(n, d) sum(vapply(0:n, function(k) {
     a <- 0:k; gap <- (2 * a - k) / n
     se <- sqrt(pmax(k / n - gap^2, 0) / (n - 1))
     dbinom(k, n, d) * sum(dbinom(a, k, 0.5) * (abs(gap) > qt(0.975, n - 1) * se + 1e-12))
   }, 0))
-  for (n in c(20, 50, 100, 200)) cat(n, pct(max(sapply(seq(0.01, 0.6, 0.01), size, n = n))), "\n")
+  for (n in c(20, 25, 50, 100, 200)) cat(n, pct(max(sapply(seq(0.01, 0.5, 0.01), size, n = n))),
+                                        " on every question", pct(size(n, 1)), "\n")
 
   cat("\nUnpaired test, no true difference: exact size at pass rates 0.5, 0.8, 0.9, 0.95\n")
   size2 <- function(n1, n2, p) {
@@ -57,7 +58,7 @@ if ("exact" %in% part) {
 if ("clusters" %in% part) {
   cat("\nPass rate with clusters: coverage of ev_score()\n"); set.seed(1); truth <- rate(0.6)
   for (nm in names(sizes)) for (G in c(5, 10, 20, 40)) {
-    h <- replicate(1000, { cl <- rep(seq_len(G), sizes[[nm]](G)); u <- rnorm(G)
+    h <- replicate(4000, { cl <- rep(seq_len(G), sizes[[nm]](G)); u <- rnorm(G)
       y <- rbinom(length(cl), 1, plogis(0.6 + u[cl]))
       # Without the correction: the usual clustered variance times G / (G - 1), t on G - 1
       plain <- sqrt(sum(rowsum(y - mean(y), cl)^2) * G / (G - 1)) / length(y)
@@ -117,6 +118,9 @@ if ("judge" %in% part) {
     cat(nm, pct(sapply(c(20, 50, 100, 200, 500), function(n)
       mean(replicate(2000, hold(judge_run(n, 3000, k[1], k[2], k[3]), k[1]))))), "\n")
   }
+  # A judge that people rarely catch: more answers make the interval narrower, not better
+  cat("passes 5% of wrong answers, 0.6, and 100,000 answers", pct(sapply(c(20, 50, 100, 200), function(n)
+    mean(replicate(1000, hold(judge_run(n, 1e5, 0.6, 1, 0.05), 0.6))))), "\n")
   cat("continuous scores, 10 and 20 labels", pct(sapply(c(10, 20), function(n) mean(replicate(2000, {
     t <- rnorm(1000); hold(q(ev_judge_debias(0.8 * t + 0.6 * rnorm(1000), replace(t, (n + 1):1000, NA))), 0) })))), "\n")
 }
@@ -134,7 +138,7 @@ if ("judge2" %in% part) {
   cat("\nev_judge_power(): standard error wanted, and the one that comes out\n")
   for (se in c(0.1, 0.05, 0.02)) {
     n <- ev_judge_power(5000, 0.8, target_se = se, sd_gold = 1)$n_labels
-    est <- replicate(2000, { t <- rnorm(5000); q(ev_judge_debias(0.8 * t + 0.6 * rnorm(5000), replace(t, (n + 1):5000, NA)))$estimate })
+    est <- replicate(10000, { t <- rnorm(5000); q(ev_judge_debias(0.8 * t + 0.6 * rnorm(5000), replace(t, (n + 1):5000, NA)))$estimate })
     cat(se, "labels", n, "actual", round(sd(est), 4), "\n")
   }
 }

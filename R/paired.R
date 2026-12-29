@@ -15,8 +15,8 @@
 #'
 #' @section How far to trust it:
 #' For pass or fail scores with no true difference, the test finds one at most
-#' 5.4% of the time at the 5% level, for 20 to 200 questions and however rarely
-#' the models disagree. With clusters, see [ev_cluster()].
+#' 5.4% of the time at the 5% level. That is for 20 to 200 questions, and models
+#' that disagree on up to half of them. With clusters, see [ev_cluster()].
 #'
 #' @inheritParams ev_score
 #' @param data The result of [as_eval()] with both models in it, or a data frame
@@ -112,7 +112,8 @@ correlation <- function(a, b) {
 #' difference that is not there at most 6% of the time. Take care when one model
 #' has far fewer questions and pass rates are high. With 500 and 50 questions it
 #' is 8% at a pass rate of 0.90 and 9% at 0.95. With 200 and 20 it is 13% and
-#' 36%.
+#' 36%. With 6 or 20 clusters for each model it was 4 to 7%, the highest when one
+#' cluster held half of each model's questions.
 #'
 #' @inheritParams ev_paired
 #'

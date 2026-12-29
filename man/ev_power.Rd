@@ -55,9 +55,10 @@ a given size to be found. Do this before you run the evaluation.
 \details{
 It finds the smallest number at which the test in \code{\link[=ev_paired]{ev_paired()}} has the power you
 ask for, as \code{\link[stats:power.t.test]{stats::power.t.test()}} does. Miller (2024, equation 9) uses the
-normal distribution, which asks for one or two questions fewer. If questions
-come in clusters, the number goes up by \code{1 + (cluster_size - 1) * icc}, and the
-degrees of freedom are the number of clusters less one.
+normal distribution, which asks for about two questions fewer at the 5\% level.
+If questions come in clusters, the number is multiplied by
+\code{1 + (cluster_size - 1) * icc}, and the degrees of freedom are the number of
+clusters less one.
 
 The answer depends most on how much the \emph{difference} between the models varies
 from question to question. The best source is a small pilot, given in \code{pilot}.

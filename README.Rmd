@@ -49,7 +49,7 @@ Getting the margin right takes some care:
 - **Both models saw the same questions.** That makes the comparison sharper, if you use it
 - **Questions come in groups.** Eight questions about one passage are not eight separate pieces of evidence
 - **Models answer differently each time.** Asking again tells you about luck, not about harder or easier questions
-- **Another model often does the marking.** It has its own habits, and marking more answers doesn't remove them
+- **Another model may do the marking.** It has its own habits, and marking more answers doesn't remove them
 - **Try enough tests and you will win some.** With twelve tasks and no real difference, the chance of at least one false win is `r pct(1 - 0.95^12)` per cent
 
 `evaluatellm` deals with each of these. It runs no models and calls no service: bring the scores from any tool, and it does the statistics.
@@ -72,7 +72,7 @@ ev_paired(e, "new", "old")
 Other tools cover parts of this, and some go further on their part:
 
 - [Inspect](https://inspect.aisi.org.uk/metrics.html) (Python) and [vitals](https://CRAN.R-project.org/package=vitals) (R) run evaluations. Inspect can also report a confidence interval for a score, with groups if you ask
-- [clubSandwich](https://CRAN.R-project.org/package=clubSandwich) handles groups in regressions of many kinds. For the averages and differences here, the two packages agree
+- [clubSandwich](https://CRAN.R-project.org/package=clubSandwich) handles groups in regressions of many kinds. For a score, or two models on the same questions, the two packages agree
 - [ipd](https://CRAN.R-project.org/package=ipd) corrects predictions with a few true labels, for medians and regressions too. For an average with the same weight on the judge, the estimates agree
 - [judgeaudit](https://CRAN.R-project.org/package=judgeaudit) plans and analyses a check of a model judge against people
 
@@ -157,7 +157,7 @@ groups <- sapply(n, smallest, icc = 0.1, cluster_size = 8)
 par(mar = c(4, 4, 2.5, 1.5), las = 1, bty = "l")
 plot(n, groups, type = "l", lwd = 2.5, col = "#c0562f", xlim = c(0, 5000), ylim = c(0, 20),
      xaxs = "i", yaxs = "i", xaxt = "n", xlab = "Questions", ylab = "Percentage points")
-axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ","))
+axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ",", trim = TRUE))
 lines(n, single, lwd = 2.5, col = "#1f4e79")
 abline(h = 2, lty = 2, col = "grey50")
 text(4950, 1.2, "A gap of 2 points", adj = 1, col = "grey40")
@@ -180,7 +180,7 @@ With 500 questions you can expect to find a gap of `r num(at500)` points, not 2.
 
 ### 4. What if another model did the marking?
 
-Marking by machine is cheap. But suppose the judge is generous, and passes 3 in 10 wrong answers. Ask people to mark a random 250 of the 5,000 answers too:
+Marking by machine is cheap. But suppose the judge is generous: it passes 3 in 10 wrong answers, and fails only 1 in 20 right ones. Ask people to mark a random 250 of the 5,000 answers too:
 
 ```{r}
 set.seed(11)
@@ -288,9 +288,9 @@ stopifnot(cover(100, 0.95) < 0.89, cover(100, 0.7) > 0.945)
 ```
 
 - **Scores near 0 or 100 per cent.** The margin comes out too small. With 100 questions and a true rate of 95 per cent, a 95 per cent interval holds the truth `r pct(cover(100, 0.95))` per cent of the time. For a single pass rate use `prop.test(sum(x), length(x), correct = FALSE)$conf.int`
-- **What counts is the number of groups,** not of questions. Name them with `cluster` in `as_eval()`, and every function but `ev_judge_debias()` allows for them
+- **What counts is the number of groups,** not of questions. Name them with `cluster` in `as_eval()`, and every function that uses those scores allows for them. The two for model judges don't: the help page of `ev_judge_debias()` says what to do
 - **Question numbers that start again** in each group are an error. Paste the group and the number together first
-- **Human marks must be a random sample.** If people marked the answers that looked hard, the correction is wrong. And if they never catch the judge in a mistake, you need more of them: you get a warning
+- **Human marks must be a random sample.** If people marked the answers that looked hard, the correction is wrong. And they must catch the judge in several mistakes. With none, the margin is far too small, and you get a warning
 - **Margins are for new questions of the same kind.** They don't tell you whether the questions measure the right thing, or were in the model's training data
 - **How far to trust each interval** is in its help page, with figures from simulations. The code for them is in [data-raw](https://github.com/charlescoverdale/evaluatellm/tree/main/data-raw)
 - **Scores from vitals** are the letters C, P and I. Turn them into numbers first: `c(I = 0, P = 0.5, C = 1)[as.character(x$score)]`
