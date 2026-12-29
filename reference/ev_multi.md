@@ -63,6 +63,16 @@ the time. `rma()` in the metafor package allows for that. With few
 questions it is a little narrow too: 90% with 10 questions a task, and
 95% with 100.
 
+The average also takes the tasks to have different questions. Several
+marks for the same answers, such as correct, clear and polite, are not
+separate evidence. With four marks that were alike at about 0.6, on the
+same 200 questions, the 95% interval held the truth only about 76% of
+the time. For an overall gain, average the marks of each answer first
+and use
+[`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
+on that. Holm's method allows for such links between the tests, so the
+adjusted p-values stand.
+
 Comparisons of different pairs of models get adjusted p-values but no
 average, which would mean nothing. The same two models taken in opposite
 directions are an error.

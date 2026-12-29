@@ -121,10 +121,10 @@ much the difference varies, so pass it on:</p>
 <code class="sourceCode R"><span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ev_power.html">ev_power</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.05</span>, pilot <span class="op">=</span> <span class="va">pilot</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
 <span><span class="va">plan</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Questions needed: 1,058</span></span>
+<span><span class="co">#&gt; Questions needed: 1,064</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Clusters                 133 of 8</span></span>
-<span><span class="co">#&gt;   Spread of the difference 0.5762 (pilot comparison)</span></span>
+<span><span class="co">#&gt;   Clusters                 133 of 8, which takes 1.19 times as many questions</span></span>
+<span><span class="co">#&gt;   Spread of the difference 0.5289 (pilot comparison)</span></span>
 <span><span class="co">#&gt;   Power                    80%, at the 5% level</span></span>
 <span><span class="co">#&gt;   To find a difference of  0.0500</span></span></code></pre></div>
 <p>If you can only afford half as many, ask what you could still
@@ -135,8 +135,8 @@ find:</p>
 <span><span class="co">#&gt; Smallest difference you can expect to find: 0.0713</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Questions                528</span></span>
-<span><span class="co">#&gt;   Clusters                 66 of 8</span></span>
-<span><span class="co">#&gt;   Spread of the difference 0.5762 (pilot comparison)</span></span>
+<span><span class="co">#&gt;   Clusters                 66 of 8, which takes 1.19 times as many questions</span></span>
+<span><span class="co">#&gt;   Spread of the difference 0.5289 (pilot comparison)</span></span>
 <span><span class="co">#&gt;   Power                    80%, at the 5% level</span></span></code></pre></div>
 <p>If that is more than you expect to gain, save the money, or find
 questions that separate the models better.</p>

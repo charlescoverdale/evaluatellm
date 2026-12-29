@@ -52,8 +52,8 @@ true difference you have a good chance of finding.</p>
 <span>  correlation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  power <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  icc <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  cluster_size <span class="op">=</span> <span class="fl">1</span></span>
+<span>  icc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster_size <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,12 +95,13 @@ half the questions you need at 0.3, so take it from a pilot if you can.</p></dd>
 
 <dt id="arg-icc">icc<a class="anchor" aria-label="anchor" href="#arg-icc"></a></dt>
 <dd><p>How alike the <em>differences</em> are within a cluster. It can be much lower
-than for the scores themselves. Work it out from a pilot with
-<code><a href="ev_icc.html">ev_icc()</a></code>, as in the examples.</p></dd>
+than for the scores themselves. Leave it out when <code>pilot</code> has clusters. To work
+it out yourself, use <code><a href="ev_icc.html">ev_icc()</a></code> as in the examples.</p></dd>
 
 
 <dt id="arg-cluster-size">cluster_size<a class="anchor" aria-label="anchor" href="#arg-cluster-size"></a></dt>
-<dd><p>Questions in each cluster.</p></dd>
+<dd><p>Questions in each cluster of the evaluation you plan. Left out,
+it is the average in <code>pilot</code> if that has clusters, and otherwise 1.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -60,7 +60,12 @@ ev_paired(
 An `evaluatellm_paired` object: a list with `estimate`, `se`,
 `se_unpaired`, `conf_low`, `conf_high`, `statistic`, `p_value`,
 `correlation`, `variance_reduction`, `mean_a`, `mean_b`, `model_a`,
-`model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`.
+`model_b`, `n_items`, `n_clusters`, `clustered`, `df` and `level`. Three
+more are for planning with
+[`ev_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_power.md):
+`sd_diff`, the standard deviation of the difference on one question, and
+with clusters `icc`, how alike the differences are within one, and
+`cluster_sizes`, the number of questions in each.
 
 ## Details
 

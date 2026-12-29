@@ -65,9 +65,11 @@ ev_judge_power(
 
 An `evaluatellm_judge_power` object: a list with `n_labels`,
 `n_labels_without_judge`, `saving`, `achieved_se`, `best_possible_se`
-(with a human label on every answer), `target_se`, `correlation`,
-`lambda`, `sd_gold`, `sd_judge` and `n_total`. If no number of labels
-reaches the target, `n_labels` is `NA` and a warning says so.
+(with a human label on every answer), `target_se`, `target_mde`,
+`correlation`, `lambda`, `sd_gold`, `sd_judge` and `n_total`. With
+`target_mde`, `target_se` is the standard error that finds it with this
+many labels. If no number of labels reaches the target, `n_labels` is
+`NA` and a warning says so.
 
 ## Details
 
@@ -78,6 +80,15 @@ and human scores, the variance of the estimate is about
 the version on arXiv, 2311.01453). The function returns the smallest `n`
 that reaches the target. When `N` is large, a judge with a correlation
 of 0.8 saves up to 64% of the labels, and one with 0.4 up to 16%.
+
+With `target_mde`, it returns the smallest `n` at which the t test
+behind
+[`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md),
+on `n - 2` degrees of freedom, finds the difference with the `power` you
+ask for. In simulations asking for 80%, the power came out at 78 to 83%
+for scores on a scale, from 7 labels up. For pass or fail scores it was
+76 to 86% with 27 labels and 78 to 84% with 70 to 100. The lower figures
+are for a true rate above the value you compare it with.
 
 The formula leaves out the small cost of estimating `lambda`: about 1.5%
 of the standard error with 37 labels, and less with more. The advice in

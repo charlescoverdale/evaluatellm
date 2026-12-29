@@ -93,7 +93,10 @@ so to name a <code>model</code> or <code>cluster</code> column, call <code><a hr
     <p>An <code>evaluatellm_paired</code> object: a list with <code>estimate</code>, <code>se</code>,
 <code>se_unpaired</code>, <code>conf_low</code>, <code>conf_high</code>, <code>statistic</code>, <code>p_value</code>,
 <code>correlation</code>, <code>variance_reduction</code>, <code>mean_a</code>, <code>mean_b</code>, <code>model_a</code>,
-<code>model_b</code>, <code>n_items</code>, <code>n_clusters</code>, <code>clustered</code>, <code>df</code> and <code>level</code>.</p>
+<code>model_b</code>, <code>n_items</code>, <code>n_clusters</code>, <code>clustered</code>, <code>df</code> and <code>level</code>. Three more are
+for planning with <code><a href="ev_power.html">ev_power()</a></code>: <code>sd_diff</code>, the standard deviation of the
+difference on one question, and with clusters <code>icc</code>, how alike the differences are
+within one, and <code>cluster_sizes</code>, the number of questions in each.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

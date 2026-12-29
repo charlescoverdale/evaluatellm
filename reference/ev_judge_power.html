@@ -100,9 +100,10 @@ standard deviations from. Values you give yourself come first.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>evaluatellm_judge_power</code> object: a list with <code>n_labels</code>,
 <code>n_labels_without_judge</code>, <code>saving</code>, <code>achieved_se</code>, <code>best_possible_se</code> (with a
-human label on every answer), <code>target_se</code>, <code>correlation</code>, <code>lambda</code>, <code>sd_gold</code>,
-<code>sd_judge</code> and <code>n_total</code>. If no number of labels reaches the target,
-<code>n_labels</code> is <code>NA</code> and a warning says so.</p>
+human label on every answer), <code>target_se</code>, <code>target_mde</code>, <code>correlation</code>, <code>lambda</code>,
+<code>sd_gold</code>, <code>sd_judge</code> and <code>n_total</code>. With <code>target_mde</code>, <code>target_se</code> is the
+standard error that finds it with this many labels. If no number of labels
+reaches the target, <code>n_labels</code> is <code>NA</code> and a warning says so.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -113,6 +114,12 @@ PPI++ (Angelopoulos, Duchi and Zrnic 2026: example 6.1 in the version on arXiv,
 2311.01453). The function returns the smallest <code>n</code> that reaches the target. When
 <code>N</code> is large, a judge with a correlation of 0.8 saves up to 64% of the labels,
 and one with 0.4 up to 16%.</p>
+<p>With <code>target_mde</code>, it returns the smallest <code>n</code> at which the t test behind
+<code><a href="ev_judge_debias.html">ev_judge_debias()</a></code>, on <code>n - 2</code> degrees of freedom, finds the difference with the
+<code>power</code> you ask for. In simulations asking for 80%, the power came out at 78 to 83%
+for scores on a scale, from 7 labels up. For pass or fail scores it was 76 to 86%
+with 27 labels and 78 to 84% with 70 to 100. The lower figures are for a true rate
+above the value you compare it with.</p>
 <p>The formula leaves out the small cost of estimating <code>lambda</code>: about 1.5% of the
 standard error with 37 labels, and less with more. The advice in
 <code><a href="ev_judge_debias.html">ev_judge_debias()</a></code> matters more: have enough labels to see the judge make

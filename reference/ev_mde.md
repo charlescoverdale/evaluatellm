@@ -17,8 +17,8 @@ ev_mde(
   correlation = NULL,
   power = 0.8,
   alpha = 0.05,
-  icc = 0,
-  cluster_size = 1
+  icc = NULL,
+  cluster_size = NULL
 )
 ```
 
@@ -60,13 +60,15 @@ ev_mde(
 - icc:
 
   How alike the *differences* are within a cluster. It can be much lower
-  than for the scores themselves. Work it out from a pilot with
-  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
+  than for the scores themselves. Leave it out when `pilot` has
+  clusters. To work it out yourself, use
+  [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md)
   as in the examples.
 
 - cluster_size:
 
-  Questions in each cluster.
+  Questions in each cluster of the evaluation you plan. Left out, it is
+  the average in `pilot` if that has clusters, and otherwise 1.
 
 ## Value
 

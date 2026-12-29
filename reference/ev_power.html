@@ -52,8 +52,8 @@ a given size to be found. Do this before you run the evaluation.</p>
 <span>  correlation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  power <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  icc <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  cluster_size <span class="op">=</span> <span class="fl">1</span></span>
+<span>  icc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster_size <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -96,19 +96,21 @@ half the questions you need at 0.3, so take it from a pilot if you can.</p></dd>
 
 <dt id="arg-icc">icc<a class="anchor" aria-label="anchor" href="#arg-icc"></a></dt>
 <dd><p>How alike the <em>differences</em> are within a cluster. It can be much lower
-than for the scores themselves. Work it out from a pilot with
-<code><a href="ev_icc.html">ev_icc()</a></code>, as in the examples.</p></dd>
+than for the scores themselves. Leave it out when <code>pilot</code> has clusters. To work
+it out yourself, use <code><a href="ev_icc.html">ev_icc()</a></code> as in the examples.</p></dd>
 
 
 <dt id="arg-cluster-size">cluster_size<a class="anchor" aria-label="anchor" href="#arg-cluster-size"></a></dt>
-<dd><p>Questions in each cluster.</p></dd>
+<dd><p>Questions in each cluster of the evaluation you plan. Left out,
+it is the average in <code>pilot</code> if that has clusters, and otherwise 1.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>evaluatellm_power</code> object: a list with <code>n_items</code>, <code>n_clusters</code>
 (<code>NA</code> without clusters), <code>df</code>, <code>delta</code>, <code>sd_diff</code>, <code>sd_source</code>, <code>power</code>,
-<code>alpha</code>, <code>design_effect</code>, <code>icc</code> and <code>cluster_size</code>.</p>
+<code>alpha</code>, <code>design_effect</code> (how many times as many questions the clusters take),
+<code>icc</code> and <code>cluster_size</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -116,15 +118,35 @@ than for the scores themselves. Work it out from a pilot with
 ask for, as <code><a href="https://rdrr.io/r/stats/power.t.test.html" class="external-link">stats::power.t.test()</a></code> does. Miller (2024, equation 9) uses the
 normal distribution, which asks for about two questions fewer at the 5% level.
 If questions come in clusters, the number is multiplied by
-<code>1 + (cluster_size - 1) * icc</code>, and the degrees of freedom are the number of
-clusters less one.</p>
+<code>1 + (cluster_size - 1) * icc</code> and rounded up to whole clusters, and the degrees of
+freedom are the number of clusters less one.</p>
 <p>The answer depends most on how much the <em>difference</em> between the models varies
 from question to question. The best source is a small pilot, given in <code>pilot</code>.
 For pass or fail scores you can give the two pass rates and their correlation
 instead.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="planning-from-a-pilot">Planning from a pilot<a class="anchor" aria-label="anchor" href="#planning-from-a-pilot"></a></h2>
+
+
+<p>If the pilot has clusters, <code>icc</code> is worked out from it. Its clusters need not be the
+size you plan: give that in <code>cluster_size</code>. Uneven clusters are taken to be as
+uneven in the real evaluation. Ask each question as many times in the pilot as you
+will later, because the average of several answers varies less than one answer.</p>
+<p>A small pilot gives a rough number. In simulations asking for 80%, plans from
+pilots of 40 clusters of 8 had a power of 78 to 79% on average, but one in ten had
+less than 62 to 68%. The further the planned size is from the pilot's, the rougher
+it gets. From pilots of 100 clusters of 2, plans for clusters of 16 had 75 to 78% on
+average, and one in ten had less than 45 to 61%.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="how-far-to-trust-the-number">How far to trust the number<a class="anchor" aria-label="anchor" href="#how-far-to-trust-the-number"></a></h2>
+
+
 <p>In simulations asking for 80%, the power came out at 80 to 83%, with and
-without clusters of equal size. With the same number of questions in clusters
-of very uneven size it was 69 to 73%, so ask for more if yours are uneven.</p>
+without clusters of equal size. With <code>icc</code> given by hand and the same number of
+questions in clusters of very uneven size it was 69 to 73%, so ask for more if yours
+are uneven.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

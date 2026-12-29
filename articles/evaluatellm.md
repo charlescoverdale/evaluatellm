@@ -71,10 +71,10 @@ the difference varies, so pass it on:
 plan <- ev_power(delta = 0.05, pilot = pilot, cluster_size = 8)
 plan
 #> 
-#> Questions needed: 1,058
+#> Questions needed: 1,064
 #> 
-#>   Clusters                 133 of 8
-#>   Spread of the difference 0.5762 (pilot comparison)
+#>   Clusters                 133 of 8, which takes 1.19 times as many questions
+#>   Spread of the difference 0.5289 (pilot comparison)
 #>   Power                    80%, at the 5% level
 #>   To find a difference of  0.0500
 ```
@@ -88,8 +88,8 @@ ev_mde(n_items = 8 * round(passages / 2), pilot = pilot, cluster_size = 8)
 #> Smallest difference you can expect to find: 0.0713
 #> 
 #>   Questions                528
-#>   Clusters                 66 of 8
-#>   Spread of the difference 0.5762 (pilot comparison)
+#>   Clusters                 66 of 8, which takes 1.19 times as many questions
+#>   Spread of the difference 0.5289 (pilot comparison)
 #>   Power                    80%, at the 5% level
 ```
 
