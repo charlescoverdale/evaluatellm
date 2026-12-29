@@ -23,7 +23,7 @@
 #' interval held the truth 93 to 95% of the time with 8 questions in each
 #' cluster, 93 to 96% with very uneven clusters, and 94 to 95% when one cluster
 #' held half the questions. Without the correction for uneven clusters, that last
-#' figure was as low as 70%.
+#' figure fell to about 70%.
 #'
 #' @inheritParams ev_score
 #' @param data The result of [as_eval()], with a cluster column.

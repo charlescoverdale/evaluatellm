@@ -58,8 +58,11 @@ if ("clusters" %in% part) {
   cat("\nPass rate with clusters: coverage of ev_score()\n"); set.seed(1); truth <- rate(0.6)
   for (nm in names(sizes)) for (G in c(5, 10, 20, 40)) {
     h <- replicate(1000, { cl <- rep(seq_len(G), sizes[[nm]](G)); u <- rnorm(G)
-      hold(q(ev_score(ev(rbinom(length(cl), 1, plogis(0.6 + u[cl])), cl))), truth) })
-    cat(nm, G, pct(mean(h)), "\n")
+      y <- rbinom(length(cl), 1, plogis(0.6 + u[cl]))
+      # Without the correction: the usual clustered variance times G / (G - 1), t on G - 1
+      plain <- sqrt(sum(rowsum(y - mean(y), cl)^2) * G / (G - 1)) / length(y)
+      c(hold(q(ev_score(ev(y, cl))), truth), abs(mean(y) - truth) <= qt(0.975, G - 1) * plain) })
+    cat(nm, G, pct(mean(h[1, ])), " uncorrected", pct(mean(h[2, ])), "\n")
   }
 }
 
@@ -90,6 +93,14 @@ if ("reference" %in% part) {
   for (n in c(10, 20, 50, 200)) cat(n, "questions", pct(mean(replicate(1000, run(n)), na.rm = TRUE)), "\n")
   for (nm in names(sizes)) for (G in c(5, 10, 40)) {
     cat(nm, G, pct(mean(replicate(700, { m <- sizes[[nm]](G); run(sum(m), rep(seq_len(G), m)) }), na.rm = TRUE)), "\n")
+  }
+}
+
+if ("useless" %in% part) {
+  cat("\nev_judge_debias() with a useless judge: variance against the human labels alone\n"); set.seed(9)
+  for (n in c(20, 50)) {
+    x <- replicate(20000, { t <- rnorm(n); j <- rnorm(n); l <- cov(t, j) / var(j); c(mean(t) - l * mean(j), mean(t)) })
+    cat(n, "labels", round(var(x[1, ]) / var(x[2, ]), 3), "\n")
   }
 }
 

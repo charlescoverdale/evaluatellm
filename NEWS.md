@@ -33,8 +33,8 @@ These faults are in version 0.1.0, the one on CRAN:
 
 * **Clusters of different sizes.** `ev_score()`, `ev_cluster()` and `ev_paired()`
   gave standard errors that were too small. In a simulation with 20 clusters, one
-  of them holding half the questions, a 95% interval held the truth 75% of the
-  time. It is now 94%. They use the "CR2" variance with Satterthwaite degrees of
+  of them holding half the questions, a 95% interval held the truth about 76% of
+  the time. It is now 94%. They use the "CR2" variance with Satterthwaite degrees of
   freedom, and give the same answer as the clubSandwich package. Nothing changes
   when clusters are the same size.
 
