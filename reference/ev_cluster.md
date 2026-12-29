@@ -92,8 +92,7 @@ Effects Models. *Journal of Business & Economic Statistics*, 36(4),
 Other scores:
 [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
 [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
-[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
 
 ## Examples
 

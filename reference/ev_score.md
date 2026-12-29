@@ -87,8 +87,7 @@ Large Language Model Benchmarks.
 Other scores:
 [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
 [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
-[`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
-[`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+[`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md)
 
 ## Examples
 

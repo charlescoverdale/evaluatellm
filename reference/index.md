@@ -15,8 +15,6 @@
   : How Alike Questions in One Cluster Are
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
   : Would Asking Each Question More Often Help?
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
-  : A Sharper Score, with Help from a Model Whose Score Is Known
 
 ## Two models or more
 

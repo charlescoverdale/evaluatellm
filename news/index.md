@@ -2,18 +2,19 @@
 
 ## evaluatellm (development version)
 
-### Cut to fifteen functions
+### Cut to fourteen functions
 
-The package had 19 functions. The four that went gave weak margins of
-error, or did what other packages do better. Each of the 15 that stay
-now has a check of how often its interval or test is right, and the help
-pages give the results.
+The package had 19 functions. The five that went gave weak margins of
+error, had no published source, or did what other packages do better.
+Each of the 14 that stay now has a check of how often its interval or
+test is right, and the help pages give the results.
 
 | Removed | Use instead |
 |----|----|
 | `ev_bootstrap()` | `boot()` in the boot package. With groups, resample the groups: `boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)` |
 | `ev_rank()` | [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md) for each pair and [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md) for all the pairs together, or `csranks()` in the csranks package for margins of error on ranks |
 | `ev_elo()` | `BTm()` and `BTabilities()` in the BradleyTerry2 package |
+| `ev_variance_reduction()` | With one row for each question, `predict(lm(new ~ reference), data.frame(reference = known), interval = "confidence")`, where `known` is the reference model’s score on the full benchmark |
 | `ev_judge_agreement()` | `kappa2()` and `agree()` in the irr package, and [`mcnemar.test()`](https://rdrr.io/r/stats/mcnemar.test.html). Or the judgeaudit package |
 
 ### If you used a removed function
@@ -30,6 +31,10 @@ These faults are in version 0.1.0, the one on CRAN:
 - `ev_rank()` gave rank intervals that are not valid when models are
   nearly level, and dropped questions that not every model had answered
   without a message.
+- `ev_variance_reduction()` did not allow for estimating `theta`, so its
+  interval was too narrow with few questions: a 95% interval held the
+  truth 92% of the time with
+  10. It also left the cluster column out.
 - `ev_judge_agreement()` treated marks such as 0, 0.5 and 1 as
   measurements and not as categories. Its McNemar statistic was 0.1
   instead of 0 when the disagreements were balanced. Limits of agreement
@@ -75,21 +80,15 @@ These faults are in version 0.1.0, the one on CRAN:
   answer as the clubSandwich package. Nothing changes when clusters are
   the same size.
 
-- [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
-  [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
+- [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
   and
-  [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
+  [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
   now allow for clusters. They left the cluster column out.
 
 - [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
   uses the t distribution and allows for tuning `lambda`, so intervals
   are wider with few human labels. The old 95% interval held the truth
   88% of the time with 10 labels and 93% with 20, on continuous scores.
-
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
-  allows for estimating `theta`, and gives the interval of a regression
-  prediction from [`lm()`](https://rdrr.io/r/stats/lm.html). The old 95%
-  interval held the truth 92% of the time with 10 questions.
 
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
   no longer understates luck when some questions have one response. In
@@ -255,10 +254,9 @@ with the reason.
 
 - [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md),
   [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
-  and
-  [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
-  do not use a cluster column, and now warn when one is present rather
-  than silently reporting an independent-items standard error.
+  and `ev_variance_reduction()` do not use a cluster column, and now
+  warn when one is present rather than silently reporting an
+  independent-items standard error.
 
 - Documentation: `ev_rank()` now says its bootstrap rank intervals are
   not valid confidence sets near ties and that `p_best` favours the
@@ -335,9 +333,8 @@ literature for the model judge functions.
   saved by pairing.
 - [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
   handles disjoint question sets with a Welch interval.
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
-  applies a control variate from a reference model with a known score on
-  the full question bank.
+- `ev_variance_reduction()` applies a control variate from a reference
+  model with a known score on the full question bank.
 - [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md)
   adjusts across a benchmark suite, pools by inverse variance, and tests
   heterogeneity.

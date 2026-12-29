@@ -51,26 +51,21 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>Margins of error, model comparisons and sample sizes for evaluations of language models.</p>
+<p><strong>This package is experimental.</strong> Methods for evaluating language models are new, and some of the calculations here extend published ones.</p>
+<p>Calculate margins of error, compare models and choose sample sizes when you evaluate language models in R.</p>
 <div class="section level2">
-<h2 id="id_756-beats-720-or-does-it">75.6 beats 72.0. Or does it?<a class="anchor" aria-label="anchor" href="#id_756-beats-720-or-does-it"></a>
+<h2 id="what-the-package-does">What the package does<a class="anchor" aria-label="anchor" href="#what-the-package-does"></a>
 </h2>
-<p>A new language model answers 500 test questions and gets 75.6 per cent right. The old one got 72.0. Is the new one better?</p>
-<p>You can’t tell from the scores alone. Another 500 questions, just as fair, would have given two other scores. So the gap has a margin of error: here it runs from -1.4 to +8.6 points. (The scores are simulated. More on that below.) An opinion poll would print its margin. Evaluations rarely do: <a href="https://doi.org/10.48550/arXiv.2511.04703" class="external-link">Bean and others (2025)</a> reviewed 445 benchmarks and found that 16 per cent used uncertainty estimates or statistical tests to compare results.</p>
-<p>Getting the margin right takes some care:</p>
+<p>Language models are compared by their scores on a set of test questions. The scores depend on which questions were asked, so a difference between two models has a margin of error. It is often left out: <a href="https://doi.org/10.48550/arXiv.2511.04703" class="external-link">Bean and others (2025)</a> reviewed 445 benchmarks, and 16 per cent used uncertainty estimates or statistical tests to compare results.</p>
+<p><code>evaluatellm</code> calculates it. The functions allow for these features of the data:</p>
 <ul>
-<li>
-<strong>Both models saw the same questions.</strong> That makes the comparison sharper, if you use it</li>
-<li>
-<strong>Questions come in groups.</strong> Eight questions about one passage are not eight separate pieces of evidence</li>
-<li>
-<strong>Models answer differently each time.</strong> Asking again tells you about luck, not about harder or easier questions</li>
-<li>
-<strong>Another model may do the marking.</strong> It has its own habits, and marking more answers doesn’t remove them</li>
-<li>
-<strong>Try enough tests and you will win some.</strong> With twelve tasks and no real difference, the chance of at least one false win is 46 per cent</li>
+<li>Two models usually answer the same questions</li>
+<li>Questions often come in groups, such as several about one passage</li>
+<li>A model can give a different answer each time it is asked</li>
+<li>Another model may do the marking, and make mistakes</li>
+<li>If you run many tests, some differences will look real by chance</li>
 </ul>
-<p><code>evaluatellm</code> deals with each of these. It runs no models and calls no service: bring the scores from any tool, and it does the statistics.</p>
+<p>You supply the scores, from any tool. The package runs no models and doesn’t download anything.</p>
 </div>
 <div class="section level2">
 <h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
@@ -78,7 +73,7 @@
 <p>If each question has one score and the questions are unrelated, base R is enough, and gives the same answer as this package:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test</a></span><span class="op">(</span><span class="va">new</span>, <span class="va">old</span>, paired <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><code>evaluatellm</code> is for when they are not. Name the columns once, and every function that follows allows for the groups and the repeated answers:</p>
+<p>Often it isn’t that simple: the questions come in groups, or each is asked several times. We built <code>evaluatellm</code> for that. You name the columns once, and every function that follows allows for the groups and the repeated answers:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_eval.html">as_eval</a></span><span class="op">(</span><span class="va">results</span>, score <span class="op">=</span> <span class="va">correct</span>, item <span class="op">=</span> <span class="va">question</span>, model <span class="op">=</span> <span class="va">model</span>, cluster <span class="op">=</span> <span class="va">passage</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/ev_paired.html">ev_paired</a></span><span class="op">(</span><span class="va">e</span>, <span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span></span></code></pre></div>
@@ -167,19 +162,9 @@
 <span>  <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="reference/ev_mde.html">ev_mde</a></span><span class="op">(</span><span class="va">n</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.5</span>, <span class="va">...</span><span class="op">)</span><span class="op">$</span><span class="va">mde</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">single</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">smallest</span><span class="op">)</span></span>
-<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">smallest</span>, icc <span class="op">=</span> <span class="fl">0.1</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2.5</span>, <span class="fl">1.5</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">groups</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2.5</span>, col <span class="op">=</span> <span class="st">"#c0562f"</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5000</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">20</span><span class="op">)</span>,</span>
-<span>     xaxs <span class="op">=</span> <span class="st">"i"</span>, yaxs <span class="op">=</span> <span class="st">"i"</span>, xaxt <span class="op">=</span> <span class="st">"n"</span>, xlab <span class="op">=</span> <span class="st">"Questions"</span>, ylab <span class="op">=</span> <span class="st">"Percentage points"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">5</span> <span class="op">*</span> <span class="fl">1000</span>, <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">5</span> <span class="op">*</span> <span class="fl">1000</span>, big.mark <span class="op">=</span> <span class="st">","</span>, trim <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">single</span>, lwd <span class="op">=</span> <span class="fl">2.5</span>, col <span class="op">=</span> <span class="st">"#1f4e79"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fl">4950</span>, <span class="fl">1.2</span>, <span class="st">"A gap of 2 points"</span>, adj <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"The smallest gap you can expect to find"</span>, adj <span class="op">=</span> <span class="fl">0</span>, font.main <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"In groups of 8"</span>, <span class="st">"Separate questions"</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2.5</span>,</span>
-<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#c0562f"</span>, <span class="st">"#1f4e79"</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">smallest</span>, icc <span class="op">=</span> <span class="fl">0.1</span>, cluster_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-size-1.png" alt="Line chart of the smallest gap that can be found, in percentage points, against the number of questions, for separate questions and for groups of eight"></p>
+<p><sub>The code for the charts on this page is in <a href="https://github.com/charlescoverdale/evaluatellm/blob/main/README.Rmd" class="external-link">README.Rmd</a>.</sub></p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/ev_power.html">ev_power</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.02</span>, p_a <span class="op">=</span> <span class="fl">0.72</span>, p_b <span class="op">=</span> <span class="fl">0.70</span>, correlation <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -234,7 +219,8 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tasks</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Task"</span>, <span class="va">LETTERS</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">all</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ev_multi.html">ev_multi</a></span><span class="op">(</span><span class="va">tasks</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/ev_plot.html">ev_plot</a></span><span class="op">(</span><span class="va">all</span>, reference <span class="op">=</span> <span class="fl">0</span>, xlab <span class="op">=</span> <span class="st">"Share right, new less old"</span>, main <span class="op">=</span> <span class="st">"Ten tasks, one real gain"</span><span class="op">)</span></span></code></pre></div>
+<span></span>
+<span><span class="co"># ev_plot(all) draws a quick version of this chart</span></span></code></pre></div>
 <p><img src="reference/figures/README-tasks-1.png" alt="Dot chart of the difference between two models on ten tasks, with 95 per cent margins of error"></p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all</span><span class="op">$</span><span class="va">tasks</span><span class="op">[</span><span class="va">all</span><span class="op">$</span><span class="va">tasks</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"task"</span>, <span class="st">"estimate"</span>, <span class="st">"p_value"</span>, <span class="st">"p_adjusted"</span><span class="op">)</span><span class="op">]</span></span>
@@ -293,10 +279,6 @@
 <tr>
 <td><code><a href="reference/ev_resample.html">ev_resample()</a></code></td>
 <td>How much of the spread is luck in the answers, and what more answers would buy</td>
-</tr>
-<tr>
-<td><code><a href="reference/ev_variance_reduction.html">ev_variance_reduction()</a></code></td>
-<td>A sharper score, using a model whose score on the full benchmark is known</td>
 </tr>
 </tbody>
 </table>
@@ -517,6 +499,7 @@
 <li><a href="https://CRAN.R-project.org/package=evaluatellm" class="external-link"><img src="https://www.r-pkg.org/badges/version/evaluatellm" alt="CRAN status"></a></li>
 <li><a href="https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/evaluatellm/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://CRAN.R-project.org/package=evaluatellm" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/evaluatellm" alt="CRAN downloads"></a></li>
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a></li>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a></li>
 </ul>
 </div>

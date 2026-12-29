@@ -1,37 +1,31 @@
 # evaluatellm
 
-Margins of error, model comparisons and sample sizes for evaluations of
-language models.
+**This package is experimental.** Methods for evaluating language models
+are new, and some of the calculations here extend published ones.
 
-## 75.6 beats 72.0. Or does it?
+Calculate margins of error, compare models and choose sample sizes when
+you evaluate language models in R.
 
-A new language model answers 500 test questions and gets 75.6 per cent
-right. The old one got 72.0. Is the new one better?
+## What the package does
 
-You can’t tell from the scores alone. Another 500 questions, just as
-fair, would have given two other scores. So the gap has a margin of
-error: here it runs from -1.4 to +8.6 points. (The scores are simulated.
-More on that below.) An opinion poll would print its margin. Evaluations
-rarely do: [Bean and others
+Language models are compared by their scores on a set of test questions.
+The scores depend on which questions were asked, so a difference between
+two models has a margin of error. It is often left out: [Bean and others
 (2025)](https://doi.org/10.48550/arXiv.2511.04703) reviewed 445
-benchmarks and found that 16 per cent used uncertainty estimates or
-statistical tests to compare results.
+benchmarks, and 16 per cent used uncertainty estimates or statistical
+tests to compare results.
 
-Getting the margin right takes some care:
+`evaluatellm` calculates it. The functions allow for these features of
+the data:
 
-- **Both models saw the same questions.** That makes the comparison
-  sharper, if you use it
-- **Questions come in groups.** Eight questions about one passage are
-  not eight separate pieces of evidence
-- **Models answer differently each time.** Asking again tells you about
-  luck, not about harder or easier questions
-- **Another model may do the marking.** It has its own habits, and
-  marking more answers doesn’t remove them
-- **Try enough tests and you will win some.** With twelve tasks and no
-  real difference, the chance of at least one false win is 46 per cent
+- Two models usually answer the same questions
+- Questions often come in groups, such as several about one passage
+- A model can give a different answer each time it is asked
+- Another model may do the marking, and make mistakes
+- If you run many tests, some differences will look real by chance
 
-`evaluatellm` deals with each of these. It runs no models and calls no
-service: bring the scores from any tool, and it does the statistics.
+You supply the scores, from any tool. The package runs no models and
+doesn’t download anything.
 
 ## How is this different from what already exists?
 
@@ -43,8 +37,10 @@ is enough, and gives the same answer as this package:
 t.test(new, old, paired = TRUE)
 ```
 
-`evaluatellm` is for when they are not. Name the columns once, and every
-function that follows allows for the groups and the repeated answers:
+Often it isn’t that simple: the questions come in groups, or each is
+asked several times. We built `evaluatellm` for that. You name the
+columns once, and every function that follows allows for the groups and
+the repeated answers:
 
 ``` r
 
@@ -165,22 +161,13 @@ smallest <- function(n, ...) {
 }
 single <- sapply(n, smallest)
 groups <- sapply(n, smallest, icc = 0.1, cluster_size = 8)
-
-par(mar = c(4, 4, 2.5, 1.5), las = 1, bty = "l")
-plot(n, groups, type = "l", lwd = 2.5, col = "#c0562f", xlim = c(0, 5000), ylim = c(0, 20),
-     xaxs = "i", yaxs = "i", xaxt = "n", xlab = "Questions", ylab = "Percentage points")
-axis(1, 0:5 * 1000, format(0:5 * 1000, big.mark = ",", trim = TRUE))
-lines(n, single, lwd = 2.5, col = "#1f4e79")
-abline(h = 2, lty = 2, col = "grey50")
-text(4950, 1.2, "A gap of 2 points", adj = 1, col = "grey40")
-title("The smallest gap you can expect to find", adj = 0, font.main = 1)
-legend("topright", c("In groups of 8", "Separate questions"), lwd = 2.5,
-       col = c("#c0562f", "#1f4e79"), bty = "n")
 ```
 
 ![Line chart of the smallest gap that can be found, in percentage
 points, against the number of questions, for separate questions and for
 groups of eight](reference/figures/README-size-1.png)
+
+_(The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/evaluatellm/blob/main/README.Rmd).)
 
 ``` r
 
@@ -251,7 +238,8 @@ tasks <- lapply(gain, function(g) {
 names(tasks) <- paste("Task", LETTERS[1:10])
 
 all <- ev_multi(tasks)
-ev_plot(all, reference = 0, xlab = "Share right, new less old", main = "Ten tasks, one real gain")
+
+# ev_plot(all) draws a quick version of this chart
 ```
 
 ![Dot chart of the difference between two models on ten tasks, with 95
@@ -285,7 +273,6 @@ gain.
 | [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md) | The same, with how much the groups matter |
 | [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md) | How alike the questions in a group are |
 | [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md) | How much of the spread is luck in the answers, and what more answers would buy |
-| [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md) | A sharper score, using a model whose score on the full benchmark is known |
 
 ### Two models or more
 
@@ -414,8 +401,6 @@ size, model judges, prediction-powered inference, multiple testing
   : How Alike Questions in One Cluster Are
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
   : Would Asking Each Question More Often Help?
-- [`ev_variance_reduction()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_variance_reduction.md)
-  : A Sharper Score, with Help from a Model Whose Score Is Known
 
 ## Two models or more
 

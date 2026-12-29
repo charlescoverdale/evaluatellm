@@ -36,8 +36,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="evaluatellm-development-version">evaluatellm (development version)<a class="anchor" aria-label="anchor" href="#evaluatellm-development-version"></a></h2>
 <div class="section level3">
-<h3 id="cut-to-fifteen-functions-development-version">Cut to fifteen functions<a class="anchor" aria-label="anchor" href="#cut-to-fifteen-functions-development-version"></a></h3>
-<p>The package had 19 functions. The four that went gave weak margins of error, or did what other packages do better. Each of the 15 that stay now has a check of how often its interval or test is right, and the help pages give the results.</p>
+<h3 id="cut-to-fourteen-functions-development-version">Cut to fourteen functions<a class="anchor" aria-label="anchor" href="#cut-to-fourteen-functions-development-version"></a></h3>
+<p>The package had 19 functions. The five that went gave weak margins of error, had no published source, or did what other packages do better. Each of the 14 that stay now has a check of how often its interval or test is right, and the help pages give the results.</p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>
 <th>Use instead</th>
 </tr></thead><tbody><tr><td><code>ev_bootstrap()</code></td>
@@ -50,6 +50,8 @@
 </tr><tr><td><code>ev_elo()</code></td>
 <td>
 <code>BTm()</code> and <code>BTabilities()</code> in the BradleyTerry2 package</td>
+</tr><tr><td><code>ev_variance_reduction()</code></td>
+<td>With one row for each question, <code>predict(lm(new ~ reference), data.frame(reference = known), interval = "confidence")</code>, where <code>known</code> is the reference model’s score on the full benchmark</td>
 </tr><tr><td><code>ev_judge_agreement()</code></td>
 <td>
 <code>kappa2()</code> and <code>agree()</code> in the irr package, and <code><a href="https://rdrr.io/r/stats/mcnemar.test.html" class="external-link">mcnemar.test()</a></code>. Or the judgeaudit package</td>
@@ -64,6 +66,10 @@
 <li>
 <code>ev_rank()</code> gave rank intervals that are not valid when models are nearly level, and dropped questions that not every model had answered without a message.</li>
 <li>
+<code>ev_variance_reduction()</code> did not allow for estimating <code>theta</code>, so its interval was too narrow with few questions: a 95% interval held the truth 92% of the time with
+<ol start="10" style="list-style-type: decimal"><li>It also left the cluster column out.</li>
+</ol></li>
+<li>
 <code>ev_judge_agreement()</code> treated marks such as 0, 0.5 and 1 as measurements and not as categories. Its McNemar statistic was 0.1 instead of 0 when the disagreements were balanced. Limits of agreement were always at 95%, whatever <code>level</code> said.</li>
 </ul></div>
 <div class="section level3">
@@ -72,9 +78,8 @@
 <li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> rounds up to whole clusters. It said 133 clusters of 8 and 1,058 questions, which is now 1,064.</p></li>
 <li><p><code>ev_judge_power(target_mde = )</code> asked for too few labels, because it used the normal distribution where <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> uses t. The power was 51% with 5 labels and 75% with 18, instead of 80%. It now asks for 7 and 20 in those cases. With about 70 labels or more it adds two. Plans made with <code>target_se</code> don’t change.</p></li>
 <li><p><strong>Clusters of different sizes.</strong> <code><a href="../reference/ev_score.html">ev_score()</a></code>, <code><a href="../reference/ev_cluster.html">ev_cluster()</a></code> and <code><a href="../reference/ev_paired.html">ev_paired()</a></code> gave standard errors that were too small. In a simulation with 20 clusters, one of them holding half the questions, a 95% interval held the truth about 76% of the time. It is now 94%. They use the “CR2” variance with Satterthwaite degrees of freedom, and give the same answer as the clubSandwich package. Nothing changes when clusters are the same size.</p></li>
-<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> now allow for clusters. They left the cluster column out.</p></li>
+<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> and <code><a href="../reference/ev_resample.html">ev_resample()</a></code> now allow for clusters. They left the cluster column out.</p></li>
 <li><p><code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> uses the t distribution and allows for tuning <code>lambda</code>, so intervals are wider with few human labels. The old 95% interval held the truth 88% of the time with 10 labels and 93% with 20, on continuous scores.</p></li>
-<li><p><code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> allows for estimating <code>theta</code>, and gives the interval of a regression prediction from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. The old 95% interval held the truth 92% of the time with 10 questions.</p></li>
 <li><p><code><a href="../reference/ev_resample.html">ev_resample()</a></code> no longer understates luck when some questions have one response. In one example, with half of them at one response, the variance between questions was 0.185 against a true value of 0.090. It is now 0.091.</p></li>
 <li><p><code><a href="../reference/ev_paired.html">ev_paired()</a></code> uses the clusters in <code>se_unpaired</code> and on both sides of <code>variance_reduction</code>. In one example with two unrelated models, where that should be about 1, it was 0.17 and is now 0.92.</p></li>
 <li><p><code><a href="../reference/ev_multi.html">ev_multi()</a></code> gives no average for results that compare different pairs of models.</p></li>
@@ -135,7 +140,7 @@
 <li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> now refuse a cluster-robust <code>pilot</code> together with a positive <code>icc</code>. The pilot’s standard deviation already includes the design effect, so the combination counted clustering twice. The help now says the <code>icc</code> to plan with is that of the per-item differences, which is usually much smaller than the ICC of the scores.</p></li>
 <li><p><code>ev_judge_agreement()</code> computed limits of agreement with 1.96 whatever <code>level</code> was set to. They now follow <code>level</code>. The help now says plainly that agreement is not validation.</p></li>
 <li><p>The print method for <code>ev_elo()</code> flagged the top two models as inside the noise band using the root sum of their squared standard errors and a fixed 1.96. Their strengths are estimated jointly and are correlated, so it now uses the standard error of the gap from the full covariance matrix, at the requested <code>level</code>. Results carry that matrix as <code>vcov</code>.</p></li>
-<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> do not use a cluster column, and now warn when one is present rather than silently reporting an independent-items standard error.</p></li>
+<li><p><code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code>, <code><a href="../reference/ev_resample.html">ev_resample()</a></code> and <code>ev_variance_reduction()</code> do not use a cluster column, and now warn when one is present rather than silently reporting an independent-items standard error.</p></li>
 <li><p>Documentation: <code>ev_rank()</code> now says its bootstrap rank intervals are not valid confidence sets near ties and that <code>p_best</code> favours the observed leader. The README Limitations section gives simulated coverage for the interval near 0 and 1 and for few, uneven clusters. The README no longer claims vitals results pass straight into <code><a href="../reference/as_eval.html">as_eval()</a></code>: vitals scores are ordered factors and need converting first, and the README shows how.</p></li>
 </ul></div>
     <div class="section level2">
@@ -166,7 +171,7 @@
 <li>
 <code><a href="../reference/ev_unpaired.html">ev_unpaired()</a></code> handles disjoint question sets with a Welch interval.</li>
 <li>
-<code><a href="../reference/ev_variance_reduction.html">ev_variance_reduction()</a></code> applies a control variate from a reference model with a known score on the full question bank.</li>
+<code>ev_variance_reduction()</code> applies a control variate from a reference model with a known score on the full question bank.</li>
 <li>
 <code><a href="../reference/ev_multi.html">ev_multi()</a></code> adjusts across a benchmark suite, pools by inverse variance, and tests heterogeneity.</li>
 </ul></div>
