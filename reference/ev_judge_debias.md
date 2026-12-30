@@ -80,7 +80,11 @@ better. With 100,000 answers the four figures were 33%, 63%, 86% and
 91%. With a judge that errs more often, or both ways, it was 90 to 97%
 from 20 labels up. As a rough guide, five disagreements give about 90%,
 and ten give 93%. The function warns when people disagreed with the
-judge on fewer than five labels.
+judge on fewer than five labels, or gave fewer than five fails (or fewer
+than five passes). If the labels are pass or fail and the judge's marks
+are not, such as 1 to 5 or a probability, it first cuts the marks in two
+where they agree best with the labels. If neither is pass or fail there
+is no such warning.
 
 **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, with
 a judge that passes 90% of right answers and 15% of wrong ones, the

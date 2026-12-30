@@ -77,6 +77,20 @@ Comparisons of different pairs of models get adjusted p-values but no
 average, which would mean nothing. The same two models taken in opposite
 directions are an error.
 
+## References
+
+Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery
+rate: a practical and powerful approach to multiple testing. *Journal of
+the Royal Statistical Society: Series B*, 57(1), 289-300.
+[doi:10.1111/j.2517-6161.1995.tb02031.x](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)
+
+Higgins, J. P. T. and Thompson, S. G. (2002). Quantifying heterogeneity
+in a meta-analysis. *Statistics in Medicine*, 21(11), 1539-1558.
+[doi:10.1002/sim.1186](https://doi.org/10.1002/sim.1186)
+
+Holm, S. (1979). A simple sequentially rejective multiple test
+procedure. *Scandinavian Journal of Statistics*, 6(2), 65-70.
+
 ## See also
 
 Other comparisons:

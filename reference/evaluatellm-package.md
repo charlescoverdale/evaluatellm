@@ -13,8 +13,7 @@ labels by prediction-powered inference (Angelopoulos and others 2023)
 [doi:10.1126/science.adi6000](https://doi.org/10.1126/science.adi6000) ,
 tuned as in Angelopoulos, Duchi and Zrnic (2026)
 [doi:10.1214/26-AOAS2215](https://doi.org/10.1214/26-AOAS2215) . Also
-adjusts for testing many tasks, and for how hard a sample of questions
-is when a reference model's score on the full benchmark is known.
+adjusts for testing many tasks.
 
 ## See also
 

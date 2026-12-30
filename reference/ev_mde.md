@@ -86,6 +86,9 @@ equation 10) gives the same calculation with the normal distribution.
 
 ## References
 
+Kish, L. (1965). *Survey Sampling*. Wiley. For the design effect of
+clusters, `1 + (cluster_size - 1) * icc`.
+
 Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations.
 [doi:10.48550/arXiv.2411.00640](https://doi.org/10.48550/arXiv.2411.00640)

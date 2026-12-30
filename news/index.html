@@ -73,6 +73,15 @@
 <code>ev_judge_agreement()</code> treated marks such as 0, 0.5 and 1 as measurements and not as categories. Its McNemar statistic was 0.1 instead of 0 when the disagreements were balanced. Limits of agreement were always at 95%, whatever <code>level</code> said.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="corrections-from-the-last-check-development-version">Corrections from the last check<a class="anchor" aria-label="anchor" href="#corrections-from-the-last-check-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> warns that people saw few mistakes whatever the scale of the judge’s marks. The warning came only if they were on the scale of the labels. A judge that passes 5% of wrong answers gave a 95% interval that held the truth 48% of the time with 20 labels, with a warning for marks of 0 and 1 and none for the same marks as 1 and 5.</li>
+<li>It also warns when fewer than five of the labels are fails, or fewer than five are passes. Even when people saw the judge make five mistakes or more, the 95% interval then held the truth 79 to 89% of the time in five of six simulated designs (<code>data-raw/few-fails.R</code>).</li>
+<li>
+<code><a href="../reference/ev_mde.html">ev_mde()</a></code> stops if <code>power</code> is half of <code>alpha</code> or less. It gave a negative difference.</li>
+<li>The description no longer mentions <code>ev_variance_reduction()</code>, which is gone. The help names the sources of the methods in <code><a href="../reference/ev_multi.html">ev_multi()</a></code> and of the design effect.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="corrections-results-change-development-version">Corrections: results change<a class="anchor" aria-label="anchor" href="#corrections-results-change-development-version"></a></h3>
 <ul><li><p><strong>Planning from a pilot with clusters.</strong> <code><a href="../reference/ev_power.html">ev_power()</a></code> and <code><a href="../reference/ev_mde.html">ev_mde()</a></code> took the pilot’s clusters to be the size of the planned ones, without saying so. With 2 questions to a passage in the pilot and 16 in the plan, <code><a href="../reference/ev_power.html">ev_power()</a></code> could ask for about half of the questions needed: in one simulation the power was 47% instead of 80%. They now work out from the pilot how alike the questions in a cluster are, and apply that to <code>cluster_size</code>. Left out, <code>cluster_size</code> is the average in the pilot. With clusters of the same size in both, the answer is as before, up to rounding.</p></li>
 <li><p><code><a href="../reference/ev_power.html">ev_power()</a></code> rounds up to whole clusters. It said 133 clusters of 8 and 1,058 questions, which is now 1,064.</p></li>

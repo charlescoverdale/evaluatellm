@@ -40,6 +40,26 @@ These faults are in version 0.1.0, the one on CRAN:
   instead of 0 when the disagreements were balanced. Limits of agreement
   were always at 95%, whatever `level` said.
 
+### Corrections from the last check
+
+- [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
+  warns that people saw few mistakes whatever the scale of the judge’s
+  marks. The warning came only if they were on the scale of the labels.
+  A judge that passes 5% of wrong answers gave a 95% interval that held
+  the truth 48% of the time with 20 labels, with a warning for marks of
+  0 and 1 and none for the same marks as 1 and 5.
+- It also warns when fewer than five of the labels are fails, or fewer
+  than five are passes. Even when people saw the judge make five
+  mistakes or more, the 95% interval then held the truth 79 to 89% of
+  the time in five of six simulated designs (`data-raw/few-fails.R`).
+- [`ev_mde()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_mde.md)
+  stops if `power` is half of `alpha` or less. It gave a negative
+  difference.
+- The description no longer mentions `ev_variance_reduction()`, which is
+  gone. The help names the sources of the methods in
+  [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md)
+  and of the design effect.
+
 ### Corrections: results change
 
 - **Planning from a pilot with clusters.**
