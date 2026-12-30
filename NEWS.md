@@ -3,12 +3,12 @@
 ## Cut to 13 functions
 
 The package had 19 functions. The six that went gave weak margins of error, had no
-published source, or did what others do better. Each of the 13 that stay now has a check of how often
+published source, repeated another function, or did what others do better. Each of the 13 that stay now has a check of how often
 its interval or test is right, and the help pages give the results.
 
 | Removed | Use instead |
 |---|---|
-| `ev_cluster()` | `ev_score()`, which gives the same figures, and `ev_icc()` for how alike the questions in a group are |
+| `ev_cluster()` | `ev_score(as_eval(d, score = , item = , cluster = ))`, which gives the same figures. Name the column of the groups in `as_eval()`: without it, `ev_score()` treats the questions as unrelated and says nothing. `ev_icc()` has how alike the questions in a group are |
 | `ev_bootstrap()` | `boot()` in the boot package. With groups, resample the groups: `boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)` |
 | `ev_rank()` | `ev_paired()` for each pair and `ev_multi()` for all the pairs together, or `csranks()` in the csranks package for margins of error on ranks |
 | `ev_elo()` | `BTm()` and `BTabilities()` in the BradleyTerry2 package |
