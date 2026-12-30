@@ -77,6 +77,19 @@ names(runs) <- paste("task", 1:6)
 ev_multi(runs)
 
 }
+\references{
+Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery rate: a
+practical and powerful approach to multiple testing. \emph{Journal of the Royal
+Statistical Society: Series B}, 57(1), 289-300.
+\doi{10.1111/j.2517-6161.1995.tb02031.x}
+
+Higgins, J. P. T. and Thompson, S. G. (2002). Quantifying heterogeneity in a
+meta-analysis. \emph{Statistics in Medicine}, 21(11), 1539-1558.
+\doi{10.1002/sim.1186}
+
+Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+\emph{Scandinavian Journal of Statistics}, 6(2), 65-70.
+}
 \seealso{
 Other comparisons:
 \code{\link[=ev_paired]{ev_paired()}},

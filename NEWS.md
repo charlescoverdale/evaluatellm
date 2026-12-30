@@ -33,6 +33,16 @@ These faults are in version 0.1.0, the one on CRAN:
   as categories. Its McNemar statistic was 0.1 instead of 0 when the disagreements
   were balanced. Limits of agreement were always at 95%, whatever `level` said.
 
+## Corrections from the last check
+
+* `ev_judge_debias()` warns that people saw few mistakes whatever the scale of the
+  judge's marks. The warning came only if they were on the scale of the labels. A judge
+  that passes 5% of wrong answers gave a 95% interval that held the truth 48% of the time
+  with 20 labels, with a warning for marks of 0 and 1 and none for the same marks as 1 and 5.
+* `ev_mde()` stops if `power` is half of `alpha` or less. It gave a negative difference.
+* The description no longer mentions `ev_variance_reduction()`, which is gone. The help
+  names the sources of the methods in `ev_multi()` and of the design effect.
+
 ## Corrections: results change
 
 * **Planning from a pilot with clusters.** `ev_power()` and `ev_mde()` took the

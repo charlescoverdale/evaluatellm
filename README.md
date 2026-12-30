@@ -100,9 +100,8 @@ say nothing about any real model.
 
 ### 1. Is the new model better than the old one?
 
-Here are the 500 questions from the top of the page. `results` has a row
-for each answer: the question, the model, and 1 for right or 0 for
-wrong.
+Two models have answered the same 500 questions. `results` has a row for
+each answer: the question, the model, and 1 for right or 0 for wrong.
 
 ``` r
 library(evaluatellm)

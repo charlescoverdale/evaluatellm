@@ -38,7 +38,9 @@
 #' were 33%, 63%, 86% and 91%. With a judge that errs more often, or both ways, it
 #' was 90 to 97% from 20 labels up. As a rough guide, five disagreements give about
 #' 90%, and ten give 93%. The function warns when people disagreed with the judge on
-#' fewer than five labels.
+#' fewer than five labels. If the labels are pass or fail and the judge's marks are not,
+#' such as 1 to 5 or a probability, it first cuts the marks in two where they agree best
+#' with the labels. If neither is pass or fail there is no such warning.
 #'
 #' **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, with a judge
 #' that passes 90% of right answers and 15% of wrong ones, the interval held the truth
@@ -136,7 +138,7 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
   warn_interval(est, se, half, level, what = "human label less the judge's score",
                 pass_fail = is_pass_fail(y))
   if (nu > 0L) {
-    warn_no_mistakes(y - fl, n, level)
+    warn_no_mistakes(judge_mistakes(y, fl), n, level)
     warn_not_random(judge, lab)
   }
   se_classical <- sqrt(stats::var(y) / n)
@@ -166,10 +168,23 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
   ), "evaluatellm_debias")
 }
 
+# On how many labels does the judge disagree with people? Marks on another scale, such
+# as 1 to 5 or a probability, never equal a pass or a fail. Then the judge's marks are cut
+# in two where they agree best with the labels.
+judge_mistakes <- function(y, fl) {
+  if (all(fl %in% y) || !is_two_valued(y)) return(sum(y != fl))
+  passed <- y == max(y)
+  cuts <- unique(fl)
+  if (length(cuts) < 2L) return(min(sum(passed), sum(!passed)))
+  wrong <- vapply(cuts, function(cut) sum((fl >= cut) != passed), 0)
+  min(wrong, length(y) - wrong)
+}
+
+is_two_valued <- function(y) length(unique(y)) == 2L
+
 # No mistakes in the labelled sample reads as a perfect judge, and a few say little about
 # how often it is wrong. The bound is the exact binomial one, as in binom.test(0, n).
-warn_no_mistakes <- function(gap, n, level) {
-  k <- sum(gap != 0)
+warn_no_mistakes <- function(k, n, level) {
   if (k >= 5L || k == n) return(invisible(NULL))
   if (k > 0L) {
     cli_warn(c(

@@ -14,8 +14,7 @@ Description: Works out standard errors, confidence intervals and sample sizes
     corrected with a small set of human labels by prediction-powered inference
     (Angelopoulos and others 2023) <doi:10.1126/science.adi6000>, tuned as in
     Angelopoulos, Duchi and Zrnic (2026) <doi:10.1214/26-AOAS2215>. Also adjusts
-    for testing many tasks, and for how hard a sample of questions is when a
-    reference model's score on the full benchmark is known.
+    for testing many tasks.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-GB

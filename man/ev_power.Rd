@@ -85,8 +85,9 @@ average, and one in ten had less than 45 to 61\%.
 
 In simulations asking for 80\%, the power came out at 80 to 83\%, with and
 without clusters of equal size. With \code{icc} given by hand and the same number of
-questions in clusters of very uneven size it was 69 to 73\%, so ask for more if yours
-are uneven.
+questions in clusters of very uneven size it was 69 to 73\%, and from a \code{pilot} in
+which a few clusters held most of the questions 72 to 77\%. Ask for more if yours are
+uneven.
 }
 
 \examples{
@@ -108,6 +109,9 @@ ev_icc(as_eval(diffs, score = d, item = q, cluster = passage))
 
 }
 \references{
+Kish, L. (1965). \emph{Survey Sampling}. Wiley. For the design effect of clusters,
+\code{1 + (cluster_size - 1) * icc}.
+
 Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }

@@ -72,7 +72,7 @@ test_that("ev_judge_power() gives the smallest number that will do", {
   expect_warning(r <- ev_judge_power(100, 0.5, target_se = 0.01), "best possible is 0.05")
   expect_identical(r$n_labels, NA_integer_)
   j <- rep(c(0.2, 0.9, 0.6, 0.7, 0.1), 40)
-  pilot <- ev_judge_debias(j, c(0, 1, 1, 0, 0, 0, 1, 0, 1, 0, rep(NA, 190)))
+  pilot <- suppressWarnings(ev_judge_debias(j, c(0, 1, 1, 0, 0, 0, 1, 0, 1, 0, rep(NA, 190))))
   p <- ev_judge_power(5000, pilot = pilot, target_mde = 0.1)
   expect_equal(p[c("correlation", "sd_gold", "sd_judge")], pilot[c("correlation", "sd_gold", "sd_judge")])
 })
@@ -98,4 +98,27 @@ test_that("ev_judge_power() checks what it is given", {
   expect_error(ev_judge_power(20000, 0.8, target_se = NA_real_), "`target_se`")
   expect_error(ev_judge_power(20000, 0.8, target_se = 1), "0.01")
   expect_error(ev_judge_power(20000, 0.8, target_se = 0.01, pilot = 1), "`pilot`")
+})
+
+test_that("the warning about few mistakes does not depend on the scale of the judge's marks", {
+  set.seed(1)
+  truth <- rbinom(400, 1, 0.6)
+  gold <- replace(rep(NA, 400), 1:40, truth[1:40])
+  judge <- truth
+  scales <- list(function(j) j, function(j) 0.02 + 0.96 * j, function(j) 1 + 4 * j,
+                 function(j) j + seq(0, 0.4, length.out = 400), function(j) 5 - 4 * j)
+  for (scale in scales) expect_warning(ev_judge_debias(scale(judge), gold), "agreed with the judge on all 40|same")
+  judge[which(truth[1:40] == 0)[1:2]] <- 1
+  for (scale in scales[-1]) {
+    expect_warning(ev_judge_debias(scale(judge), gold), "disagreed with the judge on only 2 of 40")
+  }
+  # Ten mistakes are enough, on any scale
+  judge <- truth
+  judge[c(which(truth[1:40] == 0)[1:5], which(truth[1:40] == 1)[1:5])] <- rep(1:0, each = 5)
+  for (scale in scales) expect_no_warning(ev_judge_debias(scale(judge), gold))
+})
+
+test_that("a power that no difference is needed for is refused", {
+  expect_error(ev_mde(50, sd_diff = 1, power = 0.02), "more than half of")
+  expect_gt(ev_mde(50, sd_diff = 1, power = 0.03)$mde, 0)
 })

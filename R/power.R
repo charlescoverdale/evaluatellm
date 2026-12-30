@@ -121,6 +121,9 @@ plan_clusters <- function(icc, cluster_size, s) {
 # test to find it with this power: from the noncentral t distribution, as
 # stats::power.t.test() does it (strict = FALSE).
 needed_ncp <- function(power, alpha, df) {
+  if (power <= alpha / 2) {
+    cli_abort("{.arg power} must be more than half of {.arg alpha}: with no true difference the test has that much.")
+  }
   tcrit <- stats::qt(alpha / 2, df, lower.tail = FALSE)
   f <- function(ncp) stats::pt(tcrit, df, ncp = ncp, lower.tail = FALSE) - power
   # Few questions and a small alpha need more than 100, so let the range grow
@@ -177,8 +180,9 @@ smallest_whole <- function(ok, lo, hi = Inf) {
 #' @section How far to trust the number:
 #' In simulations asking for 80%, the power came out at 80 to 83%, with and
 #' without clusters of equal size. With `icc` given by hand and the same number of
-#' questions in clusters of very uneven size it was 69 to 73%, so ask for more if yours
-#' are uneven.
+#' questions in clusters of very uneven size it was 69 to 73%, and from a `pilot` in
+#' which a few clusters held most of the questions 72 to 77%. Ask for more if yours are
+#' uneven.
 #'
 #' @param delta The difference you want to find, on the scale of the scores: 0.02
 #'   for two percentage points of pass or fail scores.
@@ -204,6 +208,9 @@ smallest_whole <- function(ok, lo, hi = Inf) {
 #'   `icc` and `cluster_size`.
 #'
 #' @references
+#' Kish, L. (1965). \emph{Survey Sampling}. Wiley. For the design effect of clusters,
+#' `1 + (cluster_size - 1) * icc`.
+#'
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 #' Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 #'
@@ -285,6 +292,9 @@ ev_power <- function(delta, sd_diff = NULL, pilot = NULL, p_a = NULL, p_b = NULL
 #'   `cluster_size`.
 #'
 #' @references
+#' Kish, L. (1965). \emph{Survey Sampling}. Wiley. For the design effect of clusters,
+#' `1 + (cluster_size - 1) * icc`.
+#'
 #' Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 #' Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 #'

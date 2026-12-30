@@ -68,6 +68,9 @@ ev_mde(n_items = 500, p_a = 0.72, p_b = 0.70, correlation = 0.7,
 
 }
 \references{
+Kish, L. (1965). \emph{Survey Sampling}. Wiley. For the design effect of clusters,
+\code{1 + (cluster_size - 1) * icc}.
+
 Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to
 Language Model Evaluations. \doi{10.48550/arXiv.2411.00640}
 }

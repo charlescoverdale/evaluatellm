@@ -1,6 +1,6 @@
 e <- as_eval(uneven, score = s, item = q, model = m, cluster = cl)
 j <- rep(c(0.2, 0.9, 0.6, 0.7, 0.1), 40)
-judged <- ev_judge_debias(j, c(0, 1, 1, 0, 0, 0, 1, 0, 1, 0, rep(NA, 190)))
+judged <- suppressWarnings(ev_judge_debias(j, c(0, 1, 1, 0, 0, 0, 1, 0, 1, 0, rep(NA, 190))))
 
 test_that("ev_table() has the same columns for every kind of result", {
   tab <- ev_table(first = quiet(ev_score(e, "a")), quiet(ev_paired(e)), ev_unpaired(e), judged)
