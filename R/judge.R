@@ -170,14 +170,18 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
 
 # On how many labels does the judge disagree with people? Marks on another scale, such
 # as 1 to 5 or a probability, never equal a pass or a fail. Then the judge's marks are cut
-# in two where they agree best with the labels.
+# in two where they agree best with the labels. A cut that passes every answer agrees with
+# most labels if most answers pass, whatever the judge is like. So with more than two
+# different marks, the best cut has to halve the mistakes that such a cut makes.
 judge_mistakes <- function(y, fl) {
   if (all(fl %in% y) || !is_two_valued(y)) return(sum(y != fl))
   passed <- y == max(y)
-  cuts <- unique(fl)
-  if (length(cuts) < 2L) return(min(sum(passed), sum(!passed)))
-  wrong <- vapply(cuts, function(cut) sum((fl >= cut) != passed), 0)
-  min(wrong, length(y) - wrong)
+  same_for_all <- min(sum(passed), sum(!passed))
+  cuts <- sort(unique(fl))
+  if (length(cuts) < 2L) return(same_for_all)
+  wrong <- vapply(cuts[-1L], function(cut) sum((fl >= cut) != passed), 0)
+  best <- min(wrong, length(y) - wrong)
+  if (length(cuts) > 2L && best > same_for_all / 2) NA else best
 }
 
 is_two_valued <- function(y) length(unique(y)) == 2L
@@ -185,7 +189,7 @@ is_two_valued <- function(y) length(unique(y)) == 2L
 # No mistakes in the labelled sample reads as a perfect judge, and a few say little about
 # how often it is wrong. The bound is the exact binomial one, as in binom.test(0, n).
 warn_no_mistakes <- function(k, n, level) {
-  if (k >= 5L || k == n) return(invisible(NULL))
+  if (is.na(k) || k >= 5L || k == n) return(invisible(NULL))
   if (k > 0L) {
     cli_warn(c(
       "People disagreed with the judge on only {k} of {n} labels, so the interval can be too narrow.",

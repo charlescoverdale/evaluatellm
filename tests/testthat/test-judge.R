@@ -116,6 +116,11 @@ test_that("the warning about few mistakes does not depend on the scale of the ju
   judge <- truth
   judge[c(which(truth[1:40] == 0)[1:5], which(truth[1:40] == 1)[1:5])] <- rep(1:0, each = 5)
   for (scale in scales) expect_no_warning(ev_judge_debias(scale(judge), gold))
+  # Marks that have nothing to do with the answers, when most answers pass
+  gold <- replace(rep(NA, 400), 1:60, replace(rep(1, 60), c(7, 25, 40, 55), 0))
+  expect_no_warning(ev_judge_debias(runif(400), gold))
+  # and a judge that sees them all
+  expect_warning(ev_judge_debias(replace(runif(400, 0.6, 1), c(7, 25, 40, 55), 0.1), gold), "on all 60")
 })
 
 test_that("a power that no difference is needed for is refused", {
