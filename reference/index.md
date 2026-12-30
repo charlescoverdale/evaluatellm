@@ -9,8 +9,6 @@
 
 - [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
   : A Model's Score, with its Margin of Error
-- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-  : How Much Clusters Widen the Margin of Error
 - [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md)
   : How Alike Questions in One Cluster Are
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)

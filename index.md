@@ -268,8 +268,7 @@ gain.
 
 | Function | Description |
 |----|----|
-| [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md) | A score with its margin of error |
-| [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md) | The same, with how much the groups matter |
+| [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md) | A score with its margin of error, and how much the groups matter |
 | [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md) | How alike the questions in a group are |
 | [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md) | How much of the spread is luck in the answers, and what more answers would buy |
 

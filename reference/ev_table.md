@@ -26,7 +26,6 @@ of human labels.
 
 It takes any result that is one estimate with a standard error: from
 [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
 [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md),
 [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md),
 [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)

@@ -63,7 +63,7 @@ Without clusters the result is that of Welch's t test, as in
 `t.test(a, b)`, which does not assume that the two sets of scores are
 equally spread. With a cluster column, each model's variance allows for
 its clusters, as in
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md).
 The clusters of the two models are taken as separate. If both sets of
 questions share passages, the interval is wider than it needs to be.
 

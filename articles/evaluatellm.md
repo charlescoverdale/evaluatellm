@@ -126,24 +126,23 @@ The score of one model is less certain than the gap between two:
 
 ``` r
 
-ev_cluster(full, "new")
+ev_score(full, "new")
 #> 
-#> Score allowing for clusters: new
+#> Score: new
 #> 
-#>   Estimate       0.7237
-#>   Std. error     0.0201  (ignoring clusters: 0.0137)
-#>   95% CI         [0.6839, 0.7635]
+#>   Estimate    0.7237
+#>   Std. error  0.0201
+#>   95% CI      [0.6839, 0.7635]
 #> 
-#>   Questions      1064
-#>   Clusters       133 (8.0 questions each on average)
-#>   Design effect  2.15  (the interval is 1.47 times as wide)
-#>   Correlation within clusters  0.16
+#>   Questions   1064
+#>   Clusters    133
+#>   The standard error is 1.47 times what it would be without clusters.
 #>   t distribution on 132 degrees of freedom
 ```
 
-A design effect of 2.15 means that these questions say as much as a list
-of unrelated ones 2.15 times shorter. Much of that cancels out in the
-comparison, because both models saw the same passages.
+With a standard error 1.47 times as large, these questions say as much
+as a list of unrelated ones 2.15 times shorter. Much of that cancels out
+in the comparison, because both models saw the same passages.
 
 ## Ask again, or ask something new?
 

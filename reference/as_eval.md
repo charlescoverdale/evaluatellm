@@ -75,7 +75,6 @@ Language Model Evaluations.
 ## See also
 
 Other scores:
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
 [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md),
 [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
 

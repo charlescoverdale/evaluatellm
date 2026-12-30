@@ -53,7 +53,6 @@ and 0.27 with 10 clusters, and between 0.16 and 0.23 with 50.
 
 Other scores:
 [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md),
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md),
 [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
 
 ## Examples

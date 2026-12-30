@@ -71,7 +71,7 @@ the variance of the question means once `var_within / k` is taken out,
 or zero if that is negative. A question with one response shows no
 spread of its own, so it is given the average of the others. With a
 cluster column, the standard errors allow for the clusters, as in
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md).
 
 ## References
 

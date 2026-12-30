@@ -166,22 +166,22 @@ questions like these. How much better is less certain: anywhere from 3
 to 10 points.</p>
 <p>The score of one model is less certain than the gap between two:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_cluster.html">ev_cluster</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"new"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ev_score.html">ev_score</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"new"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Score allowing for clusters: new</span></span>
+<span><span class="co">#&gt; Score: new</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Estimate       0.7237</span></span>
-<span><span class="co">#&gt;   Std. error     0.0201  (ignoring clusters: 0.0137)</span></span>
-<span><span class="co">#&gt;   95% CI         [0.6839, 0.7635]</span></span>
+<span><span class="co">#&gt;   Estimate    0.7237</span></span>
+<span><span class="co">#&gt;   Std. error  0.0201</span></span>
+<span><span class="co">#&gt;   95% CI      [0.6839, 0.7635]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Questions      1064</span></span>
-<span><span class="co">#&gt;   Clusters       133 (8.0 questions each on average)</span></span>
-<span><span class="co">#&gt;   Design effect  2.15  (the interval is 1.47 times as wide)</span></span>
-<span><span class="co">#&gt;   Correlation within clusters  0.16</span></span>
+<span><span class="co">#&gt;   Questions   1064</span></span>
+<span><span class="co">#&gt;   Clusters    133</span></span>
+<span><span class="co">#&gt;   The standard error is 1.47 times what it would be without clusters.</span></span>
 <span><span class="co">#&gt;   t distribution on 132 degrees of freedom</span></span></code></pre></div>
-<p>A design effect of 2.15 means that these questions say as much as a
-list of unrelated ones 2.15 times shorter. Much of that cancels out in
-the comparison, because both models saw the same passages.</p>
+<p>With a standard error 1.47 times as large, these questions say as
+much as a list of unrelated ones 2.15 times shorter. Much of that
+cancels out in the comparison, because both models saw the same
+passages.</p>
 </div>
 <div class="section level2">
 <h2 id="ask-again-or-ask-something-new">Ask again, or ask something new?<a class="anchor" aria-label="anchor" href="#ask-again-or-ask-something-new"></a>

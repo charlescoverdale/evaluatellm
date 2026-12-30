@@ -79,14 +79,14 @@ this one.
 Without clusters the result is that of a paired t test, as in
 `t.test(a, b, paired = TRUE)`. With a cluster column, the standard error
 and the degrees of freedom allow for the clusters, as in
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md).
 
 ## How far to trust it
 
 For pass or fail scores with no true difference, the test finds one at
 most 5.4% of the time at the 5% level. That is for 20 to 200 questions,
 and models that disagree on up to half of them. With clusters, see
-[`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md).
+[`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md).
 
 ## References
 

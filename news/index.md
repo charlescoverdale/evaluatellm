@@ -2,15 +2,16 @@
 
 ## evaluatellm (development version)
 
-### Cut to fourteen functions
+### Cut to 13 functions
 
-The package had 19 functions. The five that went gave weak margins of
-error, had no published source, or did what other packages do better.
-Each of the 14 that stay now has a check of how often its interval or
-test is right, and the help pages give the results.
+The package had 19 functions. The six that went gave weak margins of
+error, had no published source, repeated another function, or did what
+others do better. Each of the 13 that stay now has a check of how often
+its interval or test is right, and the help pages give the results.
 
 | Removed | Use instead |
 |----|----|
+| `ev_cluster()` | `ev_score(as_eval(d, score = , item = , cluster = ))`, which gives the same figures. Name the column of the groups in [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.md): without it, [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md) treats the questions as unrelated and says nothing. [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md) has how alike the questions in a group are |
 | `ev_bootstrap()` | `boot()` in the boot package. With groups, resample the groups: `boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)` |
 | `ev_rank()` | [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md) for each pair and [`ev_multi()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_multi.md) for all the pairs together, or `csranks()` in the csranks package for margins of error on ranks |
 | `ev_elo()` | `BTm()` and `BTabilities()` in the BradleyTerry2 package |
@@ -90,15 +91,13 @@ These faults are in version 0.1.0, the one on CRAN:
 
 - **Clusters of different sizes.**
   [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md),
-  [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-  and
   [`ev_paired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_paired.md)
-  gave standard errors that were too small. In a simulation with 20
-  clusters, one of them holding half the questions, a 95% interval held
-  the truth about 76% of the time. It is now 94%. They use the “CR2”
-  variance with Satterthwaite degrees of freedom, and give the same
-  answer as the clubSandwich package. Nothing changes when clusters are
-  the same size.
+  and `ev_cluster()` gave standard errors that were too small. In a
+  simulation with 20 clusters, one of them holding half the questions, a
+  95% interval held the truth about 76% of the time. It is now 94%. They
+  use the “CR2” variance with Satterthwaite degrees of freedom, and give
+  the same answer as the clubSandwich package. Nothing changes when
+  clusters are the same size.
 
 - [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
   and
@@ -200,8 +199,8 @@ Each of these used to give a wrong or empty answer without saying so.
   for several marks on the same answers,
   [`ev_unpaired()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_unpaired.md)
   with few questions, and
-  [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-  and
+  [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
+  with clusters and
   [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.md)
   at high pass rates.
 - The package needs rlang and now says so. Without it, every error
@@ -302,16 +301,14 @@ Pre-submission audit fixes, ahead of the first CRAN release.
   remain reproducible and unseeded calls still vary.
 
 - [`ev_score()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_score.md)
-  and
-  [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-  now warn when the interval has degenerated. A slice where every item
-  passes gives a zero standard error, so the Wald interval collapses to
-  a point and appears to claim certainty: 50 of 50 correct reported
-  `[1.0000, 1.0000]` where Wilson gives about `[0.93, 1.00]`. Too few
-  clusters pushes a pass rate’s interval outside `[0, 1]`. Both are
-  properties of the normal approximation rather than errors, so they
-  warn rather than abort, and the binary case quotes the Wilson interval
-  for comparison.
+  and `ev_cluster()` now warn when the interval has degenerated. A slice
+  where every item passes gives a zero standard error, so the Wald
+  interval collapses to a point and appears to claim certainty: 50 of 50
+  correct reported `[1.0000, 1.0000]` where Wilson gives about
+  `[0.93, 1.00]`. Too few clusters pushes a pass rate’s interval outside
+  `[0, 1]`. Both are properties of the normal approximation rather than
+  errors, so they warn rather than abort, and the binary case quotes the
+  Wilson interval for comparison.
 
 - README gains a Limitations section covering the interval method and
   where it degrades, the cluster-count requirement, the random-sampling
@@ -334,9 +331,8 @@ literature for the model judge functions.
   reports a mean score with a central limit theorem standard error and
   confidence interval, switching to cluster-robust inference
   automatically when a cluster column is present.
-- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.md)
-  gives the cluster-robust standard error with the design effect and
-  intra-cluster correlation that explain it, and
+- `ev_cluster()` gives the cluster-robust standard error with the design
+  effect and intra-cluster correlation that explain it, and
   [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.md)
   returns the intra-cluster correlation on its own.
 - [`ev_resample()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_resample.md)
