@@ -3,8 +3,8 @@
 #' Turns one or more results into a plain data frame, one row each.
 #'
 #' It takes any result that is one estimate with a standard error: from
-#' [ev_score()], [ev_cluster()], [ev_resample()], [ev_paired()], [ev_unpaired()]
-#' and [ev_judge_debias()]. The result of [ev_multi()] has a table of its own, in
+#' [ev_score()], [ev_resample()], [ev_paired()], [ev_unpaired()] and
+#' [ev_judge_debias()]. The result of [ev_multi()] has a table of its own, in
 #' `$tasks`.
 #'
 #' @param ... Results, or one list of them. Names become the `label` column.
@@ -44,7 +44,6 @@ one_row <- function(z, label, i) {
   term <- switch(
     class(z)[1L],
     evaluatellm_score    = ,
-    evaluatellm_cluster  = ,
     evaluatellm_resample = "score",
     evaluatellm_debias   = "score (debiased)",
     evaluatellm_paired   = "difference (paired)",

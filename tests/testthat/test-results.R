@@ -32,7 +32,6 @@ test_that("results print", {
   d <- data.frame(q = rep(1:10, each = 2), s = rep(c(1, 0, 1, 1), 5))
   expect_output(print(e), "clusters  5")
   expect_output(print(quiet(ev_score(e, "a"))), "times what it would be")
-  expect_output(print(quiet(ev_cluster(e, "a"))), "Design effect")
   expect_output(print(ev_paired(e)), "Same questions: a against b")
   expect_output(print(ev_unpaired(e)), "16 and 16")
   expect_output(print(ev_resample(as_eval(d, score = s, item = q))), "any number")

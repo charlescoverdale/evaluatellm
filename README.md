@@ -271,8 +271,7 @@ gain.
 
 | Function | Description |
 |----|----|
-| `ev_score()` | A score with its margin of error |
-| `ev_cluster()` | The same, with how much the groups matter |
+| `ev_score()` | A score with its margin of error, and how much the groups matter |
 | `ev_icc()` | How alike the questions in a group are |
 | `ev_resample()` | How much of the spread is luck in the answers, and what more answers would buy |
 

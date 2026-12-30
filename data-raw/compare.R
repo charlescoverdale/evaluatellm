@@ -14,8 +14,8 @@ e <- as_eval(two, score = s, item = q, model = m, cluster = cl)
 
 club <- function(y, id) { f <- lm(y ~ 1); V <- clubSandwich::vcovCR(f, cluster = id, type = "CR2")
   unlist(clubSandwich::coef_test(f, V, test = "Satterthwaite")[c("SE", "df_Satt", "p_Satt")]) }
-r <- ev_cluster(e, "a"); k <- club(d$a, d$cl)
-same("ev_cluster() and clubSandwich, uneven clusters", c(r$se, r$df), k[1:2])
+r <- ev_score(e, "a"); k <- club(d$a, d$cl)
+same("ev_score() and clubSandwich, uneven clusters", c(r$se, r$df), k[1:2])
 r <- ev_paired(e, "a", "b"); k <- club(d$a - d$b, d$cl)
 same("ev_paired() and clubSandwich", c(r$se, r$df, r$p_value), k)
 s <- plogis(rnorm(12))[rep(1:12, each = 6)] > runif(72)

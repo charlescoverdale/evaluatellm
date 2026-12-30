@@ -1,13 +1,14 @@
 # evaluatellm (development version)
 
-## Cut to fourteen functions
+## Cut to 13 functions
 
-The package had 19 functions. The five that went gave weak margins of error, had no
-published source, or did what other packages do better. Each of the 14 that stay now has a check of how often
+The package had 19 functions. The six that went gave weak margins of error, had no
+published source, or did what others do better. Each of the 13 that stay now has a check of how often
 its interval or test is right, and the help pages give the results.
 
 | Removed | Use instead |
 |---|---|
+| `ev_cluster()` | `ev_score()`, which gives the same figures, and `ev_icc()` for how alike the questions in a group are |
 | `ev_bootstrap()` | `boot()` in the boot package. With groups, resample the groups: `boot(split(score, group), function(x, i) median(unlist(x[i])), R = 999)` |
 | `ev_rank()` | `ev_paired()` for each pair and `ev_multi()` for all the pairs together, or `csranks()` in the csranks package for margins of error on ranks |
 | `ev_elo()` | `BTm()` and `BTabilities()` in the BradleyTerry2 package |
@@ -65,7 +66,7 @@ These faults are in version 0.1.0, the one on CRAN:
   75% with 18, instead of 80%. It now asks for 7 and 20 in those cases. With about 70
   labels or more it adds two. Plans made with `target_se` don't change.
 
-* **Clusters of different sizes.** `ev_score()`, `ev_cluster()` and `ev_paired()`
+* **Clusters of different sizes.** `ev_score()`, `ev_paired()` and `ev_cluster()`
   gave standard errors that were too small. In a simulation with 20 clusters, one
   of them holding half the questions, a 95% interval held the truth about 76% of
   the time. It is now 94%. They use the "CR2" variance with Satterthwaite degrees of
@@ -138,8 +139,8 @@ Each of these used to give a wrong or empty answer without saying so.
 * `ev_mde()` works with very few questions and a small `alpha`.
 * `ev_judge_power()` is no longer slow for a large `n_total`.
 * The help says more about when not to trust a result: `ev_multi()` for several marks
-  on the same answers, `ev_unpaired()` with few questions, and `ev_cluster()` and
-  `ev_judge_debias()` at high pass rates.
+  on the same answers, `ev_unpaired()` with few questions, and `ev_score()` with
+  clusters and `ev_judge_debias()` at high pass rates.
 * The package needs rlang and now says so. Without it, every error message was
   replaced by one about a missing package.
 * The description credited Miller (2024) with the adjustment for a reference model

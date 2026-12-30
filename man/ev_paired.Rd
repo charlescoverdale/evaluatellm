@@ -55,13 +55,13 @@ comparison over the variance of this one.
 
 Without clusters the result is that of a paired t test, as in
 \code{t.test(a, b, paired = TRUE)}. With a cluster column, the standard error and
-the degrees of freedom allow for the clusters, as in \code{\link[=ev_cluster]{ev_cluster()}}.
+the degrees of freedom allow for the clusters, as in \code{\link[=ev_score]{ev_score()}}.
 }
 \section{How far to trust it}{
 
 For pass or fail scores with no true difference, the test finds one at most
 5.4\% of the time at the 5\% level. That is for 20 to 200 questions, and models
-that disagree on up to half of them. With clusters, see \code{\link[=ev_cluster]{ev_cluster()}}.
+that disagree on up to half of them. With clusters, see \code{\link[=ev_score]{ev_score()}}.
 }
 
 \examples{

@@ -11,12 +11,12 @@
 #'
 #' Without clusters the result is that of a paired t test, as in
 #' `t.test(a, b, paired = TRUE)`. With a cluster column, the standard error and
-#' the degrees of freedom allow for the clusters, as in [ev_cluster()].
+#' the degrees of freedom allow for the clusters, as in [ev_score()].
 #'
 #' @section How far to trust it:
 #' For pass or fail scores with no true difference, the test finds one at most
 #' 5.4% of the time at the 5% level. That is for 20 to 200 questions, and models
-#' that disagree on up to half of them. With clusters, see [ev_cluster()].
+#' that disagree on up to half of them. With clusters, see [ev_score()].
 #'
 #' @inheritParams ev_score
 #' @param data The result of [as_eval()] with both models in it, or a data frame
@@ -112,7 +112,7 @@ correlation <- function(a, b) {
 #' Without clusters the result is that of Welch's t test, as in `t.test(a, b)`,
 #' which does not assume that the two sets of scores are equally spread. With a
 #' cluster column, each model's variance allows for its clusters, as in
-#' [ev_cluster()]. The clusters of the two models are taken as separate. If both
+#' [ev_score()]. The clusters of the two models are taken as separate. If both
 #' sets of questions share passages, the interval is wider than it needs to be.
 #'
 #' @section How far to trust it:

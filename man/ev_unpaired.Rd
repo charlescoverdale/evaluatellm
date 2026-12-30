@@ -42,7 +42,7 @@ ones, use \code{\link[=ev_paired]{ev_paired()}}: it is more precise.
 Without clusters the result is that of Welch's t test, as in \code{t.test(a, b)},
 which does not assume that the two sets of scores are equally spread. With a
 cluster column, each model's variance allows for its clusters, as in
-\code{\link[=ev_cluster]{ev_cluster()}}. The clusters of the two models are taken as separate. If both
+\code{\link[=ev_score]{ev_score()}}. The clusters of the two models are taken as separate. If both
 sets of questions share passages, the interval is wider than it needs to be.
 }
 \section{How far to trust it}{

@@ -54,7 +54,7 @@ test_that("models and settings are checked", {
   expect_error(ev_score(e, "a", level = 95), "such as 0.95")
   expect_error(ev_score(e, "a", cluster = "cl"), "TRUE.*FALSE")
   expect_error(ev_score(1), "at least 2 questions")
-  expect_error(ev_cluster(c(1, 0, 1)), "no cluster column")
+  expect_error(ev_icc(c(1, 0, 1)), "no cluster column")
   expect_error(ev_paired(e, "a", "a"), "different models")
   expect_identical(ev_paired(e, model_b = "a")$model_a, "b")
 })

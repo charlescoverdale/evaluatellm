@@ -61,42 +61,6 @@ as_eval(d, score = correct, item = q, model = m, cluster = passage)
 
 ---
 
-## `ev_cluster()`
-
-**How Much Clusters Widen the Margin of Error**
-
-Questions often come in groups: several about one passage, or many versions of one prompt. If a passage is hard, all its questions are, so ten questions on one passage say less than ten questions on ten passages. This gives a model's score with a standard error that allows for that, beside the one that ignores it.
-
-**Usage**
-
-```r
-ev_cluster(data, model = NULL, level = 0.95, ...)
-```
-
-**Arguments**
-
-- `data`: The result of `as_eval()`, with a cluster column.
-- `model`: Which model. Not needed when there is only one.
-- `level`: Confidence level.
-- `...`: Columns of a plain data frame, passed to `as_eval()`, such as score = correct, item = q. An argument listed above keeps its own meaning, so to name a `model` or `cluster` column, call `as_eval()` first.
-
-**Returns**
-
-An `evaluatellm_cluster` object: a list with `estimate`, `se`, `se_naive` (without clusters), `conf_low`, `conf_high`, `design_effect`, `icc` (see `ev_icc()`), `n_items`, `n_clusters`, `mean_cluster_size`, `df`, `level` and `model`.
-
-**Example**
-
-```r
-# Simulated: 40 passages that differ in difficulty, 10 questions on each
-set.seed(2)
-passage <- rep(1:40, each = 10)
-d <- data.frame(q = 1:400, passage = passage,
-                correct = rbinom(400, 1, plogis(0.9 + rnorm(40)[passage])))
-ev_cluster(as_eval(d, score = correct, item = q, cluster = passage))
-```
-
----
-
 ## `ev_icc()`
 
 **How Alike Questions in One Cluster Are**

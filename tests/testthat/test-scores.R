@@ -17,9 +17,8 @@ test_that("several responses to a question count as one", {
 test_that("uneven clusters give the figures of clubSandwich 0.7.1", {
   # vcovCR(lm(s ~ 1), type = "CR2") and coef_test(test = "Satterthwaite")
   e <- as_eval(uneven, score = s, item = q, model = m, cluster = cl)
-  r <- quiet(ev_cluster(e, "a"))
+  r <- quiet(ev_score(e, "a"))
   expect_equal(c(r$se, r$df), c(0.1497479567455, 2.9618110805728), tolerance = 1e-10)
-  expect_equal(quiet(ev_score(e, "a"))[c("se", "df", "conf_low")], r[c("se", "df", "conf_low")])
   p <- ev_paired(e, "a", "b")
   expect_equal(c(p$se, p$p_value), c(0.0644609942540, 0.0172511339596), tolerance = 1e-10)
 })
@@ -27,11 +26,11 @@ test_that("uneven clusters give the figures of clubSandwich 0.7.1", {
 test_that("equal clusters give the standard error of the cluster means", {
   s <- rep(c(1, 0, 1, 1, 0, 0, 1, 1, 1), 4)
   cl <- rep(1:9, each = 4)
-  r <- ev_cluster(as_eval(data.frame(s, cl, q = 1:36), score = s, item = q, cluster = cl))
+  r <- ev_score(as_eval(data.frame(s, cl, q = 1:36), score = s, item = q, cluster = cl))
   m <- as.numeric(tapply(s, cl, mean))
   expect_equal(c(r$se, r$df), c(sd(m) / 3, 8))
   # And with one question each, the ordinary standard error
-  one <- ev_cluster(as_eval(data.frame(s, q = 1:36), score = s, item = q, cluster = q))
+  one <- ev_score(as_eval(data.frame(s, q = 1:36), score = s, item = q, cluster = q))
   expect_equal(c(one$se, one$df, one$design_effect), c(sd(s) / 6, 35, 1))
 })
 

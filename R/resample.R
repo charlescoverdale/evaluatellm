@@ -15,7 +15,7 @@
 #' question means once `var_within / k` is taken out, or zero if that is negative.
 #' A question with one response shows no spread of its own, so it is given the
 #' average of the others. With a cluster column, the standard errors allow for the
-#' clusters, as in [ev_cluster()].
+#' clusters, as in [ev_score()].
 #'
 #' @inheritParams ev_score
 #' @param data The result of [as_eval()], with several responses to at least some

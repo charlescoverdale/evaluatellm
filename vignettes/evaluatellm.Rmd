@@ -98,11 +98,12 @@ these. How much better is less certain: anywhere from `r pct(gain$conf_low)` to
 The score of one model is less certain than the gap between two:
 
 ```{r}
-ev_cluster(full, "new")
+ev_score(full, "new")
 ```
 
-A design effect of `r round(new$design_effect, 2)` means that these questions say as
-much as a list of unrelated ones `r round(new$design_effect, 2)` times shorter. Much
+With a standard error `r round(sqrt(new$design_effect), 2)` times as large, these
+questions say as much as a list of unrelated ones
+`r round(new$design_effect, 2)` times shorter. Much
 of that cancels out in the comparison, because both models saw the same passages.
 
 ## Ask again, or ask something new?

@@ -9,7 +9,6 @@ Version: 0.1.1.9000. License: MIT.
 ## Functions
 
 - [`as_eval()`](https://charlescoverdale.github.io/evaluatellm/reference/as_eval.html): Name the Columns of an Evaluation
-- [`ev_cluster()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_cluster.html): How Much Clusters Widen the Margin of Error
 - [`ev_icc()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_icc.html): How Alike Questions in One Cluster Are
 - [`ev_judge_debias()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_debias.html): Correct a Model Judge with a Few Human Labels
 - [`ev_judge_power()`](https://charlescoverdale.github.io/evaluatellm/reference/ev_judge_power.html): How Many Human Labels Are Needed?
