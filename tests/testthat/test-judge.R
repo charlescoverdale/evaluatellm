@@ -116,9 +116,14 @@ test_that("the warning about few mistakes does not depend on the scale of the ju
   judge <- truth
   judge[c(which(truth[1:40] == 0)[1:5], which(truth[1:40] == 1)[1:5])] <- rep(1:0, each = 5)
   for (scale in scales) expect_no_warning(ev_judge_debias(scale(judge), gold))
-  # Marks that have nothing to do with the answers, when most answers pass
-  gold <- replace(rep(NA, 400), 1:60, replace(rep(1, 60), c(7, 25, 40, 55), 0))
-  expect_no_warning(ev_judge_debias(runif(400), gold))
+  # Few fails are too few to learn from, whatever the judge is like and on any scale
+  few <- c(7, 25, 40, 55)
+  gold <- replace(rep(NA, 400), 1:60, replace(rep(1, 60), few, 0))
+  suppressWarnings(expect_warning(ev_judge_debias(runif(400), gold), "failed only 4 of 60"))
+  misses <- replace(rep(1:0, c(390, 10)), few[1], 0)
+  # (other warnings, such as an interval that runs past 1, are right here too)
+  for (scale in scales) suppressWarnings(expect_warning(ev_judge_debias(scale(misses), gold), "failed only 4 of 60"))
+  suppressWarnings(expect_warning(ev_judge_debias(runif(400), 1 - gold), "passed only 4 of 60"))
   # and a judge that sees them all
   expect_warning(ev_judge_debias(replace(runif(400, 0.6, 1), c(7, 25, 40, 55), 0.1), gold), "on all 60")
 })

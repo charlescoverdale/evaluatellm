@@ -38,9 +38,10 @@
 #' were 33%, 63%, 86% and 91%. With a judge that errs more often, or both ways, it
 #' was 90 to 97% from 20 labels up. As a rough guide, five disagreements give about
 #' 90%, and ten give 93%. The function warns when people disagreed with the judge on
-#' fewer than five labels. If the labels are pass or fail and the judge's marks are not,
-#' such as 1 to 5 or a probability, it first cuts the marks in two where they agree best
-#' with the labels. If neither is pass or fail there is no such warning.
+#' fewer than five labels, or gave fewer than five fails (or fewer than five passes). If
+#' the labels are pass or fail and the judge's marks are not, such as 1 to 5 or a
+#' probability, it first cuts the marks in two where they agree best with the labels. If
+#' neither is pass or fail there is no such warning.
 #'
 #' **Pass rates near 0 or 1 need more labels.** At a true rate of 0.9, with a judge
 #' that passes 90% of right answers and 15% of wrong ones, the interval held the truth
@@ -138,7 +139,7 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
   warn_interval(est, se, half, level, what = "human label less the judge's score",
                 pass_fail = is_pass_fail(y))
   if (nu > 0L) {
-    warn_no_mistakes(judge_mistakes(y, fl), n, level)
+    warn_few(judge_mistakes(y, fl), y, level)
     warn_not_random(judge, lab)
   }
   se_classical <- sqrt(stats::var(y) / n)
@@ -170,26 +171,32 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
 
 # On how many labels does the judge disagree with people? Marks on another scale, such
 # as 1 to 5 or a probability, never equal a pass or a fail. Then the judge's marks are cut
-# in two where they agree best with the labels. A cut that passes every answer agrees with
-# most labels if most answers pass, whatever the judge is like. So with more than two
-# different marks, the best cut has to halve the mistakes that such a cut makes.
+# in two where they agree best with the labels.
 judge_mistakes <- function(y, fl) {
   if (all(fl %in% y) || !is_two_valued(y)) return(sum(y != fl))
   passed <- y == max(y)
-  same_for_all <- min(sum(passed), sum(!passed))
-  cuts <- sort(unique(fl))
-  if (length(cuts) < 2L) return(same_for_all)
-  wrong <- vapply(cuts[-1L], function(cut) sum((fl >= cut) != passed), 0)
-  best <- min(wrong, length(y) - wrong)
-  if (length(cuts) > 2L && best > same_for_all / 2) NA else best
+  wrong <- vapply(unique(fl), function(cut) sum((fl >= cut) != passed), 0)
+  min(wrong, length(y) - wrong)
 }
 
 is_two_valued <- function(y) length(unique(y)) == 2L
 
 # No mistakes in the labelled sample reads as a perfect judge, and a few say little about
 # how often it is wrong. The bound is the exact binomial one, as in binom.test(0, n).
-warn_no_mistakes <- function(k, n, level) {
-  if (is.na(k) || k >= 5L || k == n) return(invisible(NULL))
+# If most answers pass, a judge that passes them all agrees with most labels too. Few
+# fails are then what is missing, and the interval is too narrow whatever the judge is like.
+warn_few <- function(k, y, level) {
+  n <- length(y)
+  passes <- if (is_two_valued(y)) sum(y == max(y)) else NA
+  rarer <- min(passes, n - passes)
+  if (k > 0L && !is.na(rarer) && rarer < 5L) {
+    cli_warn(c(
+      "People {if (passes == rarer) 'passed' else 'failed'} only {rarer} of {n} answers, so the interval can be too narrow.",
+      i = "Label more answers, until at least five {if (passes == rarer) 'pass' else 'fail'}."
+    ))
+    return(invisible(NULL))
+  }
+  if (k >= 5L || k == n) return(invisible(NULL))
   if (k > 0L) {
     cli_warn(c(
       "People disagreed with the judge on only {k} of {n} labels, so the interval can be too narrow.",
