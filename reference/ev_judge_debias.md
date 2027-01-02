@@ -77,7 +77,10 @@ judge marked 3,000 answers, the 95% interval held the truth only 62% of
 the time. It was 78% with 50 labels, 91% with 100 and 94% with 200.
 **More answers make this worse:** the interval gets narrower, but not
 better. With 100,000 answers the four figures were 33%, 63%, 86% and
-91%. With a judge that errs more often, or both ways, it was 90 to 97%
+91%. A judge that errs both ways, but seldom, has the same problem: with
+one that passes 90% of right answers and 5% of wrong ones it was 79%
+with 20 labels and 93% with 50, and with 98% and 10% it was 69% and 89%.
+With a judge that is wrong about a fifth of the answers it was 93 to 94%
 from 20 labels up. As a rough guide, five disagreements give about 90%,
 and ten give 93%. The function warns when people disagreed with the
 judge on fewer than five labels, or gave fewer than five fails (or fewer

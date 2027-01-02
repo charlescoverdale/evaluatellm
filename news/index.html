@@ -81,6 +81,9 @@
 <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> warns that people saw few mistakes whatever the scale of the judge’s marks. The warning came only if they were on the scale of the labels. A judge that passes 5% of wrong answers gave a 95% interval that held the truth 48% of the time with 20 labels, with a warning for marks of 0 and 1 and none for the same marks as 1 and 5.</li>
 <li>It also warns when fewer than five of the labels are fails, or fewer than five are passes. Even when people saw the judge make five mistakes or more, the 95% interval then held the truth 79 to 89% of the time in five of six simulated designs (<code>data-raw/few-fails.R</code>).</li>
 <li>
+<code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> stops if you set <code>lambda</code> and only one answer has no label, and warns if fewer than ten have none. With one, it reported a standard error of 0.04 where 0.49 was right.</li>
+<li>The help of <code><a href="../reference/ev_judge_debias.html">ev_judge_debias()</a></code> says how badly the interval does with a good judge and few labels: 69 to 79% with 20 labels for two judges that err both ways, but seldom. The help of <code><a href="../reference/ev_score.html">ev_score()</a></code> says that two or three clusters with most of the questions bring a 95% interval down to 87 to 92%.</li>
+<li>
 <code><a href="../reference/ev_mde.html">ev_mde()</a></code> stops if <code>power</code> is half of <code>alpha</code> or less. It gave a negative difference.</li>
 <li>The description no longer mentions <code>ev_variance_reduction()</code>, which is gone. The help names the sources of the methods in <code><a href="../reference/ev_multi.html">ev_multi()</a></code> and of the design effect.</li>
 </ul></div>
