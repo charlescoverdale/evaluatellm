@@ -35,9 +35,11 @@
 #' answers, the 95% interval held the truth only 62% of the time. It was 78% with
 #' 50 labels, 91% with 100 and 94% with 200. **More answers make this worse:** the
 #' interval gets narrower, but not better. With 100,000 answers the four figures
-#' were 33%, 63%, 86% and 91%. With a judge that errs more often, or both ways, it
-#' was 90 to 97% from 20 labels up. As a rough guide, five disagreements give about
-#' 90%, and ten give 93%. The function warns when people disagreed with the judge on
+#' were 33%, 63%, 86% and 91%. A judge that errs both ways, but seldom, has the same
+#' problem: with one that passes 90% of right answers and 5% of wrong ones it was 79%
+#' with 20 labels and 93% with 50, and with 98% and 10% it was 69% and 89%. With a judge
+#' that is wrong about a fifth of the answers it was 93 to 94% from 20 labels up. As a
+#' rough guide, five disagreements give about 90%, and ten give 93%. The function warns when people disagreed with the judge on
 #' fewer than five labels, or gave fewer than five fails (or fewer than five passes). If
 #' the labels are pass or fail and the judge's marks are not, such as 1 to 5 or a
 #' probability, it first cuts the marks in two where they agree best with the labels. If
@@ -126,6 +128,19 @@ ev_judge_debias <- function(judge, gold, lambda = NULL, level = 0.95) {
     lam <- if (var_f > 0) stats::cov(y, fl) * nu / (var_f * (n + nu)) else 0
   } else {
     lam <- lambda
+    # The spread of the judge's scores on unlabelled answers counts in full
+    if (lam != 0 && nu == 1L) {
+      cli_abort(c(
+        "Only one answer has no human label, so the margin of error cannot be worked out with a {.arg lambda} of your own.",
+        i = "Leave {.arg lambda} out."
+      ))
+    }
+    if (lam != 0 && nu < 10L) {
+      cli_warn(c(
+        "Only {nu} answers have no human label. With a {.arg lambda} of your own the interval can be far too narrow.",
+        i = "Leave {.arg lambda} out, which gives the judge little weight here."
+      ))
+    }
   }
 
   # Estimating lambda uses up one more degree of freedom of the labelled sample

@@ -44,6 +44,22 @@ test_that("a judge with no mistakes on the labels is not taken as perfect in sil
   expect_no_warning(ev_judge_debias(scale, c(1, 2, 3, 4, rep(NA, 6))))
 })
 
+test_that("a lambda of one's own needs more than a few unlabelled answers", {
+  set.seed(1)
+  judge <- rbinom(100, 1, 0.6)
+  gold <- judge
+  gold[1:20] <- 1 - gold[1:20]
+  one <- replace(gold, 100, NA)
+  expect_error(ev_judge_debias(judge, one, lambda = 1), "Only one answer has no human label")
+  five <- capture_warnings(ev_judge_debias(judge, replace(gold, 96:100, NA), lambda = 1))
+  expect_match(five, "Only 5 answers have no human label", all = FALSE)
+  twenty <- capture_warnings(ev_judge_debias(judge, replace(gold, 81:100, NA), lambda = 1))
+  expect_no_match(twenty, "have no human label")
+  # Left out, or 0, the judge has little weight or none
+  expect_no_error(quiet(ev_judge_debias(judge, one)))
+  expect_equal(quiet(ev_judge_debias(judge, one, lambda = 0))$estimate, mean(gold[-100]))
+})
+
 test_that("labels that are plainly not a random sample get a warning", {
   set.seed(2)
   t <- rbinom(2000, 1, 0.6); j <- ifelse(runif(2000) < 0.9, t, 1 - t)

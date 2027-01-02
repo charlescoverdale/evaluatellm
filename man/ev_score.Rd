@@ -73,7 +73,9 @@ pass rate near the ends, use
 and a pass rate of about 0.6, the 95\% interval held the truth 93 to 96\% of the time.
 That is with 8 questions in each cluster, with very uneven clusters, and with half of
 the questions in one cluster. Without the correction for uneven clusters, the last
-figure fell to about 90\% with 5 clusters and 70\% with 40.
+figure fell to about 90\% with 5 clusters and 70\% with 40. Two or three clusters that
+hold most of the questions are the hard case: with two of 152 questions among 38 of 8,
+or three of 100 among 20 of 5, the interval held the truth 87 to 92\% of the time.
 
 Pass rates near 0 or 1 need more clusters. At a rate of 0.9, with 8 questions in
 each cluster and a correlation of 0.3, the interval held the truth about 90\% of the

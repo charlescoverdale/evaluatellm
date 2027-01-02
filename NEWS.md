@@ -44,6 +44,13 @@ These faults are in version 0.1.0, the one on CRAN:
   passes. Even when people saw the judge make five mistakes or more, the 95% interval
   then held the truth 79 to 89% of the time in five of six simulated designs
   (`data-raw/few-fails.R`).
+* `ev_judge_debias()` stops if you set `lambda` and only one answer has no label, and
+  warns if fewer than ten have none. With one, it reported a standard error of 0.04
+  where 0.49 was right.
+* The help of `ev_judge_debias()` says how badly the interval does with a good judge and
+  few labels: 69 to 79% with 20 labels for two judges that err both ways, but seldom. The
+  help of `ev_score()` says that two or three clusters with most of the questions bring a
+  95% interval down to 87 to 92%.
 * `ev_mde()` stops if `power` is half of `alpha` or less. It gave a negative difference.
 * The description no longer mentions `ev_variance_reduction()`, which is gone. The help
   names the sources of the methods in `ev_multi()` and of the design effect.
